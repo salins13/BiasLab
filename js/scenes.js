@@ -70,25 +70,33 @@ export function bloodScene(points,ultraviolet,mark=false){
 const title=(x,y,t)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="650" fill="#183748">'+t+'</text>';
 export function survivorScene(v){
  const bike=v.kind==='motor',file=bike?'motorcycles':'buildings';
- let s='<rect width="500" height="290" fill="#faf4e8"/><image href="'+illustrations[file]+'" xlink:href="'+illustrations[file]+'" x="0" y="12" width="500" height="177" preserveAspectRatio="xMidYMid meet"/>'+title(125,212,bike?'Classic motorcycle':'Century-old house')+title(375,212,bike?'Modern motorcycle':'Contemporary house');
+ let s='<rect width="500" height="290" fill="#faf4e8"/><image href="'+illustrations[file]+'" xlink:href="'+illustrations[file]+'" x="0" y="12" width="500" height="177" preserveAspectRatio="xMidYMid meet"/>'+title(125,212,bike?'1980 cruiser':'Century-old house')+title(375,212,bike?'2025 sports bike':'Contemporary house');
  if(v.reveal){
   const missing=illustrations[bike?'salvage':'demolition'];
   s='<rect width="500" height="290" fill="#faf4e8"/>'+title(250,25,'Outside the picture')+'<image href="'+missing+'" x="0" y="38" width="500" height="190" preserveAspectRatio="xMidYMid slice"/>'+title(250,254,bike?'Scrapped motorcycles':'Demolished houses')+title(250,278,'These were missing from the original comparison.');
  }
  return s;
 }
-export function painting(){let s='<defs><clipPath id="canvas-edge"><rect x="21" y="12" width="458" height="266"/></clipPath></defs><rect width="500" height="290" fill="#ede7db"/><g clip-path="url(#canvas-edge)"><rect width="500" height="290" fill="#edcfa4"/><circle cx="341" cy="68" r="47" fill="#bc5133"/><path d="M-10 173Q82 74 142 125T281 148Q398 81 521 131V300H-10" fill="#2f7375"/><path d="M-20 199Q91 121 188 191T373 184Q453 150 525 174V300H-20" fill="#173f4a"/><path d="M-12 235Q96 173 190 216T365 228Q451 189 516 218V300H-12" fill="#b95739"/>';
- const r=rng(838);
- for(let i=0;i<24;i++){const y=215+i*2;s+='<path d="M-8 '+y+' Q90 '+(y-46)+' 174 '+(y-5)+' T350 '+(y+3)+' T520 '+(y-11)+'" fill="none" stroke="#f2d097" stroke-width=".8" opacity=".72"/>';}
- for(let i=0;i<1100;i++){const x=r()*500,y=r()*290;s+='<path d="M'+x.toFixed(1)+' '+y.toFixed(1)+'l1.4 -.4" stroke="#fff2cc" opacity=".21"/>';}return s+'</g>';}
+export function painting(){
+ return `<image xlink:href="${illustrations.abstractPainting}" width="500" height="294.19" preserveAspectRatio="xMidYMid meet"/>`;
+}
 export function neighborhood(v){
- const one=new Set(v.points.map(p=>p[3])).size===1,region=v.points[0][3];
- function block(x,y,j,zoom){
- const transform=zoom?'translate(22 8) scale(2.08)':'translate('+x+' '+y+')';
- const homes=Array.from({length:40},(_,i)=>'<rect x="'+(9+(i%10)*19)+'" y="'+(20+Math.floor(i/10)*24)+'" width="15" height="12" rx="2" fill="'+['#e0d7bd','#dedec6','#d6ddc9'][(i+2*j)%3]+'"/>').join('');
- return '<g transform="'+transform+'"><rect x="0" y="0" width="218" height="108" rx="5" fill="#ebeddd"/>'+homes+'<path d="M2 37Q88 40 216 37M2 63Q96 60 216 63M2 86H216M84 3V108M145 3V108" stroke="#fffdf7" stroke-width="3" fill="none"/><path d="M205 0q-13 31 1 58t-3 50" fill="none" stroke="#9fc9d3" stroke-width="4"/>'+
- v.points.filter(p=>p[3]===j).map(([px,py,sick])=>{const a=px-(17+j%2*225),b=py-(8+Math.floor(j/2)*120);return sick?'<rect x="'+(a-3.4)+'" y="'+(b-3.4)+'" width="6.8" height="6.8" rx=".8" fill="#a62345" stroke="#fff" stroke-width=".6"/>':'<circle cx="'+a+'" cy="'+b+'" r="3" fill="#263645" stroke="#fff" stroke-width=".6"/>';}).join('')+
- (!zoom&&v.regions&&(j===0||j===3)?'<rect x="1" y="1" width="216" height="106" rx="5" stroke="#14675c" stroke-width="2" fill="none" stroke-dasharray="6 3"/><text x="8" y="14" fill="#124f49" font-family="system-ui" font-size="11">Sample '+(j===0?'A':'B')+'</text>':'')+'</g>';
- }
- return '<rect width="500" height="290" fill="#f8f5ec"/>'+(one?block(0,0,region,true):[0,1,2,3].map(j=>block(17+j%2*225,8+Math.floor(j/2)*120,j,false)).join(''))+'<rect x="42" y="257" width="9" height="9" fill="#a62345"/>'+title(111,268,'Disease present')+'<circle cx="264" cy="262" r="4" fill="#263645"/>'+title(332,268,'Disease absent');
+ const red='#d73731', black='#171717';
+ const regions=[...new Set(v.points.map(point=>point[3]))];
+ const single=regions.length===1;
+ const labels=['Sample A','Neighbourhood 2','Neighbourhood 3','Sample B'];
+ const groups=regions.map(region=>{
+  const left=single?110:55+(region%2)*250;
+  const top=single?43:42+Math.floor(region/2)*123;
+  const dx=single?70:35, dy=single?48:19;
+  const heading=single?'':title(left+2*dx,top-19,labels[region]);
+  const dots=v.points.filter(point=>point[3]===region).map((point,index)=>{
+   const x=left+(index%5)*dx, y=top+Math.floor(index/5)*dy;
+   return `<circle data-person="${point[2]?'present':'absent'}" cx="${x}" cy="${y}" r="${single?8:5.2}" fill="${point[2]?red:black}"/>`;
+  }).join('');
+  return heading+dots;
+ }).join('');
+ return '<rect width="500" height="290" fill="white"/>'+groups+
+  '<circle cx="60" cy="267" r="5.5" fill="'+red+'"/>'+title(137,272,'Disease present')+
+  '<circle cx="281" cy="267" r="5.5" fill="'+black+'"/>'+title(356,272,'Disease absent');
 }

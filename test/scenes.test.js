@@ -45,12 +45,12 @@ test('Survivorship artwork is bundled and missing cases are introduced at reveal
 test('A3 offers the three labelled zones and reveals counts on the same diagram',()=>{
  const p=makePrompt(modules.A3,'All',0,{},defaults), question=renderVisual(p.visual);
  const reveal=renderVisual(modules.A3.frames[0].visual);
- assert.match(p.fields[0].text,/all the planes that took off/);
- assert.deepEqual(p.fields[0].options,['A · Wings','B · Body','C · Tail','D · We cannot tell from these inspections']);
+ assert.match(p.fields[0].text,/which would you choose/);
+ assert.deepEqual(p.fields[0].options,['A · Engines and cockpit','B · Wings','C · Tail']);
  assert.ok(!question.includes('Planes that did not return'));
  assert.ok(reveal.includes('Planes that did not return'));
  for(const [i,option] of p.fields[0].options.slice(0,3).entries()){
-  const [id,name]=option.split(' · '),count=[8,3,2][i];
+  const [id,name]=option.split(' · '),count=[1,18,10][i];
   for(const scene of [question,reveal]){
    assert.ok(scene.includes('data-zone="'+id+'"'));
    assert.equal(scene.split('data-mark="'+id+'"').length-1,count);
@@ -58,4 +58,35 @@ test('A3 offers the three labelled zones and reveals counts on the same diagram'
   assert.ok(!question.includes('>'+name+' · '+count+'</text>'));
   assert.ok(reveal.includes('>'+name+' · '+count+'</text>'));
  }
+});
+
+test('The medication survey shows current users before disclosing the reasons for leaving',()=>{
+ const m=modules.A6;
+ const question=renderVisual(makePrompt(m,'All',0,{},defaults).visual);
+ const [first,last]=m.frames.map(frame=>renderVisual(frame.visual));
+ assert.match(question,/3 of the 60/);
+ assert.doesNotMatch(question,/100 patients|40 had stopped|30 cited/);
+ assert.match(first,/40 had stopped/);
+ assert.doesNotMatch(first,/30 cited/);
+ assert.match(last,/30 cited side effects/);
+ assert.ok(m.frames.every(f=>f.showOnDevices));
+});
+test('Both speed questions use the same approach and duration. Only B adds an impact star',()=>{
+ const [a,b]=['A','B'].map(group=>makePrompt(modules.B1,group,0,{},defaults));
+ assert.equal(a.duration,3200);
+ assert.equal(b.duration,a.duration);
+ assert.match(a.fields[0].text,/hit/);
+ assert.match(b.fields[0].text,/smashed into/);
+ const scene=p=>renderVisual(p.visual,{motion:true});
+ for(const p of [a,b])assert.equal((scene(p).match(/dur="1.2s"/g)||[]).length,2);
+ assert.doesNotMatch(scene(a),/begin="1.2s"/);
+ assert.match(scene(b),/begin="1.2s"/);
+ assert.doesNotMatch(renderVisual(b.visual,{motion:false}),/<animate/);
+});
+test('The two painting captions differ, with exactly the same image',()=>{
+ const [a,b]=['A','B'].map(group=>makePrompt(modules.B3,group,0,{},defaults));
+ assert.match(a.caption,/Ca’ Pesaro/);
+ assert.match(b.caption,/computer generated/);
+ assert.equal(renderVisual(a.visual),renderVisual(b.visual));
+ assert.match(renderVisual(b.visual),/abstract-painting\.jpg/);
 });

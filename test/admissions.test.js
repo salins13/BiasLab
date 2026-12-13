@@ -10,7 +10,7 @@ import {summarize} from '../js/results.js';
 const m=modules.A10,p=makePrompt(m,'All',0,{},defaults);
 test('A9 stays out of the active sequence. A10 asks about the admitted students only',()=>{
  const order=Object.keys(modules);
- assert.deepEqual(order.slice(order.indexOf('A8'),order.indexOf('A11')+1),['A8','A10','A10B','A11']);
+ assert.deepEqual(order.slice(order.indexOf('A8'),order.indexOf('B1')+1),['A8','A10','A10B','B1']);
  assert.equal(p.fields.length,1);
  assert.match(p.caption,/12 students/);
  assert.doesNotMatch(JSON.stringify(p),/neither|Berkson|collider|16 students|50%|100%|stayed/i);

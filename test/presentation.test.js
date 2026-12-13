@@ -30,15 +30,15 @@ test('A1 releases all four neighbourhoods together on the first reveal',()=>{
  assert.deepEqual(workshopActions({phase:'closed'},{stage:0},m,true),[['show','Show full map and results']]);
  for(const a of m.arms){
   const p=makePrompt(m,a,0,{},defaults);
-  assert.equal(p.visual.points.length,40);
+  assert.equal(p.visual.points.length,20);
   assert.equal(new Set(p.visual.points.map(pt=>pt[3])).size,1);
  }
  const f=m.frames[0];
  assert.equal(f.showOnDevices,true);
  assert.equal(f.visual.regions,true);
- assert.equal(f.visual.points.length,160);
- assert.deepEqual([0,1,2,3].map(j=>f.visual.points.filter(pt=>pt[2]&&pt[3]===j).length),[19,11,4,2]);
- assert.deepEqual(f.table.rows.at(-1),['Whole population','36 of 160','22.5%']);
+ assert.equal(f.visual.points.length,80);
+ assert.deepEqual([0,1,2,3].map(j=>f.visual.points.filter(pt=>pt[2]&&pt[3]===j).length),[9,4,4,1]);
+ assert.deepEqual(f.table.rows.at(-1),['Whole population','18 of 80','22.5%']);
 });
 test('Projection keeps result tables and charts while facilitator text stays on the dashboard',async()=>{
  const {projectorSummary,facilitatorNotes}=await import('../js/presentation.js');

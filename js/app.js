@@ -1,3 +1,4 @@
+import {openingChoices,mountBuffet,privateMessage,comparison,countersHTML} from './wedding.js';
 import {helmetFrame} from './helmets.js';
 import {mountStreet} from './street.js';
 import {mountFollowup} from './followup.js';
@@ -7,11 +8,11 @@ import {sleepFrame,sleepView} from './sleep.js';
 import {mountHospitalMotion} from './hospital.js';
 import {targetKey} from './scenes.js';
 import {topics,pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes} from './presentation.js';
-import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints} from './modules.js';
-import {asObj,SKIP,allocate,matching,parse,valid,clean,fmt} from './core.js';
+import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints,quizReview} from './modules.js';
+import {asObj,SKIP,allocate,parse,valid,clean,fmt} from './core.js';
 import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
-import {individual,summarize,simulate,roundData} from './results.js';
+import {individual,summarize,simulate,roundData,quizFrame} from './results.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
 let sid=query.get('room')||'', backend, connected=true;
@@ -35,8 +36,13 @@ function previewUrl(id,version){
  if(version)u.searchParams.set('version',version);
  return u.href;
 }
+const exerciseLabel=id=>id==='B6Final'?'B6 · Closing':id;
 function exerciseOptions(){
- return Object.entries(topics).map(([letter,name])=>'<optgroup label="'+escape(name)+'">'+Object.entries(modules).filter(([id])=>id.startsWith(letter)).map(([id,m])=>'<option value="'+id+'">'+id+' · '+escape(m.title)+'</option>').join('')+'</optgroup>').join('');
+ const option=id=>'<option value="'+id+'">'+exerciseLabel(id)+' · '+escape(modules[id].title)+'</option>';
+ return '<optgroup label="Opening activity">'+option('B6')+'</optgroup>'+
+  Object.entries(topics).map(([letter,name])=>'<optgroup label="'+escape(name)+'">'+
+   Object.keys(modules).filter(id=>id.startsWith(letter)&&id!=='B6'&&id!=='B6Final').map(option).join('')+'</optgroup>').join('')+
+  '<optgroup label="Closing activity">'+option('B6Final')+'</optgroup>';
 }
 function missingRehearsal(){
  app.innerHTML=panel(heading('Local rehearsal','This rehearsal is in another browser or has ended','To join an existing rehearsal, use Open participant view in the browser where you created it. A live workshop is needed to send answers from another device.')+
@@ -82,7 +88,7 @@ function teachingHTML(card,ref){if(!card)return '';return '<p><strong>Designs</s
 
 async function presenter(){
  roleText.textContent=local?'Presenter · Rehearsal':'Presenter · Live';
- let room,selected='A1',opts={...defaults},queued=false,busy=false,notice='',stopWatching,statsKey='',hostShell=false,autoFailed=false;
+ let room,selected='B6',opts={...defaults},queued=false,busy=false,notice='',stopWatching,statsKey='',hostShell=false,autoFailed=false;
  function queue(task){if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;syncSoon();});}
  function syncSoon(){if(queued||busy||autoFailed||!room?.run||!['open','closed'].includes(room?.state?.phase))return;queued=true;setTimeout(async()=>{queued=false;if(busy)return;busy=true;try{await distribute();}catch(e){autoFailed=true;error(e);}finally{busy=false;}},40);}
  async function attach(id){sid=id;history.replaceState(null,'',url('presenter'));stopWatching?.();hostShell=false;autoFailed=false;statsKey='';stopWatching=backend.watch(sid,v=>{room=v;if(!v){hostShell=false;home();return;}if(v.owner!==backend.user){error(new Error('This is not your session.'));return;}render();syncSoon();},error);}
@@ -94,13 +100,17 @@ async function presenter(){
   if(local)updatePreview();
   const m=modules[selected],arms=m.arms||['All'],rounds=m.stages||1;
   el('pilot').innerHTML='<div class="pilot-options">'+(pilotFields[selected]||[]).map(([k,label,min,max])=>'<label>'+escape(label)+'<input id="opt_'+k+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+opts[k]+'" required></label>').join('')+'</div><div class="row">'+(rounds>1?'<label>Question <select id="previewRound">'+Array.from({length:rounds},(_,i)=>'<option>'+(i+1)+'</option>').join('')+'</select></label>':'')+(arms.length>1?'<label>Version <select id="previewArm">'+arms.map(a=>'<option>'+a+'</option>').join('')+'</select></label>':'')+btn('Preview participant view','preview',true)+'</div><div id="previewBox"></div>';
-  bind('preview',()=>{readOptions();const a=el('previewArm')?.value||arms[0],s=Number(el('previewRound')?.value||1)-1,x=previewInput(m,a,s),p=makePrompt(m,a,s,x.own,opts,x.match);
-   el('previewBox').innerHTML=p?'<section class="preview"><p class="eyebrow">Participant preview'+(p.preselected?' · Example first answer is '+escape(p.preselected):'')+(p.duration?' · '+p.duration/1000+' seconds':'')+'</p>'+(p.quiz?.previous?quizDecision(p.quiz,true):'')+(p.instructions?'<p>'+escape(p.instructions)+'</p>':'')+'<p class="question-context">'+questionCaption(p)+'</p>'+(p.visual?'<div class="stimulus">'+renderVisual(p.visual,{motion:false})+'</div>':'')+formHTML(p,true)+'</section>':'<p class="muted">This version does not receive a question at this step.</p>';});
+  bind('preview',()=>{readOptions();const a=el('previewArm')?.value||arms[0],s=Number(el('previewRound')?.value||1)-1,x=previewInput(m,a,s),p=makePrompt(m,a,s,x.own,opts);
+   if(p?.wedding){
+    el('previewBox').innerHTML='<fieldset class="preview-fields buffet" disabled>'+countersHTML()+'</fieldset>'+privateMessage(a,p.fields[0].options[0]);
+    return;
+   }
+   el('previewBox').innerHTML=p?'<section class="preview"><p class="eyebrow">Participant preview'+(p.preselected?' · Example first answer is '+escape(p.preselected):'')+(p.duration?' · '+p.duration/1000+' seconds':'')+'</p>'+(p.quiz?.previous?quizDecision(p.quiz,true):'')+(p.quiz?scorePanel(p.quiz):'')+'<p class="question-context">'+questionCaption(p)+'</p>'+(p.visual?'<div class="stimulus">'+renderVisual(p.visual,{motion:false})+'</div>':'')+formHTML(p,true)+'</section>':'<p class="muted">This version does not receive a question at this step.</p>';});
  }
  function updatePreview(){
   const dest=previewUrl(selected);
   const loopback=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-  el('phonePreview').innerHTML='<h3>Phone preview · '+escape(selected)+'</h3>'+
+  el('phonePreview').innerHTML='<h3>Phone preview · '+escape(exerciseLabel(selected))+'</h3>'+
    (loopback?'<p class="muted">Use a hosted site to scan from another device.</p>':'<div id="qr"></div>')+
    '<p class="muted">Try '+escape(modules[selected].title)+' from the first question with default settings. Answers stay on the phone and won’t appear here.</p>'+
    '<a href="'+escape(dest)+'" target="_blank" rel="noopener">Open preview</a>';
@@ -114,7 +124,7 @@ async function presenter(){
    row(participantLink+projectLink)+'<div id="phonePreview"></div>'+roomCode);
   return panel('<p class="eyebrow">Audience access</p><h2>Join & project</h2><div id="qr"></div><p>'+participantLink+'</p>'+row(btn('Copy join link','copy',true)+projectLink)+roomCode);
  }
- function shell(){hostShell=true;selected=room.run?.module||selected;const grouped=exerciseOptions();app.innerHTML=
+ function shell(){hostShell=true;selected=room.run?.module||'B6';const grouped=exerciseOptions();app.innerHTML=
  '<div class="presenter-layout">'+panel(heading(local?'Rehearsal · mock only':'Live workshop','Run the workshop')+'<p id="status" role="status" class="workshop-message"></p><label for="module" class="field-label">Demonstration</label><select id="module">'+grouped+'</select><div id="controls" class="current-step"></div><p id="stats" class="muted workshop-stats"></p><details id="currentTools"><summary>More demonstration actions</summary><div id="extraActions"></div></details>')+
  accessPanel()+'</div>'+
  panel('<details><summary>Preview & pilot settings</summary><div id="pilot"></div></details>'
@@ -130,13 +140,28 @@ async function presenter(){
  bind('generate',()=>queue(async()=>{const latest=await backend.get(sid);if(latest.state.phase!=='open')throw new Error('Open a question first.');await distribute(latest);const current=await backend.get(sid),r=current.run;const ids=Object.keys(asObj(current.members)).filter(u=>current.members[u].mock&&!current.answers?.[current.state.turn]?.[u]);const v=simulate(modules[r.module],r,ids,r.stage,current,el('mockMode').value);
  const changes=Object.fromEntries(Object.entries(v).map(([u,value])=>['answers/'+current.state.turn+'/'+u,value]));if(Object.keys(changes).length)await backend.patch(sid,changes);else el('status').textContent='No eligible mock answers generated.';}));
  bind('export',async()=>{const live=await backend.get(sid);const data=Object.values(asObj(live.exports)).map(({module,title,summary})=>({module,title,summary}));const a=document.createElement('a');a.download='biaslab-'+(local?'mock-':'')+'aggregates.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({mode:local?'mock rehearsal':'live',data},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
- bind('reset',()=>queue(async()=>{if(confirm('Clear responses, prompts and results for this workshop? The join link and members will remain.'))await backend.patch(sid,{run:null,packets:null,answers:null,feedback:null,exports:null,state:empty()});}));
+ bind('reset',()=>queue(async()=>{if(confirm('Clear responses, prompts and results for this workshop? The join link and members will remain.')){
+  await backend.patch(sid,{run:null,wedding:null,packets:null,answers:null,feedback:null,exports:null,state:empty()});
+  selected='B6';el('module').value=selected;pilot();render();
+ }}));
  bind('delete',()=>queue(async()=>{if(confirm('Permanently delete this workshop and invalidate its join link?')){await backend.patch(sid,{'':null});stopWatching?.();room=null;sid='';hostShell=false;statsKey='';history.replaceState(null,'',url('presenter'));home();}}));}
- function render(){if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));let title=r?(r.module+' · '+m.title+' · question '+(r.stage+1)): 'No active demonstration';
+ function render(){if(room.run&&(!Object.hasOwn(modules,room.run.module)||(room.run.module==='B6'&&!room.wedding))){
+  app.innerHTML=panel(heading('Earlier workshop version','This exercise has changed','Your previous responses are preserved. Use a new session for the revised exercises.')+link('Open presenter dashboard',url('presenter','')));
+  return;
+ }
+ if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));let title=r?(exerciseLabel(r.module)+' · '+m.title+' · question '+(r.stage+1)): 'No active demonstration';
  const mark=[phase,r?.id,r?.stage,st.frame,st.teach,st.result?.frame?.visual?.revision,selected,Boolean(st.votes)].join('|');
- if(mark!==statsKey){statsKey=mark;const ids=Object.keys(modules),i=ids.indexOf(r?.module||selected);const actions=workshopActions(st,r,m,i<ids.length-1);
+ if(mark!==statsKey){statsKey=mark;const ids=Object.keys(modules),i=ids.indexOf(r?.module||selected);const next=ids[i+1];
+ const canFinish=next==='B6Final'&&room.wedding?.opening&&!room.wedding.closing&&Object.keys(openingChoices(room,room.wedding.opening)).length>0;
+ const actions=workshopActions(st,r,m,!!next&&(next!=='B6Final'||canFinish));
+ if(next==='B6Final'&&canFinish)for(const a of actions)if(a[0]==='next')a[1]='Start the wedding recall question';
+ if(r&&phase!=='open'&&selected!==r.module){
+  const other=actions.filter(([id])=>id!=='next'&&id!=='start');
+  actions.splice(0,actions.length,['start','Start '+exerciseLabel(selected)+' · '+modules[selected].title],...other);
+ }
  const stageLabel={waiting:'Ready',open:'Accepting responses',closed:'Responses closed',revealed:st.teach?'Teaching takeaway':'Results on projector'}[phase];
  el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+deviceReveal(st)+hospitalVotes(st);
+ if(m?.presenterNote&&phase!=='revealed')el('controls').insertAdjacentHTML('beforeend','<p class="muted">'+escape(m.presenterNote)+'</p>');
  if(phase==='revealed'&&!st.teach)mountReveal(el('controls'),st.result?.frame);
  if(phase==='revealed'){const summary=room.exports?.[r.id]?.summary||st.result?.summary;
  const notes=facilitatorNotes(summary);
@@ -146,18 +171,21 @@ async function presenter(){
  if((m?.kind==='nets'||m?.kind==='followup')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
  if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
- el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row((phase!=='open'&&selected!==r.module?btn('Start selected instead','alternate',true):'')+btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
- for(const [id,fn] of Object.entries({start:()=>start(selected),alternate:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
+ el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row(btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
+ for(const [id,fn] of Object.entries({start:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
  const submissions=r?roundData(room,r,r.stage):{};const n=Object.keys(submissions).length;const counts=r?(m.arms||['All']).map(g=>{const assigned=eligible.filter(u=>r.assign?.[u]===g&&room.packets?.[u]?.[st.turn]);return g+': '+assigned.filter(u=>u in submissions).length+'/'+assigned.length;}).join(' · '):'';
  el('stats').textContent=eligible.length+' joined · '+n+' submitted (includes skips)'+(counts?' · '+counts:'')+(notice?' · '+notice:'');}
  function build(room,r,{late=false}={}){
  const m=modules[r.module],key=stageKey(r,r.stage),ids=Object.keys(asObj(room.members));
  const previous=asObj(r.assign), pool=r.stage===0?ids:ids.filter(u=>u in previous);
- const assign=allocate(previous,pool,m.arms||['All']);const changes={};let nextRun={...r,assign}, next=0;
- for(const u of pool){const ownPacket=room.packets?.[u]?.[key];if(ownPacket)continue;
+ const assign=m.kind==='weddingRecall'
+  ?Object.fromEntries(Object.entries(openingChoices(room,r.opening)).map(([uid,v])=>[uid,v.group]))
+  :allocate(previous,pool,m.arms||['All']);
+ const changes={};let nextRun={...r,assign}, next=0;
+ for(const u of pool){const ownPacket=room.packets?.[u]?.[key];if(ownPacket||!Object.hasOwn(assign,u))continue;
  let own=r.stage?individual(room,r,u,r.stage):{};
  if(r.stage&&m.kind==='nonresponse'&&!room.packets?.[u]?.[stageKey(r,0)])continue;
- const p=makePrompt(m,assign[u],r.stage,own,r.opts,r.matches?.[u]);if(!p)continue;
+ const p=makePrompt(m,assign[u],r.stage,own,r.opts);if(!p)continue;
  changes['packets/'+u+'/'+key]=p;next++;
  }
  if(next||Object.keys(assign).length!==Object.keys(previous).length||!late)changes.run=nextRun;
@@ -174,8 +202,19 @@ async function presenter(){
  if(Object.keys(changes).length)await backend.patch(sid,changes);
  }
  async function start(id){autoFailed=false;readOptions();const live=await backend.get(sid);if(live.state?.phase==='open')throw new Error('Close the open question first.');
+ if(id==='B6'&&live.wedding?.opening)throw new Error('This session already has an opening activity. Start A1 or choose another exercise to keep the original choices.');
+ if(id==='B6Final'){
+  if(live.wedding?.closing)throw new Error('This session already has a closing activity.');
+  if(!Object.keys(openingChoices(live,live.wedding?.opening)).length)throw new Error('Run the opening wedding activity and collect dish choices first.');
+ }
  selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts}};
- await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,0),step:1,...(sharedPolls.includes(id)?{poll:id}:{})}});}
+ const linkChanges={};
+ if(id==='B6')linkChanges.wedding={opening:r.id};
+ if(id==='B6Final'){
+  r.opening=live.wedding.opening;
+  linkChanges['wedding/closing']=r.id;
+ }
+ await backend.patch(sid,{...build(live,r),...linkChanges,state:{phase:'open',turn:stageKey(r,0),step:1,...(id==='B6'?{reception:true}:{}),...(sharedPolls.includes(id)?{poll:id}:{})}});}
  async function close(){
  const live=await backend.get(sid);
  await backend.patch(sid,{state:{...live.state,phase:'closed'}});
@@ -190,7 +229,6 @@ async function presenter(){
  async function stage(){const live=await backend.get(sid),r={...live.run,stage:live.run.stage+1},m=modules[r.module];
  if(live.state.phase!=='closed'||r.stage>=(m.stages||1))throw new Error('Close the current question first.');
  if(m.kind==='reverse'&&!Object.values(roundData(live,r,0)).some(v=>v?.q==='Yes'))return reveal(0);
- if(m.kind==='recall'){const v=matching(roundData(live,r,0),r.opts.ratio);if(v.matched<r.opts.minPairs){notice='Recall not feasible: '+v.matched+' matched cases; '+r.opts.minPairs+' required. Reveal the feasibility note or skip.';render();return;}r.matchCount=v.matched;r.matches=v.out;}
  await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,...(['C1','E1'].includes(r.module)?{poll:r.module}:{})}});}
  async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r,local);let frame=m.frames[i];
  if(m.kind==='helmets'&&i===m.frames.length-1){
@@ -213,24 +251,48 @@ async function presenter(){
   const revision=prior?prior.revision+(sampleAction?1:0):1;
   frame={...frame,visual:{...frame.visual,rows,revision}};
  }
+ if(m.kind==='quiz')frame=quizFrame(frame,summ,i);
  if(m.kind==='reverse')frame=sleepFrame(frame,i,summ);
  if(i===0&&['B4','B5'].includes(r.module)){
   const v=makePrompt(m,'A',0,{},r.opts).visual;
   const count=r.module==='B4'?r.opts.stars+' stars.':v.points.length+' blood spots.';
   frame={...frame,text:'The scene contained '+count+' '+frame.text,visual:{...v,reveal:true}};
  }
- const result={title:m.title,frame,...(mapOnly(frame)||m.kind==='reverse'||m.kind==='followup'?{}:{summary:projectorSummary(summ)}),...(teach?{card:m.card,ref:m.ref||''}:{})};
- await backend.patch(sid,{state:{phase:'revealed',turn:stageKey(r,r.stage),frame:i,teach,result},['exports/'+r.id]:{module:r.module,title:m.title,summary:summ}});}
- async function clear(purge){const live=await backend.get(sid),r=live.run;if(!r)return;notice='';const changes={run:null,state:empty()};if(purge){changes['exports/'+r.id]=null;for(let i=0;i<(modules[r.module].stages||1);i++){const k=stageKey(r,i);changes['answers/'+k]=null;for(const u of Object.keys(asObj(live.members))){changes['packets/'+u+'/'+k]=null;changes['feedback/'+u+'/'+k]=null;}}}await backend.patch(sid,changes);}
+ const result={title:m.title,frame,...(mapOnly(frame)||m.kind==='quiz'||m.kind==='reverse'||m.kind==='followup'?{}:{summary:projectorSummary(summ)}),...(teach?{card:m.card,ref:m.ref||''}:{})};
+ // The answer key goes to each guest's private path only once the poll is closed.
+ const privateResults={};
+ if(m.kind==='weddingRecall'&&!teach){
+  const responses=roundData(live,r,0);
+  for(const [uid,{dish}] of Object.entries(openingChoices(live,r.opening))){
+   if(responses[uid]&&responses[uid]!==SKIP)privateResults['feedback/'+uid+'/'+stageKey(r,0)]=dish;
+  }
+ }
+ await backend.patch(sid,{...privateResults,state:{phase:'revealed',turn:stageKey(r,r.stage),frame:i,teach,result},['exports/'+r.id]:{module:r.module,title:m.title,summary:summ}});}
+ async function clear(purge){const live=await backend.get(sid),r=live.run;if(!r)return;notice='';const changes={run:null,state:empty()};if(purge){
+ if(r.module==='B6')changes.wedding=null;
+ if(r.module==='B6Final')changes['wedding/closing']=null;
+ changes['exports/'+r.id]=null;for(let i=0;i<(modules[r.module].stages||1);i++){const k=stageKey(r,i);changes['answers/'+k]=null;for(const u of Object.keys(asObj(live.members))){changes['packets/'+u+'/'+k]=null;changes['feedback/'+u+'/'+k]=null;}}}await backend.patch(sid,changes);}
  if(sid)await attach(sid);else home();
 }
 
 function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');}
-function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.type==='choice'?'<div class="answer-options '+(f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">'+escape(submitLabel)+'</button>'+btn('Skip','pass',true))+'</form>');}
+function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.type==='choice'?'<div class="answer-options '+(p.weddingRecall?'buffet-list':f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">'+escape(submitLabel)+'</button>'+btn('Skip','pass',true))+'</form>');}
+function scorePanel({level,score}){
+ return '<div class="a7-score"><b>'+(level===1?'Starting score':'Your score')+' · '+quizPoints(score)+'</b><span>Correct +1 &nbsp; · &nbsp; Incorrect −1</span></div>';
+}
+function privateQuizReview(packet,value){
+ const result=quizReview(packet,value);
+ if(!result)return '';
+ return heading('Methodology challenge',value===SKIP?'You kept your score.':'You finished all three levels.')+
+  '<div class="a7-score"><b>Final score · '+quizPoints(result.score)+'</b><span>'+result.items.length+' of 3 answered</span></div>'+
+  '<ol class="a7-review">'+result.items.map((item,i)=>'<li><b>Level '+(i+1)+' · '+(item.correct?'Correct (+1)':'Incorrect (−1)')+'</b>'+
+   '<p>Your answer was '+escape(item.answer)+'.</p><p>'+escape(item.explanation)+'</p></li>').join('')+'</ol>';
+}
 function quizDecision({level,score,previous},preview=false){
  return heading('Level '+(level-1)+' result',previous.correct?'Correct!':'Incorrect','Your score is '+quizPoints(score)+'.')+
   '<p>The next question is more challenging. If you stop now, you keep your score. A correct answer adds 1 point. A wrong answer costs 1 point.</p>'+
-  '<p><strong>Correct → '+quizPoints(score+1)+'</strong> · <strong>Incorrect → '+quizPoints(score-1)+'</strong></p>'+
+  '<dl class="a7-outcomes"><div><dt>If you answer correctly</dt><dd>'+quizPoints(score+1)+'</dd></div>'+
+  '<div><dt>If you answer incorrectly</dt><dd>'+quizPoints(score-1)+'</dd></div></dl>'+
   row(btn('Continue to Level '+level,'quizNext',false,preview)+btn('Stop and review the explanation','quizStop',true,preview));
 }
 async function participant(){
@@ -253,8 +315,18 @@ async function participant(){
  const waiting=(title,desc)=>panel(heading(local?'Rehearsal · sample only':'Workshop',title,desc)+status);
  if(!state&&local)return missingRehearsal();
  if(!state){app.innerHTML=waiting('Session unavailable','Ask the presenter for the current workshop link.');return;}
- if(phase==='revealed'){const released=deviceReveal(state);app.innerHTML=released?panel(released+status):waiting('Look at the projector','Your individual response is not shown. The next activity will appear here.');if(released)mountReveal(app,state.result.frame);return;}
+ if(phase==='revealed'){const released=deviceReveal(state);
+ const pair=p?.weddingRecall&&feedback[t]?comparison(feedback[t],parse(answer)?.q):'';
+ app.innerHTML=released?panel(pair+released+status):waiting('Look at the projector','Your individual response is not shown. The next activity will appear here.');if(released)mountReveal(app,state.result.frame);return;}
  if(phase==='closed'&&state.votes){app.innerHTML=panel(hospitalVotes(state)+status);return;}
+ if(p?.quiz&&answer&&valid(p,parse(answer))){
+  const review=privateQuizReview(p,parse(answer));
+  if(review){app.innerHTML=panel(review+status);return;}
+ }
+ if(p?.wedding&&answer&&parse(answer)!==SKIP){
+  const story=privateMessage(p.wedding,parse(answer)?.q);
+  if(story){app.innerHTML=panel(story+status);return;}
+ }
  if(phase!=='open'||!p||answer){
  const text=answer?(feedback[t]||((parse(answer)===SKIP)?'You skipped this question.':'Your answer was submitted.')):phase==='closed'?'Responses are closed for this question.':'Wait for the presenter. If this question is not assigned to you, you can still take part in the next activity.';
  app.innerHTML=waiting(answer?'Response recorded':'You’re in',text);return;}
@@ -267,7 +339,7 @@ async function participant(){
    return;
   }
  }
- async function send(value){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');if(p.requireFood&&value!==SKIP&&value.q!=='I remember')value.food='';const raw=JSON.stringify(value);if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
+ async function send(value){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');const raw=JSON.stringify(value);if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
  cancelQuestion=showQuestion(p,state.step,send,status,'biaslab.viewed.'+sid+'.'+t);
  }
 }
@@ -276,15 +348,19 @@ async function participant(){
 function showQuestion(p,step,send,status,viewKey){
  const preview=!viewKey,isTimed=p.duration>0,viewed=viewKey&&sessionStorage.getItem(viewKey)==='1';
  let active=true,timer;
+ if(p.wedding){
+  app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+'<div id="buffet" class="buffet"></div>'+status);
+  return mountBuffet(el('buffet'),send,error);
+ }
  const hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
  const pollClass=nets?'mn-poll':hospital?'hc-poll':'';
  const tag=preview?'Preview · ':local?'Rehearsal · ':'';
- app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+(p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',modules.A7.title,p.instructions):heading(tag+'Question '+step,nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'Make your observation'))+
+ app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+(p.weddingRecall?'<p class="eyebrow">'+tag+'Final question</p>':p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',modules.A7.title)+scorePanel(p.quiz):heading(tag+'Question '+step,nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'Make your observation'))+
  (p.sensitive?'<p class="muted">Optional. Please do not enter names, contact details or other identifying information.</p>':'')+
  (p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(p.visual?'<div class="stimulus" id="visual"></div>':'')+
  '<div id="fields"></div>'+status+(pollClass?'</div>':''));
  const showFields=()=>{if(!active)return;el('fields').innerHTML=formHTML(p,false,preview?'Continue':'Submit answer');
- el('answerForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;const f=new FormData(e.target),v={};for(const x of p.fields)v[x.key]=x.type==='number'?Number(f.get(x.key)):clean(f.get(x.key));if(!valid(p,v)){error(new Error('Check your responses. For meal recall, select a timing and meal if eligible, and enter at least one food if you remember. You can also skip.'));if(b)b.disabled=false;return;}try{await send(v);}catch(x){error(x);if(b?.isConnected)b.disabled=false;}};
+ el('answerForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;const f=new FormData(e.target),v={};for(const x of p.fields)v[x.key]=x.type==='number'?Number(f.get(x.key)):clean(f.get(x.key));if(!valid(p,v)){error(new Error('Check your responses or skip this question.'));if(b)b.disabled=false;return;}try{await send(v);}catch(x){error(x);if(b?.isConnected)b.disabled=false;}};
  bind('pass',()=>send(SKIP));};
  if(isTimed&&!viewed){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -305,8 +381,8 @@ function phonePreview(){
  const m=modules[id],versions=m.arms||['All'],version=versions.find(a=>a===query.get('version'))||versions[0];
  const own=[],status='<p id="status" role="alert"></p>';
  roleText.textContent='Phone preview';
- function finish(detail){
-  app.innerHTML=panel(heading('Phone preview','Preview complete',detail)+
+ function finish(detail,review=''){
+  app.innerHTML=panel(heading('Phone preview','Preview complete',detail)+review+
    '<p>Your answers stayed on this device. The presenter dashboard has no record of them.</p>'+
    row(versions.map(a=>link(a===version?'Try again':'Try version '+a,previewUrl(id,a))).join(''))+
    '<label for="choosePreview">Choose another exercise</label><select id="choosePreview">'+exerciseOptions()+'</select>'+
@@ -316,8 +392,6 @@ function phonePreview(){
  }
  function step(){
   const index=own.length;
-  // A single phone cannot form matched pairs for the recall exercise.
-  if(index&&m.kind==='recall')return finish('The follow-up question requires matched participants in a workshop.');
   const p=index<(m.stages||1)&&makePrompt(m,version,index,own,defaults);
   if(!p)return finish();
   const display=()=>{
@@ -325,14 +399,23 @@ function phonePreview(){
     if(index!==own.length)return;
     cancel();
     own.push(value);
-    if(p.quiz&&(value===SKIP||own.length===m.stages))return finish(quizFeedback(p,value,true));
+    if(p.wedding&&value!==SKIP){
+     app.innerHTML=panel(privateMessage(version,value.q)+row(btn('Try the closing question','previewRecall')));
+     bind('previewRecall',()=>{
+      const close=showQuestion(makePrompt(modules.B6Final,version,0,[],defaults),1,async response=>{
+       close();finish('',response===SKIP?'':comparison(value.q,response.q));
+      },status);
+     });
+     return;
+    }
+    if(p.quiz&&(value===SKIP||own.length===m.stages))return finish('',privateQuizReview(p,value));
     step();
    },status);
   };
   if(p.quiz?.previous){
    app.innerHTML=panel(quizDecision(p.quiz)+status);
    bind('quizNext',display);
-   bind('quizStop',()=>finish(quizFeedback(p,SKIP,true)));
+   bind('quizStop',()=>finish('',privateQuizReview(p,SKIP)));
   }else display();
  }
  step();
@@ -342,6 +425,10 @@ async function projector(){
  if(!/^[a-f0-9]{24}$/.test(sid))throw new Error('Open the projector from the presenter dashboard.');
  let pollKey='',sampleKey='';
  backend.watch(sid+'/state',st=>{
+ if(st?.reception){
+  app.innerHTML=panel(heading('Wedding reception','Enjoy the celebrations!','Choose a dish on your phone. Keep your message to yourself.'));
+  return;
+ }
  const sample=st?.result?.frame?.visual;
  const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+sample.revision:'';
  if(key&&key===sampleKey)return;
@@ -379,7 +466,7 @@ async function projector(){
  }
  app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+(card?'Teaching takeaway':'Reveal '+(st.frame+1))+' · '+title,card?'Researcher → Reviewer':frame.title)+
  (card?teachingHTML(card,ref):(frame.showOnDevices?revealFrameHTML(frame):'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table)+(frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':''))+
- (mapOnly(frame)||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
+ (mapOnly(frame)||!summary||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
  },error);
 }
 async function launch(){

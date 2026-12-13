@@ -1,5 +1,6 @@
+import {recallResults} from './wedding.js';
 import {sleepTimes,firstUse,sleepTables} from './sleep.js';
-import {SKIP,asObj,parse,valid,mean,median,fmt,pct,percent,foodItems,rng} from './core.js';
+import {SKIP,asObj,parse,valid,mean,median,fmt,pct,percent,rng} from './core.js';
 import {makePrompt,choiceLabels} from './modules.js';
 const spec=(head,rows)=>({head,rows});
 const ratio=(n,d)=>d?n+'/'+d+' · '+pct(n,d):'—';
@@ -19,8 +20,20 @@ function numeric(values){const a=values.map(v=>v.q);return [a.length,fmt(mean(a)
 function pairedReaders(d,run,groups){
  return Object.keys(d[0]).filter(u=>Object.hasOwn(d[1],u)&&groups.includes(run.assign?.[u]));
 }
+// Show the selected subset first. The next reveal restores the full denominator.
+export function quizFrame(frame,summary,i){
+ const [all,stopped,finished]=summary.table.rows;
+ if(i===0)return {...frame,table:{head:summary.table.head,rows:[finished]}};
+ const gap=summary.accuracyGap;
+ const contrast=gap==null?'There are too few responses to compare the groups.':
+  gap===0?'The two percentages were equal in this session.':
+  'Using only finishers would put first-question accuracy '+fmt(Math.abs(gap))+' percentage points '+(gap>0?'higher':'lower')+' than the figure for everyone who started.';
+ return {...frame,text:contrast+' '+frame.text,table:{head:summary.table.head,rows:[finished,stopped,all]}};
+}
 export function summarize(m,room,run,mock=false){
  const data=Array.from({length:m.stages||1},(_,s)=>roundData(room,run,s)), d=data.map(z=>Object.fromEntries(Object.entries(z).filter(([,v])=>v!==SKIP))), rows=(s,g)=>Object.entries(d[s]||{}).filter(([u])=>!g||run.assign?.[u]===g).map(([,v])=>v);
+ if(m.kind==='weddingRecall')return recallResults(room,run,d[0]);
+ if(m.kind==='wedding')return {total:Object.keys(d[0]).length,note:m.presenterNote};
  const groups=m.arms||['All'];let table=null,bars=[],clouds=[],extraTables=[],note='Descriptive classroom results. A difference is not guaranteed.';
  if(m.kind==='nets'){
    const votes=d.slice(0,run.stage===0?1:2).map(v=>Object.values(v));
@@ -49,7 +62,11 @@ export function summarize(m,room,run,mock=false){
    if(all.length){const lo=Math.min(...all),step=Math.max(1,Math.ceil((Math.max(...all)-lo+1)/8));for(const g of groups){const a=rows(0,g).map(v=>v.q);for(let j=0;j<8&&lo+j*step<=Math.max(...all);j++){const low=lo+j*step,n=a.filter(v=>v>=low&&v<low+step).length;bars.push([groupName(g)+' · '+(step===1?low:low+'–'+(low+step-1)),n,a.length?100*n/a.length:0]);}}}
  }else if(m.kind==='quiz'){
    const base=Object.keys(d[0]),round3=Object.keys(d[2]||{}),x=[['All initial respondents',base],['Discontinued / did not complete',base.filter(u=>!round3.includes(u))],['Final completers',base.filter(u=>round3.includes(u))]];
-   table=spec(['Round-one participants','Round-one accuracy'],x.map(([g,us])=>[g,ratio(us.filter(u=>d[0][u].q===m.key[0]).length,us.length)]));
+   const correct=us=>us.filter(u=>d[0][u].q===m.key[0]).length;
+   const finishers=x[2][1];
+   const accuracyGap=finishers.length?percent(correct(finishers),finishers.length)-percent(correct(base),base.length):null;
+   table=spec(['Participants','Correct on Level 1'],x.map(([g,us])=>[g,ratio(correct(us),us.length)]));
+   return {table,total:base.length,accuracyGap,note:'Compare the same first question across groups.'};
  }else if(m.kind==='probe'){
    table=spec(['Group','Initial Yes','Final Yes','Initial No → Yes among known follow-ups','Unresolved after probe'],groups.map(g=>{
      const entries=Object.entries(d[0]).filter(([u])=>run.assign?.[u]===g), ini=entries.filter(([,v])=>v.q==='Yes').length, probed=g==='B'?entries.filter(([,v])=>v.q==='No'):[];
@@ -73,17 +90,6 @@ export function summarize(m,room,run,mock=false){
    extraTables=results.extraTables||[];
    note='Each row includes only people who remembered their time to fall asleep. The second table uses only phone users who took over 30 minutes and answered the follow-up. Other and uncertain reasons stay in its denominator.';
    if(!extraTables.length)note+=' No eligible timing responses were available.';
- }else if(m.kind==='recall'){
-   if(!run.matchCount)note='Too few matched pairs for the live recall exercise. No pattern was inferred.';
-   for(const gr of ['Symptomatic','Asymptomatic']){
-     const offered=Object.values(asObj(run.matches)).filter(x=>x.group===gr).length;
-     const reports=Object.entries(d[1]).filter(([u,v])=>run.matches?.[u]?.group===gr&&v.q!=='Prefer not to answer').map(([,v])=>v);
-     const tokenized=reports.map(v=>v.q==='Don’t remember'?['Don’t remember']:foodItems(v.food));
-     const n=reports.length,remember=tokenized.filter(a=>a.length&&a[0]!=='Don’t remember').length;
-     const counts=new Map();for(const terms of tokenized)for(const t of terms)counts.set(t,(counts.get(t)||0)+1);
-     const release=mock||n>=5;
-     clouds.push({group:gr,offered:release?offered:null,n:release?n:null,remember:privateRatio(remember,n,mock),meanItems:release?fmt(mean(tokenized.map(t=>t[0]==='Don’t remember'?0:t.length))):'Suppressed',terms:release?[...counts].filter(([,k])=>mock||k>=3).sort((a,b)=>b[1]-a[1]).slice(0,18).map(([t,k])=>[t,percent(k,n)]):[]});
-   }
  }else if(m.kind==='expert'){
    table=spec(['Group','Expert reading','One line','Two lines'],groups.map(g=>{
      const answers=rows(0,g);
@@ -112,12 +118,12 @@ export function summarize(m,room,run,mock=false){
    table=spec(['Group','Answer','Count','Percent of applicable answers'],x.map(r=>r.slice(0,4)));
    bars=x.filter(r=>r[4]!==null).map(r=>[r[0]+' · '+r[1],r[2],r[4]]);
  }
- const total=Object.keys(d[0]).length,health=m.sensitive||['probe','recall','reverse','nonresponse'].includes(m.kind);
+ const total=Object.keys(d[0]).length,health=m.sensitive||['probe','reverse','nonresponse'].includes(m.kind);
  const releasedTotal=health&&!mock&&total<5?null:total;
  return {table,bars,clouds,...(extraTables.length?{extraTables}:{}),note,total:releasedTotal};
 }
 export function simulate(m,run,ids,s,room,mode){const rand=rng(4817+s*119), result={};
- for(const [i,u] of ids.entries()){const p=room.packets?.[u]?.[run.id+'_'+s];if(!p||rand()<(mode==='sparse'?.79:.10))continue;
+ for(const u of ids){const p=room.packets?.[u]?.[run.id+'_'+s];if(!p||rand()<(mode==='sparse'?.79:.10))continue;
  const v={};for(const f of p.fields){
  if(f.type==='choice')v[f.key]=f.options[Math.floor(rand()*f.options.length)];
  else if(p.visual?.kind==='bloodSpots'){
@@ -126,10 +132,8 @@ export function simulate(m,run,ids,s,room,mode){const rand=rng(4817+s*119), resu
   v[f.key]=Math.min(f.max,Math.max(0,Math.round(n*(rate+(rand()-.5)*.35))));
  }
  else if(f.type==='number')v[f.key]=Math.max(f.min,Math.min(f.max,Math.round(f.min+(f.max-f.min)*(.2+.52*rand()+(mode==='contrast'&&run.assign?.[u]==='B'?.15:0)))));
- else v[f.key]=p.requireFood&&v.q==='I remember'?['curd rice, idly','lemon rice, coconut chutney','dal, chapati','biryani, curd rice'][i%4]:'';
+ else v[f.key]='';
  }
- if(p.requireTiming&&v.q==='Yes'){if(v.interval==='Not sure / not applicable')v.interval='2–3 days ago';if(v.meal==='Not sure / not applicable')v.meal='Lunch';}
- if(p.requireTiming&&v.q==='No'){v.interval='Not sure / not applicable';v.meal='Not sure / not applicable';}
  if(valid(p,v))result[u]=JSON.stringify(v);
  }return result;
 }

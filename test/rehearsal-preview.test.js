@@ -34,7 +34,7 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  const host=await page('?role=presenter&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]));
  assert.match(host.html(),/Open participant view/);
  assert.doesNotMatch(host.html(),/Copy join link/);
- assert.deepEqual(host.codes,[base+'?role=preview&mode=local&exercise=A1']);
+ assert.deepEqual(host.codes,[base+'?role=preview&mode=local&exercise=B6']);
  host.node('module').onchange({target:{value:'B10'}});
  await flush();
  assert.equal(host.codes.at(-1),base+'?role=preview&mode=local&exercise=B10');

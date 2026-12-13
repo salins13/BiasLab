@@ -1,1 +1,1 @@
-export const gliderImage='assets/aircraft-glider.jpg';
+export const aircraftImage='assets/aircraft-zones.jpg';

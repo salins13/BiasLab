@@ -11,7 +11,7 @@ test('Live prompts, reveals and teaching cards survive JSON serialization withou
   assert.deepEqual(JSON.parse(JSON.stringify(payload)),payload,id);
  }
 });
-test('All 26 active exercises have prompts, renderable stages, and valid NHLBI mappings',()=>{
+test('All 26 workshop steps have prompts, renderable stages, and valid NHLBI mappings',()=>{
  assert.equal(Object.keys(modules).length,26);
  for(const [id,m] of Object.entries(modules)){
   assert.ok(m.card&&m.frames.length,id);
@@ -40,8 +40,8 @@ test('Matching does not select on recall or reuse controls',()=>{
  assert.deepEqual(foodItems('curd rice, Idly, idli, biriyani, idli, name@example.com'),['curd rice','idli','biryani']);
 });
 test('Synthetic totals, reversals, and exact counts are reproducible',()=>{
- const geo=geography();assert.equal(geo.filter(p=>p[2]).length,36);assert.deepEqual(geography(),geo);
- assert.equal(geo.filter(p=>p[2]&&p[3]===0).length,19);
+ const geo=geography();assert.equal(geo.filter(p=>p[2]).length,18);assert.deepEqual(geography(),geo);
+ assert.equal(geo.filter(p=>p[2]&&p[3]===0).length,9);
  assert.equal(hidden(42,15,'star').filter(p=>p[2]==='star').length,15);
  assert.equal(makePrompt(modules.B5,'A',0,{},defaults).visual.points.length,15);
  const p=applicants();assert.ok(Math.abs(correlation(p.pts))<.12);assert.ok(correlation(p.admitted)<-.25);
@@ -109,8 +109,9 @@ test('Valid input and conditional branching',()=>{
  assert.ok(makePrompt(modules.B8,'B',1,{0:{q:'No'}},defaults));
  assert.equal(makePrompt(modules.A7,'All',1,{0:{q:'25%',stay:'Stop after this round'}},defaults),null);
  assert.equal(makePrompt(modules.D1,'All',1,{0:SKIP},defaults),null);
- let p=makePrompt(modules.B6,'All',1,{},defaults,{ref:'2–3 days ago · Lunch'});
- assert.ok(valid(p,SKIP));assert.ok(valid(p,{q:'Don’t remember',food:''}));assert.ok(!valid(p,{q:'I remember',food:''}));
+ const p=makePrompt(modules.B6,'A',0,{},defaults);
+ assert.ok(valid(p,SKIP));assert.ok(valid(p,{q:'Idli'}));assert.ok(!valid(p,{q:'I don’t remember'}));
+ assert.ok(valid(makePrompt(modules.B6Final,'A',0,{},defaults),{q:'I don’t remember'}));
 });
 test('Aggregate reporting ignores invalid values and handles sparse and null results',()=>{
  const m=modules.B8,r={id:'r',assign:{a:'A',b:'B',c:'B'}};const packets={},answers={r_0:{a:'{"q":"Yes"}',b:'{"q":"No"}',c:'{"q":"invalid"}'},r_1:{b:'{"q":"Yes"}'}};

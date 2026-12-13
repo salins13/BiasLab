@@ -48,8 +48,8 @@ test('A1 shares each draw with existing tabs and preserves the rows on replay an
   assert.deepEqual(points,modules.A1.frames[0].visual.points);
   assert.equal(rows.length,4);
   assert.ok(rows.every(n=>Number.isInteger(n)&&n>=0&&n<4));
-  const sample=rows.flatMap((r,j)=>points.filter(p=>p[3]===j).slice(r*10,r*10+10));
-  assert.equal(sample.length,40);
+  const sample=rows.flatMap((r,j)=>points.filter(p=>p[3]===j).slice(r*5,r*5+5));
+  assert.equal(sample.length,20);
   const cases=sample.filter(p=>p[2]).length;
   for(const screen of screens){
    assert.ok(screen.innerHTML.includes('data-sample-rows="'+rows.map(n=>n+1).join(',')+'"'));

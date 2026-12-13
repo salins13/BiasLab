@@ -1,3 +1,5 @@
+import {collisionScene} from './collision.js';
+import {medicationFlow} from './medication.js';
 import {renderStreet} from './street.js';
 import {renderHelmets} from './helmets.js';
 import {renderFollowup} from './followup.js';
@@ -18,11 +20,11 @@ const svg=(s,alt,height=290)=>'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xli
 export function geography(seed=127){
  // Spread cases across the four rows of each fictional neighbourhood.
  // The population is fixed before the independent random row draws.
- const rnd=rng(seed),width=10;
- const casesByRow=[[5,4,5,5],[3,2,3,3],[1,1,1,1],[0,1,1,0]];
+ const rnd=rng(seed),width=5;
+ const casesByRow=[[2,2,3,2],[1,1,1,1],[1,1,1,1],[0,1,0,0]];
  return casesByRow.flatMap((rows,j)=>rows.flatMap((count,r)=>{
   const row=shuffle(Array.from({length:width},(_,i)=>i<count),rnd);
-  return row.map((sick,i)=>[35+(j%2)*225+i*19+Math.floor(rnd()*7),
+  return row.map((sick,i)=>[35+(j%2)*225+i*38+Math.floor(rnd()*7),
     37+Math.floor(j/2)*120+r*24+Math.floor(rnd()*7),sick,j]);
  }));
 }
@@ -38,6 +40,7 @@ case 'helmets':return renderHelmets(v,motion);
 case 'followup':return renderFollowup(v,motion);
 case 'admissions':return renderAdmissions(v,motion);
 case 'hospital':return renderHospital(v,motion);
+case 'medication':{const chart=medicationFlow(v.stage);return svg(chart.body,chart.alt,chart.height);}
 case 'rowSample':return renderSampling(v,motion);
 case 'map':s+=neighborhood(v);break;
 case 'scatter':{
@@ -66,12 +69,10 @@ case 'people':{const fills={good:T,bad:R,unknown:G};
  if(v.legend)for(const [j,[kind,name]] of v.legend.entries()){const x=35+j*140;s+=person(x,271,fills[kind]||K)+label(x+12,277,name);}
  break;}
 case 'cars':{
- s+=box(0,0,500,100,'#dcecf2')+box(0,100,500,127,'#556777')+box(0,104,500,4,'#fff')+box(0,219,500,4,'#fff')+'<path d="M0 179H500" stroke="#e7edf0" stroke-width="3" stroke-dasharray="19 13"/>';
- for(const [i,f] of [[0,'#f2af51'],[1,'#80c6e6']]){const x=i?404:28,end=i?250:194;
-  s+='<g transform="translate('+(motion?x:end)+' 137)">'+(motion?'<animateTransform attributeName="transform" type="translate" values="'+x+' 137;'+end+' 137" dur="1.6s" fill="freeze"/>':'')+
-   '<path d="M0 16Q0 9 8 8l9-13h23l10 13 6 4v12H0z" fill="'+f+'" stroke="#14253a" stroke-width="1.6"/><path d="M15 8l6-9h16l7 9z" fill="#233e52"/>'+c(11,24,6,K)+c(44,24,6,K)+c(11,24,2,'#d9e6ed')+c(44,24,2,'#d9e6ed')+'</g>';}
- if(!motion)s+=label(141,260,'Two cars approach and make contact.');break;}
-case 'art':s+=painting();break;
+ const alt='Two cars approach and make contact.'+(v.showStar?' A star appears at impact.':'');
+ return svg(collisionScene(v.showStar,motion), alt, 230);
+}
+case 'art':return svg(painting(),'Broad strokes of deep blue and vermilion meet on a textured cream background, crossed by fine curved lines.',294.19);
 case 'missingAircraft':return svg(missingAircraftComparison(),comparisonAlt,378);
 case 'aircraft':s+=aircraftScene(v.reveal);break;
 case 'street':return renderStreet(v,motion);
@@ -82,5 +83,5 @@ for(const [i,j] of pairs){const dx=xs[j]-xs[i],dy=ys[j]-ys[i],d=Math.hypot(dx,dy
 for(const [i,n] of v.nodes.entries())s+='<rect x="'+(xs[i]-66)+'" y="'+(ys[i]-22)+'" width="132" height="44" rx="8" fill="#c7eae3" stroke="#07665e"/><text x="'+xs[i]+'" y="'+(ys[i]+5)+'" text-anchor="middle" font-family="system-ui" font-size="13">'+esc(n)+'</text>';break;}
 case 'hotspot':case 'hotspotReview':return renderHotspot(v);
 }
-const alts={hidden:v.alt||'Visual search scene. You may skip this visual exercise.',map:'Synthetic geographic map. Squares represent disease and dots represent no disease.',people:'Icon arrays. Numeric counts are given in the accompanying text.',cars:'Two cars approach and make contact.',art:'Abstract print with a rust-coloured sun and layered teal and terracotta curves.',aircraft:aircraftAlt(v.reveal),motor:'Schematic drawings of a maintained old motorcycle and a new one.',building:'A surviving old building next to a contemporary building.',scatter:'Scatter plot of academic and sporting scores.',dag:'Causal diagram. All arrows are explained in the accompanying text.'};
-return svg(s,alts[v.kind]||'Teaching illustration',v.kind==='aircraft'?(v.reveal?485:405):290);}
+const alts={hidden:v.alt||'Visual search scene. You may skip this visual exercise.',map:'Synthetic geographic map. Red dots represent disease present and black dots represent disease absent.',aircraft:aircraftAlt(v.reveal),motor:v.reveal?'Scrapped motorcycles in a salvage yard.':'A red 1980 cruiser on the left and a blue 2025 sports bike on the right.',building:v.reveal?'A house being demolished.':'A century-old house on the left and a contemporary house on the right.',scatter:'Scatter plot of academic and sporting scores.',dag:'Causal diagram. All arrows are explained in the accompanying text.'};
+return svg(s,alts[v.kind]||'Teaching illustration',v.kind==='aircraft'?(v.reveal?485:405):['motor','building'].includes(v.kind)&&!v.reveal?230:290);}

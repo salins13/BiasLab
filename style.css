@@ -707,3 +707,61 @@ body:has(.mn-page) .paper{padding:clamp(15px,2.5vw,32px)}
  .fu[data-followup="traced"] .fu-side b{font-size:1rem}
 }
 
+
+/* Wedding reception and private recall */
+.buffet h1{font-size:clamp(26px,3.05vw,42px);text-wrap:balance;margin:9px 0 12px}
+.buffet .intro{margin:0 0 22px;max-width:66ch}
+.buffet-pair,.buffet-result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.6vw,24px)}
+.buffet-card{padding:0;border:1px solid #bacfc5;border-radius:13px;overflow:hidden;background:#fbfcf8;color:#104d3c}
+.buffet-card:hover,.buffet-card:focus-visible{border-color:#166349;box-shadow:0 0 0 2px #166349}
+.buffet img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.buffet-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 17px;font-size:clamp(17px,1.6vw,21px)}
+.buffet-caption span{font-size:1.35em;line-height:1}
+.buffet-photo{position:relative;max-width:min(100%,74vh,760px);margin:auto;border-radius:12px;overflow:hidden}
+.buffet-targets{position:absolute;inset:4.2% 0 5.4%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr}
+.buffet-targets button{position:relative;border:0;background:transparent;border-radius:50%;padding:0;touch-action:manipulation}
+.buffet-targets button span{display:none}
+.buffet-targets button:focus-visible,.buffet-targets button[aria-pressed="true"]{outline:none;box-shadow:inset 0 0 0 3px #0b4737,inset 0 0 0 7px #fff}
+@media(hover:hover){.buffet-targets button:hover{background:#ffffff20;box-shadow:inset 0 0 0 4px white}}
+.buffet-targets button[aria-pressed="true"] span{display:grid;place-items:center;position:absolute;right:9%;top:6%;background:#0b573e;color:white;line-height:1;border:2px solid #fff;box-shadow:0 2px 9px #132a23aa;border-radius:50%;width:1.7em;height:1.7em;font-size:clamp(18px,2vw,28px)}
+.buffet-targets:has([aria-pressed="true"]) button[aria-pressed="false"]{background:#0f271d47}
+.buffet .buffet-illness-art{width:clamp(180px,min(70vw,34vh),345px);max-width:100%;height:auto;margin:4px 0 14px}
+.buffet .secret{font-size:1rem;color:#415e57}
+.buffet-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:24px}
+.buffet-list .choice{margin:0;padding:10px 12px}
+.buffet-list .choice input{flex:none;margin:0;width:16px;height:16px}
+.buffet-list .choice:last-child{grid-column:1/-1;justify-content:center}
+.buffet-result{margin:22px 0}
+.buffet-result div{background:#eef6f0;border-radius:10px;padding:15px}
+.buffet-result dt{color:#44685b;font-size:.92rem}
+.buffet-result dd{margin:3px 0 0;font-size:1.2rem;font-weight:700;color:#154e3e}
+.buffet-controls{margin-top:1.15rem}
+.buffet-targets button{min-height:0;min-width:0}
+.buffet-card{color:#154e3e}
+.answer-options.buffet-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){
+ .answer-options.buffet-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .buffet-list .choice{font-size:.92rem;gap:6px;padding:9px 6px}
+ .buffet-pair{gap:9px}
+ .buffet-caption{padding:8px;font-size:.9rem;gap:3px}
+ .buffet-result div{padding:10px}
+}
+@media(max-width:350px){.answer-options.buffet-list,.buffet-pair{grid-template-columns:1fr}}
+
+/* Private scoring */
+.a7-score{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.a7-score{margin:0 0 19px;background:#eef6f1;border:1px solid #d3e5db;padding:10px 16px;color:#174e3d;border-radius:10px}
+.a7-score b{font-size:20px;line-height:1.2}
+.a7-outcomes{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 22px;gap:12px}
+.a7-outcomes div{padding:14px 18px;border:1px solid #c8ded5;border-radius:10px;background:#f2f8f5;color:#19503f}
+.a7-outcomes div:last-child{background:#fcf6ef;color:#763d17;border-color:#ecddcc}
+.a7-outcomes dt{font-size:16px;font-weight:550}
+.a7-outcomes dd{font-weight:750;margin:4px 0 0;font-size:clamp(21px,2.2vw,28px)}
+.a7-review{margin:0;padding:0;list-style:none}
+.a7-review li{border-top:1px solid #d4e3de;padding:12px 0 4px}
+.a7-review p{margin:4px 0 8px}
+@media(max-width:610px){
+ .a7-outcomes{gap:8px}
+ .a7-outcomes div{padding:12px 9px}
+ .a7-outcomes dt{font-size:14px}
+}
