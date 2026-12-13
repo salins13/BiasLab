@@ -107,7 +107,7 @@ test('Valid input and conditional branching',()=>{
  assert.equal(makePrompt(modules.B8,'A',1,{0:{q:'No'}},defaults),null);
  assert.equal(makePrompt(modules.B8,'B',1,{0:{q:'Yes'}},defaults),null);
  assert.ok(makePrompt(modules.B8,'B',1,{0:{q:'No'}},defaults));
- assert.equal(makePrompt(modules.A7,'All',1,{0:{q:'25%',stay:'Stop after this round'}},defaults),null);
+ assert.equal(makePrompt(modules.A7,'All',1,{0:{q:'5 percentage points',stay:'Stop after this round'}},defaults),null);
  assert.equal(makePrompt(modules.D1,'All',1,{0:SKIP},defaults),null);
  const p=makePrompt(modules.B6,'A',0,{},defaults);
  assert.ok(valid(p,SKIP));assert.ok(valid(p,{q:'Watermelon Juice'}));assert.ok(!valid(p,{q:'I don’t remember'}));

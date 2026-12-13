@@ -1,0 +1,179 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {livePresenter,liveUpdate} from '../js/live.js';
+import {defaults,makePrompt,modules} from '../js/modules.js';
+import {decodePrompt} from '../js/packets.js';
+import {drinks,forgotten,openingChoices} from '../js/drinks.js';
+import {SKIP} from '../js/core.js';
+import {roundData,summarize} from '../js/results.js';
+import {projectorSummary} from '../js/presentation.js';
+
+const sid='a'.repeat(24),waiting={phase:'waiting',turn:'none'};
+// Model atomic multi-location writes, delayed initial snapshots and independent
+// subscriptions. No SDK, network request or persistent database is involved.
+function database(){
+ const root={},listeners=new Map(),reads=[],watched=[];
+ const snapshot=path=>structuredClone(path.split('/').reduce((v,k)=>v?.[k],root)??null);
+ return {
+  user:'owner',reads,watched,snapshot,
+  active:()=>[...listeners.keys()].sort(),
+  async get(path){reads.push(path);return snapshot(path);},
+  watch(path,cb){
+   watched.push(path);
+   if(!listeners.has(path))listeners.set(path,new Set());
+   const callbacks=listeners.get(path);
+   callbacks.add(cb);
+   queueMicrotask(()=>{if(callbacks.has(cb))cb(snapshot(path));});
+   return ()=>{callbacks.delete(cb);if(!callbacks.size)listeners.delete(path);};
+  },
+  async patch(id,fields){
+   const changes=[];
+   for(const [key,value] of Object.entries(fields)){
+    const path=key?id+'/'+key:id,parts=path.split('/'),last=parts.pop();
+    changes.push(path);
+    let node=root;
+    for(const part of parts)node=node[part]??={};
+    if(value==null)delete node[last];else node[last]=structuredClone(value);
+   }
+   for(const [path,callbacks] of listeners){
+    if(changes.some(k=>k===path||k.startsWith(path+'/')||path.startsWith(k+'/')))
+     for(const cb of callbacks)cb(snapshot(path));
+   }
+  }
+ };
+}
+
+test('90 live assignments, private scores, presenter reconnect and delayed recall',async()=>{
+ const db=database(),ids=Array.from({length:90},(_,n)=>'member'+n);
+ const each=fn=>Object.fromEntries(ids.map((uid,i)=>[uid,fn(i,uid)]));
+ const at=key=>db.snapshot(sid+'/'+key);
+ const listening=(...keys)=>assert.deepEqual(db.active(),['control','members',...keys].map(k=>sid+'/'+k).sort());
+ let host=livePresenter(db),stop,room;
+ async function reconnect(){
+  stop?.();
+  assert.deepEqual(db.active(),[]);
+  host=livePresenter(db);
+  stop=host.watch(sid,v=>{room=v;},assert.fail);
+  assert.equal(await host.get(sid),room);
+ }
+ async function patch(fields){
+  await host.patch(sid,fields);
+  assert.equal(await host.get(sid),room);
+ }
+ async function open(run,links={}){
+  const {id,module,stage,assign}=run,turn=id+'_'+stage;
+  const prior=Array.from({length:stage},(_,s)=>roundData(room,run,s));
+  const state={phase:'open',turn,step:stage+1,activity:module};
+  const fields={run,state,...links};
+  for(const [uid,group] of Object.entries(assign)){
+   const p=makePrompt(modules[module],group,stage,prior.map(round=>round[uid]),run.opts);
+   if(p)fields['packets/'+uid+'/'+turn]=p;
+  }
+  await patch(fields);
+  for(const uid of ids){
+   const own=at('packets/'+uid);
+   assert.ok(Object.keys(own).length<=1);
+   assert.deepEqual(decodePrompt(own[turn]),room.packets[uid]?.[turn]??null);
+  }
+ }
+ async function submit(answer){
+  const turn=room.state.turn;
+  const eligible=ids.filter(uid=>room.packets[uid]?.[turn]);
+  await Promise.all(eligible.map((uid,i)=>db.patch(sid,{['answers/'+turn+'/'+uid]:JSON.stringify(answer(i,uid))})));
+  await patch({state:{...room.state,phase:'closed'}});
+  assert.equal(Object.keys(roundData(room,room.run,room.run.stage)).length,eligible.length);
+ }
+ await host.patch(sid,{'':{owner:host.user,state:waiting}});
+ await reconnect();
+ assert.deepEqual(room.state,waiting);
+ assert.equal(room.format,2);
+ listening();
+ await db.patch(sid,{members:each(()=>({joined:true}))});
+ assert.equal(Object.keys((await host.get(sid)).members).length,90);
+ const groups=each(i=>i%2?'B':'A');
+ await open({module:'B6',id:'welcome',stage:0,assign:groups,opts:defaults},{drinks:{opening:'welcome'}});
+ assert.equal(at('packets/member1/welcome_0').v,1);
+ await submit(i=>i===89?SKIP:{q:drinks[i%drinks.length]});
+ const choices=openingChoices(room,'welcome');
+ assert.equal(Object.keys(choices).length,89);
+ assert.deepEqual(choices.member1,{group:'B',drink:drinks[1]});
+ await open({module:'A1',id:'sample',stage:0,assign:groups,opts:defaults});
+ await submit(i=>({q:i}));
+ const summary=summarize(modules.A1,room,room.run),frame=modules.A1.frames[0];
+ const result={frame,summary:projectorSummary(summary)};
+ await patch({state:{phase:'revealed',turn:'sample_0',result},'exports/sample':{module:'A1',summary}});
+ assert.deepEqual(at('state/result'),{frame});
+ assert.deepEqual(at('control/projection/result'),result);
+ listening('answers/welcome_0','answers/sample_0','exports/sample');
+ await patch({state:{...room.state,teach:true,result:{...result,card:modules.A1.card}}});
+ assert.equal(at('state/result'),null);
+ assert.deepEqual(at('control/projection/result/card'),modules.A1.card);
+ const quiz={module:'A7',id:'quiz',assign:each(()=>'All'),opts:defaults,riskDifference:true};
+ await open({...quiz,stage:0});
+ listening('answers/welcome_0','answers/quiz_0');
+ const wrong=room.packets.member0.quiz_0.fields[0].options.find(q=>q!==modules.A7.key[0]);
+ await submit(i=>({q:i===0?wrong:modules.A7.key[0]}));
+ await open({...quiz,stage:1});
+ assert.equal(room.packets.member0.quiz_1.quiz.score,2);
+ await submit(i=>i===0?SKIP:{q:modules.A7.key[1]});
+ await open({...quiz,stage:2});
+ await reconnect();
+ listening('answers/welcome_0','answers/quiz_0','answers/quiz_1','answers/quiz_2');
+ assert.equal(room.packets.member0.quiz_2,undefined);
+ assert.equal(at('packets/member0/quiz_2'),null);
+ assert.equal(room.packets.member1.quiz_2.quiz.score,5);
+ assert.deepEqual(room.packets.member1.quiz_2,at('packets/member1/quiz_2'));
+ assert.doesNotMatch(JSON.stringify(at('control/projection')),/score|history/);
+ await submit(()=>({q:modules.A7.key[2]}));
+ assert.match(summarize(modules.A7,room,room.run).table.rows[2][1],/^89\/89/);
+ assert.deepEqual(openingChoices(room,'welcome'),choices);
+ const assign=Object.fromEntries(Object.entries(choices).map(([u,c])=>[u,c.group]));
+ await open({module:'B6Final',id:'recall',stage:0,assign,opening:'welcome',opts:defaults},{'drinks/closing':'recall'});
+ listening('answers/welcome_0','answers/recall_0');
+ assert.equal(at('packets/member89/recall_0'),null);
+ await submit((i,uid)=>({q:i===1?forgotten:choices[uid].drink}));
+ const recall=summarize(modules.B6Final,room,room.run);
+ assert.equal(recall.total,89);
+ assert.deepEqual(recall.table.rows.map(r=>r.slice(1,3)),[[45,45],[44,44]]);
+ assert.match(recall.table.rows[1][5],/^1 /);
+ await patch({state:{phase:'revealed',turn:'recall_0',result:{frame:modules.B6Final.frames[0],summary:projectorSummary(recall)}},
+  'exports/recall':{module:'B6Final',summary:recall},'feedback/member1/recall_0':choices.member1.drink});
+ assert.equal(at('feedback/member1/recall_0'),choices.member1.drink);
+ assert.equal(at('state/result/summary'),null);
+ assert.deepEqual(at('control/projection/result/summary'),projectorSummary(recall));
+ assert.deepEqual(Object.keys(room.exports),['recall']);
+ assert.deepEqual(db.reads,[]);
+ assert.deepEqual(Object.keys(await host.get(sid+'/exports')).sort(),['recall','sample']);
+ assert.deepEqual(db.reads,[sid+'/exports']);
+ assert.ok(db.watched.every(p=>p!==sid&&!p.includes('/packets')&&!p.endsWith('/exports')));
+ await patch({run:null,drinks:null,packets:null,answers:null,feedback:null,exports:null,state:waiting});
+ listening();
+ assert.deepEqual(room.packets,{});
+ assert.equal(Object.keys(room.members).length,90);
+ await host.patch(sid,{'':null});
+ assert.equal(await host.get(sid),null);
+ assert.equal(room,null);
+ stop();
+ assert.deepEqual(db.active(),[]);
+});
+
+test('resuming an earlier room keeps its existing paths, packet history and responses',async()=>{
+ const db=database(),host=livePresenter(db);
+ const previous={owner:db.user,state:waiting,answers:{old:{p:'{"q":1}'}},packets:{p:{old:{fields:[]}}}};
+ await db.patch(sid,{'':previous});
+ const stop=host.watch(sid,()=>{},assert.fail);
+ assert.deepEqual(await host.get(sid),previous);
+ const p=makePrompt(modules.B6,'A',0,{},defaults);
+ await host.patch(sid,{run:{id:'new',module:'B6',stage:0,assign:{p:'A'}},'packets/p/new_0':p});
+ const room=await host.get(sid);
+ assert.deepEqual(room.answers,previous.answers);
+ assert.deepEqual(room.packets.p,{old:previous.packets.p.old,new_0:p});
+ assert.equal(room.control,undefined);
+ stop();
+ assert.deepEqual(db.active(),[]);
+});
+
+test('both screens receive the frozen hospital votes without any personal data',()=>{
+ const votes={table:{head:['Recommendation'],rows:[['A']]}};
+ assert.deepEqual(liveUpdate({'state/votes':votes}),{'state/votes':votes,'control/projection/votes':votes});
+});

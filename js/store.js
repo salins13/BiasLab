@@ -9,10 +9,14 @@ export function localStore(){
  if(root===null)localStorage.removeItem(prefix+id);else localStorage.setItem(prefix+id,JSON.stringify(root));callbacks.forEach(fn=>fn());};
  return {user:'rehearsal-owner',get:async p=>get(p),patch,watch:(path,fn)=>{const cb=()=>fn(get(path));callbacks.add(cb);cb();return ()=>callbacks.delete(cb);}};
 }
+let sdk;
+export function loadFirebase(){
+ const base='https://www.gstatic.com/firebasejs/11.10.0/';
+ return sdk??=Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(n=>import(base+n)));
+}
 export async function firebaseStore(role,credentials){
  if(!config.apiKey||!config.databaseURL)throw new Error('Live Firebase is not configured. Use local rehearsal or add your Firebase web configuration.');
- const base='https://www.gstatic.com/firebasejs/11.10.0/';
- const [fa,authApi,dbApi]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(n=>import(base+n)));
+ const [fa,authApi,dbApi]=await loadFirebase();
  const app=fa.initializeApp(config,role==='participant'?'participant':'presenter');
  const auth=authApi.getAuth(app);
  await auth.authStateReady();

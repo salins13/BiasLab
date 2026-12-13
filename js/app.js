@@ -12,9 +12,14 @@ import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedb
 import {asObj,SKIP,allocate,parse,valid,clean,fmt} from './core.js';
 import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
-import {individual,summarize,simulate,roundData,quizFrame} from './results.js';
+import {consent} from './entry.js';
+import {decodePrompt} from './packets.js';
+import {prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
+// Phones and projectors do not load the presenter’s analysis or room controls.
+const {summarize,simulate,roundData,quizFrame}=role==='presenter'?await import('./results.js'):{};
+const {shareProjection,watchProjection}=!local&&['presenter','projector'].includes(role)?await import('./projection.js'):{};
 let sid=query.get('room')||'', backend, connected=true;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const row=x=>'<div class="row">'+x+'</div>';
@@ -24,7 +29,9 @@ const btn=(name,id,secondary=false,off=false)=>'<button type="button" id="'+id+'
 const el=id=>document.getElementById(id);
 function error(err){const box=el('status');if(box){box.className='notice';box.textContent=err?.message||String(err);}else app.innerHTML=panel(heading('BiasLab','Could not continue',err?.message||String(err))+'<a href="./">Return home</a>');}
 function bind(id,action){el(id)?.addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{await action(e);}catch(err){error(err);}finally{if(b.isConnected)b.disabled=false;}});}
-function url(r,id=sid,mode=local){const u=new URL('./',location.href);u.searchParams.set('role',r);if(mode)u.searchParams.set('mode','local');if(id)u.searchParams.set('room',id);return u.href;}
+function url(r,id=sid,mode=local){const u=new URL('./',location.href);u.searchParams.set('role',r);
+ const build=document.documentElement?.dataset?.build;
+ if(build)u.searchParams.set('v',build);if(mode)u.searchParams.set('mode','local');if(id)u.searchParams.set('room',id);return u.href;}
 const link=(name,dest)=>'<a class="button secondary" href="'+escape(dest)+'">'+escape(name)+'</a>';
 const stageKey=(run,s)=>run.id+'_'+s;
 const empty=()=>({phase:'waiting',turn:'none'});
@@ -91,17 +98,68 @@ function teachingHTML(card,ref){if(!card)return '';return '<p><strong>Designs</s
 
 async function presenter(){
  roleText.textContent=local?'Presenter · Rehearsal':'Presenter · Live';
- let room,selected='B6',opts={...defaults},queued=false,busy=false,notice='',stopWatching,statsKey='',hostShell=false,autoFailed=false;
- function queue(task){if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;syncSoon();});}
+ let room,hintTimer,selected='B6',opts={...defaults},queued=false,busy=false,notice='',stopWatching,statsKey='',hostShell=false,autoFailed=false;
+ let feed,projected,online=false;
+ function broadcast(){
+  if(!room?.state||!online||busy||previousRun(room))return;
+  const version=JSON.stringify(room.state);
+  if(projected!==version){feed?.send(room.state);projected=version;}
+ }
+ function stopFeed(){feed?.stop();feed=null;projected=null;}
+ if(!local){
+  const raw=backend;
+  backend=(await import('./live.js')).livePresenter(raw);
+  raw.watch('.info/connected',value=>{
+   online=Boolean(value);
+   if(!online)stopFeed();
+   else if(sid&&room){feed??=shareProjection(sid,backend.user);broadcast();}
+  });
+ }
+ function queue(task){if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;broadcast();syncSoon();});}
  // Never issue new packets or score the old B6 using a different exercise.
  function previousRun(live){
   const r=live?.run;
   return r&&(!Object.hasOwn(modules,r.module)||
+   (r.module==='A7'&&!r.riskDifference&&Object.values(live.packets||{}).some(x=>x[r.id+'_0']?.quiz&&!x[r.id+'_0'].fields[0].options.includes(modules.A7.key[0])))||
    (r.module==='B6'&&r.id!==live.drinks?.opening)||
    (r.module==='B6Final'&&(r.id!==live.drinks?.closing||r.opening!==live.drinks?.opening)));
  }
- function syncSoon(){if(queued||busy||autoFailed||!room?.run||previousRun(room)||!['open','closed'].includes(room?.state?.phase))return;queued=true;setTimeout(async()=>{queued=false;if(busy)return;busy=true;try{await distribute();}catch(e){autoFailed=true;error(e);}finally{busy=false;}},40);}
- async function attach(id){sid=id;history.replaceState(null,'',url('presenter'));stopWatching?.();hostShell=false;autoFailed=false;statsKey='';stopWatching=backend.watch(sid,v=>{room=v;if(!v){hostShell=false;home();return;}if(v.owner!==backend.user){error(new Error('This is not your session.'));return;}render();syncSoon();},error);}
+ function syncSoon(){
+  if(queued||busy||autoFailed||!room?.run||previousRun(room)||!['open','closed'].includes(room?.state?.phase))return;
+  // New live rooms only need distribution when a new participant can join.
+  if(room.format===2&&(room.state.phase!=='open'||room.run.stage!==0||room.run.module==='B6Final'||
+   Object.keys(asObj(room.members)).every(uid=>Object.hasOwn(room.run.assign||{},uid))))return;
+  queued=true;
+  setTimeout(async()=>{
+   queued=false;if(busy)return;
+   busy=true;const before=room;
+   try{await distribute();}catch(e){autoFailed=true;error(e);}
+   finally{busy=false;broadcast();if(room!==before)syncSoon();}
+  },40);
+ }
+ async function attach(id){
+  room=null;sid=id;
+  history.replaceState(null,'',url('presenter'));
+  stopWatching?.();stopFeed();hostShell=false;autoFailed=false;statsKey='';
+  let redraw;
+  stopWatching=backend.watch(sid,v=>{
+   const previous=room;
+   room=v;
+   if(!v){stopFeed();hostShell=false;home();return;}
+   if(v.owner!==backend.user){error(new Error('This is not your session.'));return;}
+   if(online)feed??=shareProjection(sid,backend.user);
+   // Coalesce only the visible counter during bursts. Incoming answers and
+   // presenter actions always use the latest complete data, even off screen.
+   if(v.format===2&&previous?.state?.phase==='open'&&v.state.phase==='open'&&
+      previous.state.turn===v.state.turn&&typeof requestAnimationFrame==='function'){
+    redraw??=requestAnimationFrame(()=>{
+     redraw=null;
+     if(room&&sid===id&&room.state?.phase==='open')render();
+    });
+   }else render();
+   broadcast();syncSoon();
+  },err=>{stopFeed();error(err);});
+ }
  function home(){app.innerHTML=panel(heading(local?'Rehearsal mode · mock only':'Live workshop','Presenter dashboard',local?'Open all three views in this browser. A phone can preview questions independently. To collect answers from other devices, use a live workshop.':'Create a workshop or resume an existing one you own.')+'<p id="status"></p>'+row(btn('Create session','create')+'<input id="resume" placeholder="Room code" aria-label="Room code">'+btn('Resume session','resumeBtn',true)));
  bind('create',async()=>{const id=code();await backend.patch(id,{'':{owner:backend.user,state:empty()}});await attach(id);});
  bind('resumeBtn',async()=>{const id=el('resume').value.trim();if(!/^[a-f0-9]{24}$/.test(id))throw new Error('Enter a valid room code.');await attach(id);});}
@@ -145,16 +203,25 @@ async function presenter(){
   qr(url('participant'),el('qr'));
   bind('copy',async()=>{await navigator.clipboard.writeText(url('participant'));el('status').textContent='Join link copied.';});
  }
- el('module').value=selected;el('module').onchange=e=>{try{readOptions();}catch{}selected=e.target.value;statsKey='';pilot();render();};pilot();
+ el('module').value=selected;el('module').onchange=e=>{try{readOptions();}catch{}selected=e.target.value;statsKey='';pilot();render();
+  // A deliberate selection during a pause lets phones warm just that artwork.
+  clearTimeout(hintTimer);
+  if(room?.format===2&&room.state.phase!=='open'){
+   const session=sid,choice=selected;
+   hintTimer=setTimeout(()=>{
+    if(sid===session&&!busy&&room?.format===2&&room.state.phase!=='open'&&choice===selected)
+     backend.patch(sid,{'state/upcoming':choice}).catch(error);
+   },250);
+  }};pilot();
  bind('mock',()=>queue(async()=>{const changes={};for(let i=0;i<40;i++)changes['members/mock_'+code()]={joined:true,mock:true};await backend.patch(sid,changes);}));
  bind('generate',()=>queue(async()=>{const latest=await backend.get(sid);if(latest.state.phase!=='open')throw new Error('Open a question first.');await distribute(latest);const current=await backend.get(sid),r=current.run;const ids=Object.keys(asObj(current.members)).filter(u=>current.members[u].mock&&!current.answers?.[current.state.turn]?.[u]);const v=simulate(modules[r.module],r,ids,r.stage,current,el('mockMode').value);
  const changes=Object.fromEntries(Object.entries(v).map(([u,value])=>['answers/'+current.state.turn+'/'+u,value]));if(Object.keys(changes).length)await backend.patch(sid,changes);else el('status').textContent='No eligible mock answers generated.';}));
- bind('export',async()=>{const live=await backend.get(sid);const data=Object.values(asObj(live.exports)).map(({module,title,summary})=>({module,title,summary}));const a=document.createElement('a');a.download='biaslab-'+(local?'mock-':'')+'aggregates.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({mode:local?'mock rehearsal':'live',data},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+ bind('export',async()=>{const saved=await backend.get(sid+'/exports');const data=Object.values(asObj(saved)).map(({module,title,summary})=>({module,title,summary}));const a=document.createElement('a');a.download='biaslab-'+(local?'mock-':'')+'aggregates.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({mode:local?'mock rehearsal':'live',data},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
  bind('reset',()=>queue(async()=>{if(confirm('Clear responses, prompts and results for this workshop? The join link and members will remain.')){
   await backend.patch(sid,{run:null,wedding:null,drinks:null,packets:null,answers:null,feedback:null,exports:null,state:empty()});
   selected='B6';el('module').value=selected;pilot();render();
  }}));
- bind('delete',()=>queue(async()=>{if(confirm('Permanently delete this workshop and invalidate its join link?')){await backend.patch(sid,{'':null});stopWatching?.();room=null;sid='';hostShell=false;statsKey='';history.replaceState(null,'',url('presenter'));home();}}));}
+ bind('delete',()=>queue(async()=>{if(confirm('Permanently delete this workshop and invalidate its join link?')){await backend.patch(sid,{'':null});stopWatching?.();stopFeed();room=null;sid='';hostShell=false;statsKey='';history.replaceState(null,'',url('presenter'));home();}}));}
  function render(){if(previousRun(room)){
   app.innerHTML=panel(heading('Earlier workshop version','This exercise has changed','Your previous responses are preserved. Use a new session for the revised exercises.')+link('Open presenter dashboard',url('presenter','')));
   return;
@@ -192,9 +259,11 @@ async function presenter(){
  const assign=m.kind==='drinkRecall'
   ?Object.fromEntries(Object.entries(openingChoices(room,r.opening)).map(([uid,v])=>[uid,v.group]))
   :allocate(previous,pool,m.arms||['All']);
- const changes={};let nextRun={...r,assign}, next=0;
+ const changes={};let nextRun={...r,assign}, next=0,prior;
  for(const u of pool){const ownPacket=room.packets?.[u]?.[key];if(ownPacket||!Object.hasOwn(assign,u))continue;
- let own=r.stage?individual(room,r,u,r.stage):{};
+ // Each earlier round is validated once, even for a large audience.
+ if(r.stage&&!prior)prior=Array.from({length:r.stage},(_,i)=>roundData(room,r,i));
+ const own=prior?prior.map(round=>round[u]):{};
  if(r.stage&&m.kind==='nonresponse'&&!room.packets?.[u]?.[stageKey(r,0)])continue;
  const p=makePrompt(m,assign[u],r.stage,own,r.opts);if(!p)continue;
  changes['packets/'+u+'/'+key]=p;next++;
@@ -204,7 +273,7 @@ async function presenter(){
  }
  async function distribute(live=room){if(!live?.run||previousRun(live))return;const r=live.run,m=modules[r.module],st=live.state;if(!st)return;
  const changes=st.phase==='open'?build(live,r,{late:true}):{};
- if(m.kind==='quiz'){
+ if(m.kind==='quiz'&&live.format!==2){
   for(const [u,v] of Object.entries(roundData(live,r,r.stage))){
    const packet=live.packets[u][st.turn];
    if(packet.quiz&&!live.feedback?.[u]?.[st.turn])changes['feedback/'+u+'/'+st.turn]=quizFeedback(packet,v);
@@ -212,21 +281,21 @@ async function presenter(){
  }
  if(Object.keys(changes).length)await backend.patch(sid,changes);
  }
- async function start(id){autoFailed=false;readOptions();const live=await backend.get(sid);if(live.state?.phase==='open')throw new Error('Close the open question first.');
+ async function start(id){clearTimeout(hintTimer);autoFailed=false;readOptions();const live=await backend.get(sid);if(live.state?.phase==='open')throw new Error('Close the open question first.');
  if((id==='B6'||id==='B6Final')&&live.wedding?.opening)throw new Error('This room used the previous opening activity. Create a new session for welcome drinks.');
  if(id==='B6'&&live.drinks?.opening)throw new Error('This session already has an opening activity. Start A1 or choose another exercise to keep the original choices.');
  if(id==='B6Final'){
   if(live.drinks?.closing)throw new Error('This session already has a closing activity.');
   if(!Object.keys(openingChoices(live,live.drinks?.opening)).length)throw new Error('Start Welcome drinks and collect drink choices first.');
  }
- selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts}};
+ selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts},...(id==='A7'?{riskDifference:true}:{})};
  const linkChanges={};
  if(id==='B6')linkChanges.drinks={opening:r.id};
  if(id==='B6Final'){
   r.opening=live.drinks.opening;
   linkChanges['drinks/closing']=r.id;
  }
- await backend.patch(sid,{...build(live,r),...linkChanges,state:{phase:'open',turn:stageKey(r,0),step:1,...(id==='B6'?{welcomeDrinks:true}:{}),...(sharedPolls.includes(id)?{poll:id}:{})}});}
+ await backend.patch(sid,{...build(live,r),...linkChanges,state:{phase:'open',turn:stageKey(r,0),step:1,activity:id,...(id==='B6'?{welcomeDrinks:true}:{}),...(sharedPolls.includes(id)?{poll:id}:{})}});}
  async function close(){
  const live=await backend.get(sid);
  await backend.patch(sid,{state:{...live.state,phase:'closed'}});
@@ -241,7 +310,7 @@ async function presenter(){
  async function stage(){const live=await backend.get(sid),r={...live.run,stage:live.run.stage+1},m=modules[r.module];
  if(live.state.phase!=='closed'||r.stage>=(m.stages||1))throw new Error('Close the current question first.');
  if(m.kind==='reverse'&&!Object.values(roundData(live,r,0)).some(v=>v?.q==='Yes'))return reveal(0);
- await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,...(['C1','E1'].includes(r.module)?{poll:r.module}:{})}});}
+ await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,activity:r.module,...(['C1','E1'].includes(r.module)?{poll:r.module}:{})}});}
  async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r,local);let frame=m.frames[i];
  if(m.kind==='helmets'&&i===m.frames.length-1){
   const previous=live.state.result?.frame?.visual;
@@ -316,19 +385,51 @@ function quizDecision({level,score,previous},preview=false){
 }
 async function participant(){
  roleText.textContent=local?'Participant · Rehearsal':'Participant';
- let uid=backend.user,state=null,packets={},feedback={},answer=null,last='',stopAnswer=()=>{},cancelQuestion=()=>{},ready=false;
+ let uid=backend.user,state=null,packets={},feedback={},answer=null,last='',stopAnswer=()=>{},cancelQuestion=()=>{},ready=false,answerReady=false;
  if(local){const k='biaslab.participant.'+sid;uid=sessionStorage.getItem(k)||'tab_'+code();sessionStorage.setItem(k,uid);}
  if(!/^[a-f0-9]{24}$/.test(sid))throw new Error('Use a valid workshop join link.');
  if(local&&!await backend.get(sid+'/state'))return missingRehearsal();
  const joined=await backend.get(sid+'/members/'+uid);if(!joined)await backend.patch(sid,{['members/'+uid]:local?{joined:true,mock:false}:{joined:true}});
- function attachTurn(turn){stopAnswer();answer=null;if(turn&&turn!=='none')stopAnswer=backend.watch(sid+'/answers/'+turn+'/'+uid,v=>{answer=v;render();},error);}
+ function attachTurn(turn){
+  stopAnswer();answer=null;answerReady=!turn||turn==='none';
+  if(!answerReady)stopAnswer=backend.watch(sid+'/answers/'+turn+'/'+uid,v=>{
+   if(turn!==currentTurn)return;
+   answer=v;answerReady=true;render();
+  },error);
+ }
  let currentTurn;
  backend.watch(sid+'/packets/'+uid,x=>{packets=asObj(x);render();},error);
  backend.watch(sid+'/feedback/'+uid,x=>{feedback=asObj(x);render();},error);
- backend.watch(sid+'/state',x=>{const prev=currentTurn;state=x;currentTurn=x?.turn;if(prev!==currentTurn)attachTurn(currentTurn);ready=true;render();},error);
+ backend.watch(sid+'/state',x=>{
+  const prev=currentTurn,oldHint=state?.upcoming;
+  state=x;currentTurn=x?.turn;
+  if(x?.upcoming&&x.upcoming!==oldHint)prepareMedia(x.upcoming);
+  if(prev!==currentTurn||!ready){
+   ready=false;
+   if(x?.activity)prepareMedia(x.activity);
+   attachTurn(currentTurn);
+  }
+  ready=true;render();
+ },error);
  if(!local)backend.watch('.info/connected',x=>{connected=Boolean(x);if(el('connection'))el('connection').hidden=connected;});
  function render(){
- if(!ready)return;const t=state?.turn,p=packets[t],phase=state?.phase;
+ if(!ready)return;
+ const t=state?.turn,phase=state?.phase;
+ if(!answerReady&&phase==='open'){
+  if(last!=='loading|'+t){cancelQuestion();last='loading|'+t;app.innerHTML=panel('<p role="status">Loading question…</p>');}
+  return;
+ }
+ let p;
+ try{p=decodePrompt(packets[t]);}
+ catch(err){
+  cancelQuestion();last='';
+  app.innerHTML=panel(heading('Workshop','Refresh this question',err.message)+btn('Refresh BiasLab','retry'));
+  bind('retry',()=>location.reload());return;
+ }
+ if(p?.quiz&&((p.quiz.level===1&&!p.fields[0].options.includes(modules.A7.key[0]))||
+  (p.quiz.history?.length&&!makePrompt(modules.A7,'All',0,{},defaults).fields[0].options.includes(p.quiz.history[0])))){
+  cancelQuestion();app.innerHTML=panel(heading('Earlier workshop version','This challenge has changed','Please ask the presenter to open a new challenge.'));return;
+ }
  const mark=[t,phase,state?.frame,state?.teach,state?.result?.frame?.visual?.revision,Boolean(p),answer,feedback[t],Boolean(state?.votes)].join('|');if(mark===last)return;last=mark;cancelQuestion();
  const status='<p id="status" role="alert"></p><p id="connection" class="notice" '+(connected?'hidden':'')+'>No live connection. Wait for the connection to return before submitting.</p>';
  const waiting=(title,desc)=>panel(heading(local?'Rehearsal · sample only':'Workshop',title,desc)+status);
@@ -347,7 +448,8 @@ async function participant(){
   app.innerHTML=panel(privateMessage(p.drinkGroup,parse(answer).q)+status);return;
  }
  if(phase!=='open'||!p||answer){
- const text=answer?(feedback[t]||((parse(answer)===SKIP)?'You skipped this question.':'Your answer was submitted.')):phase==='closed'?'Responses are closed for this question.':'Wait for the presenter. If this question is not assigned to you, you can still take part in the next activity.';
+ const score=p?.quiz&&answer&&valid(p,parse(answer))?quizFeedback(p,parse(answer)):'';
+ const text=answer?(feedback[t]||score||((parse(answer)===SKIP)?'You skipped this question.':'Your answer was submitted.')):phase==='closed'?'Responses are closed for this question.':'Wait for the presenter. If this question is not assigned to you, you can still take part in the next activity.';
  app.innerHTML=waiting(answer?'Response recorded':'You’re in',text);return;}
  if(p.quiz?.previous){
   const decisionKey='biaslab.quiz.'+sid+'.'+t;
@@ -388,14 +490,37 @@ function showQuestion(p,step,send,status,viewKey){
  bind('pass',()=>send(SKIP));};
  if(isTimed&&!viewed){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ // Prepare markup off screen. Animation and exposure still begin only on tap.
+ let prepared;
+ const prepare=()=>{if(active&&prepared===undefined)prepared=renderVisual(p.visual,{motion:!reduced});};
+ if(typeof requestIdleCallback==='function')requestIdleCallback(prepare);
  const guide=p.visual.kind==='bloodSpots'?'<p><strong>Count the blood spots on the fabric.</strong></p>':p.visual.kind==='hidden'?'<div class="target-key">'+targetKey()+'<strong>Count five-pointed stars like this one.</strong></div>':'<p>Watch the cars so you can estimate their speed in kilometres per hour.</p>';
  el('fields').innerHTML=guide+'<p>When you’re ready, open the image. Enter your answer after it disappears.</p>'+row(btn('View image','expose')+btn('Skip','timedSkip',true));
  bind('timedSkip',()=>send(SKIP));bind('expose',()=>{
  if(viewKey)sessionStorage.setItem(viewKey,'1');
- el('visual').innerHTML=renderVisual(p.visual,{motion:!reduced});
+ prepare();el('visual').innerHTML=prepared;
  el('fields').innerHTML='<p>'+(p.visual.kind==='bloodSpots'?'Count the blood spots.':'Look at the image.')+'</p>'+btn('Skip','viewSkip',true);bind('viewSkip',()=>send(SKIP));
  timer=setTimeout(()=>{if(!active)return;el('visual').remove();showFields();},p.duration);});
- }else{if(p.visual&&!isTimed){el('visual').innerHTML=renderVisual(p.visual);if(hospital)mountHospitalMotion(el('visual'));}if(isTimed&&viewed)el('visual')?.remove();showFields();}
+ }else{
+  function display(){
+   if(!active)return;
+   if(p.visual&&!isTimed){el('visual').innerHTML=renderVisual(p.visual);if(hospital)mountHospitalMotion(el('visual'));}
+   if(isTimed&&viewed)el('visual')?.remove();
+   showFields();
+  }
+  function prepare(){
+   const pending=!isTimed&&readyVisual(p.visual);
+   if(!pending){display();return;}
+   el('fields').innerHTML='<p role="status">Loading image…</p>'+btn('Skip','imageSkip',true);
+   bind('imageSkip',()=>send(SKIP));
+   pending.then(display,err=>{
+    if(!active)return;
+    el('fields').innerHTML='<p role="alert">'+escape(err.message)+'</p>'+row(btn('Try again','imageRetry')+btn('Skip','imageSkip',true));
+    bind('imageRetry',prepare);bind('imageSkip',()=>send(SKIP));
+   });
+  }
+  prepare();
+ }
  return ()=>{active=false;clearTimeout(timer);};
 }
 
@@ -448,7 +573,8 @@ async function projector(){
  roleText.textContent=local?'Projector · Rehearsal':'Projector';document.body.classList.add('projector');
  if(!/^[a-f0-9]{24}$/.test(sid))throw new Error('Open the projector from the presenter dashboard.');
  let pollKey='',sampleKey='';
- backend.watch(sid+'/state',st=>{
+ function project(st){
+ if(st?.phase==='open'&&st.activity)prepareMedia(st.activity,'projector');
  if(st?.welcomeDrinks){
   app.innerHTML=panel(st.phase==='open'?'<div class="drinks">'+countersHTML(true)+'</div>':
    heading('Welcome to BiasLab!','Drink selection is closed','Read your private message on your phone. Keep it to yourself.'));
@@ -492,29 +618,31 @@ async function projector(){
  app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+(card?'Teaching takeaway':'Reveal '+(st.frame+1))+' · '+title,card?'Researcher → Reviewer':frame.title)+
  (card?teachingHTML(card,ref):(frame.showOnDevices?revealFrameHTML(frame):'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table)+(frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':''))+
  (mapOnly(frame)||!summary||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
- },error);
+ }
+ if(local)backend.watch(sid+'/state',project,error);
+ else watchProjection(backend,sid,project,error);
 }
 async function launch(){
- if(!role){app.innerHTML=panel(heading('Observational epidemiology','Experience bias before you name it','Short experiments and simulated studies for a presenter-led workshop. Think like a researcher, then like a reviewer.')+
- row(link('Start local rehearsal',url('presenter','',true))+link('Live presenter sign-in',url('presenter','',false)))+'<p class="muted">Participants join using the link or QR code shared by their presenter.</p>');return;}
  if(local&&role==='preview')return phonePreview();
  if(local){
   backend=localStore();
   if(role==='participant'){
    if(!/^[a-f0-9]{24}$/.test(sid)||!await backend.get(sid+'/state'))return missingRehearsal();
-   consent();return;
+   consent(app,sid,local,join);return;
   }
   await enter();return;
  }
- if(role==='participant'){consent();return;}
+ if(role==='participant'){consent(app,sid,local,join);return;}
  try{backend=await firebaseStore(role);await enter();}catch(e){if(role!=='presenter')throw e;
  app.innerHTML=panel(heading('Presenter access','Sign in','Enter your authorized Firebase presenter credentials.')+'<p id="status"></p><form id="login"><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form><p>'+link('Use local rehearsal',url('presenter','',true))+'</p>');
  el('status').textContent=e.message;el('login').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;b.disabled=true;try{backend=await firebaseStore(role,Object.fromEntries(new FormData(ev.target)));await enter();}catch(err){error(err);b.disabled=false;}};}
 }
-function consent(){if(sessionStorage.getItem('biaslab.consent.'+sid)){void join();return;}
- app.innerHTML=panel(heading(local?'Rehearsal · no live data':'Voluntary workshop exercise','Join BiasLab','No name or email is requested. You can skip any question or close the tab. Some exercises ask optional health-related questions. Your browser receives a pseudonymous session identifier and the services may retain operational logs.')+
- '<p>Only group summaries are projected. The presenter can delete workshop records.</p><p id="status"></p>'+btn('Join workshop','consent'));
- bind('consent',async()=>{sessionStorage.setItem('biaslab.consent.'+sid,'1');await join();});}
-async function join(){try{backend??=await firebaseStore('participant');await participant();}catch(e){error(e);}}
+async function join(){
+ try{backend??=await firebaseStore('participant');await participant();}
+ catch(e){
+  app.innerHTML=panel(heading('Workshop','Could not join',e.message)+btn('Try again','retry'));
+  bind('retry',()=>location.reload());
+ }
+}
 async function enter(){if(role==='presenter')return presenter();if(role==='projector')return projector();throw new Error('Unknown interface.');}
 launch().catch(error);

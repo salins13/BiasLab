@@ -6,6 +6,18 @@ import {summarize,quizFrame} from '../js/results.js';
 import {previewInput,projectorSummary} from '../js/presentation.js';
 const m=modules.A7;
 const prompt=(level,own)=>makePrompt(m,'All',level,own,defaults);
+test('A7 opens with the absolute risk difference and explains it privately',()=>{
+ const p=prompt(0,{});
+ assert.match(p.caption,/20% of students in Block A and 15% in Block B/);
+ assert.match(p.fields[0].text,/risk difference \(Block A − Block B\)/);
+ assert.equal(m.key[0],'5 percentage points');
+ for(const q of p.fields[0].options){
+  const next=prompt(1,[{q}]);
+  assert.equal(next.quiz.score,q==='5 percentage points'?4:2);
+  const review=quizReview(next,SKIP);
+  assert.match(review.items[0].explanation,/20% − 15% = 5 percentage points/);
+ }
+});
 test('A7 keeps the first answer separate from the later decision',()=>{
  const p=prompt(0,{});
  assert.equal(p.quiz.score,3);
@@ -50,7 +62,7 @@ test('A7 gains or loses a point per response and keeps the score on either exit'
 });
 test('A7 presents first-question accuracy by completion without individual points',()=>{
  const run={id:'quiz',module:'A7',stage:2},room={packets:{},answers:{quiz_0:{},quiz_1:{},quiz_2:{}}};
- const answers={a:['25%','Risk difference','Multinomial logistic regression'],b:['5%',SKIP],c:['25%','Odds ratio',SKIP],d:[SKIP]};
+ const answers={a:['5 percentage points','Risk difference','Multinomial logistic regression'],b:['25 percentage points',SKIP],c:['5 percentage points','Odds ratio',SKIP],d:[SKIP]};
  for(const [u,choices] of Object.entries(answers)){
   room.packets[u]={};
   const own=[];

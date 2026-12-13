@@ -34,12 +34,12 @@ function fabricSpots(count){
 }
 const quizStart=3;
 const quiz=[
- q('Compared with Block A, by what percentage was the risk of illness lower in Block B?',['5%','15%','25%','75%']),
+ q('What is the risk difference (Block A − Block B)?',['5 percentage points','15 percentage points','25 percentage points','35 percentage points']),
  q('Researchers select people with and without a disease, then ask about past exposure. Which measure would they usually report for the link between exposure and disease?',['Risk difference','Incidence proportion','Odds ratio','Prevalence ratio']),
  q('A cohort study records whether each person became ill. Which method directly estimates a risk ratio while accounting for differences such as age?',['Modified Poisson with robust standard errors','Ordinary logistic regression by exponentiating the exposure coefficient','Cox regression without time data','Multinomial logistic regression'])
-], key=['25%','Odds ratio','Modified Poisson with robust standard errors'];
+], key=['5 percentage points','Odds ratio','Modified Poisson with robust standard errors'];
 const quizExplanations=[
- 'The risk fell from 20% to 15%, a difference of 5 percentage points. Relative to Block A, the reduction was (20 − 15) ÷ 20 × 100 = 25%.',
+ 'Subtract the risk in Block B from the risk in Block A. The risk difference is 20% − 15% = 5 percentage points. That means 5 more students fell ill per 100 in Block A than in Block B.',
  'This is a case-control study. Researchers compare the odds of past exposure in cases with the odds in controls. The measure is the odds ratio.',
  'Modified Poisson regression uses a log link to estimate adjusted risk ratios. Robust standard errors account for the binary outcome.'
 ];
