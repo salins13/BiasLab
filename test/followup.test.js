@@ -4,6 +4,8 @@ import {followupExercise as m,renderFollowup,mountFollowup} from '../js/followup
 
 test('A8 starts with a decision based on the assessed patients',()=>{
  const p=m.prompt(),q=p.fields[0],html=renderFollowup(p.visual);
+ assert.match(p.caption,/Patients who attended their six-month follow-up visit were recruited for the assessment\./);
+ assert.doesNotMatch(p.caption+JSON.stringify(m.frames)+m.presenterNote+renderFollowup(m.frames[2].visual),/came back|check-up/i);
  assert.match(q.text,/recommend to a new patient/);
  assert.ok(q.options.includes('I need more information to decide'));
  assert.match(html,/40 of 50 assessed patients improved/);

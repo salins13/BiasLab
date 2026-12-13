@@ -48,6 +48,7 @@ test('A8 advances through four shared reveals and keeps votes and notes on the d
  assert.equal(open.poll,'A8');
  assert.equal(prompt.visual.stage,'report');
  assert.ok(projector.screen.innerHTML.includes(m.title));
+ for(const pane of [phone.screen,projector.screen])assert.ok(pane.innerHTML.includes(prompt.caption));
  assert.ok(phone.node('visual').innerHTML);
  assert.ok(!JSON.stringify(prompt).includes(m.presenterNote));
  current.answers={[open.turn]:{u:JSON.stringify({q:prompt.fields[0].options[0]})}};

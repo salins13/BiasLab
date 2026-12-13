@@ -8,7 +8,7 @@ const frame = (stage,title,text) => ({title,text,visual:visual(stage),showOnDevi
 export const followupExercise = {
   title:'Physiotherapy follow-up', kind:'followup',
   prompt:()=>({
-    caption:'Two physiotherapy programmes checked how patients were doing after six months. These results cover the patients who came back for a check-up.',
+    caption:'Researchers wanted to compare outcomes between two physiotherapy programmes. Patients who attended their six-month follow-up visit were recruited for the assessment.',
     visual:visual('report'),
     fields:[{key:'q',type:'choice',text:'Based on these results, which programme would you recommend to a new patient?',
       options:['Programme A','Programme B','Both seem equally effective','I need more information to decide']}]
@@ -16,12 +16,12 @@ export const followupExercise = {
   revealLabel:'See who started',
   advanceLabels:['Follow the patients','Compare improvement','Trace the missing patients'],
   frames:[
-    frame('start','100 patients started each programme','Both programmes planned to check on everyone after six months. Each figure represents one patient.'),
-    frame('loss','Who came back after six months?','Of the 100 who started each programme, 50 returned in A and 90 in B. We don’t yet know whether the missing patients improved.'),
-    frame('observed','Among those who came back','Programme A looks better among those assessed. What if the 50 missing patients in A and the 10 in B had different outcomes?'),
+    frame('start','100 patients started each programme','Both programmes planned to assess all patients after six months. Each figure represents one patient.'),
+    frame('loss','Who attended the six-month follow-up visit?','Of the 100 patients who started each programme, 50 attended the visit in Programme A and 90 in Programme B. We don’t yet know whether the missing patients improved.'),
+    frame('observed','Improvement among patients who attended','Programme A looks better among those assessed. What if the 50 missing patients in A and the 10 in B had different outcomes?'),
     frame('traced','The comparison reverses','Among the patients traced later, 10 of 50 in A (20%) and 6 of 10 in B (60%) had improved by six months. Leaving them out made A look more successful, while B’s rate stayed the same. This is attrition bias.')
   ],
-  presenterNote:'The initial report gives too little information to recommend a programme. Ask what would happen if the missing patients improved at the same rate as those assessed. In B, 6 of 10 improved, matching the 60% among those assessed. In A, 10 of 50 traced patients improved (20%), compared with 80% of those assessed at the check-up. The difference in outcomes explains why loss biased A’s result. The movement illustrates the six-month change. Individual departure dates are unknown. In this example, tracing confirms the outcomes. Never count a missing patient as a treatment failure by default.'
+  presenterNote:'The initial report gives too little information to recommend a programme. Ask what would happen if the missing patients improved at the same rate as those assessed. In B, 6 of 10 improved, matching the 60% among those assessed. In A, 10 of 50 traced patients improved (20%), compared with 80% of those assessed at the follow-up visit. The difference in outcomes explains why loss biased A’s result. The movement illustrates the six-month change. Individual departure dates are unknown. In this example, tracing confirms the outcomes. Never count a missing patient as a treatment failure by default.'
 };
 
 const rate=(n,d)=>Math.round(n*100/d)+'%';
@@ -84,7 +84,7 @@ export function renderFollowup(v,motion=true){
   const outcomes=stage==='observed'||stage==='traced';
   const legend=outcomes?key('better','Improved')+key('same','Did not improve')+(stage==='observed'?key('lost','Outcome unknown'):''):
     key('retained',stage==='start'?'Enrolled':'In follow-up')+(stage==='loss'?key('lost','Lost to follow-up'):'');
-  const labels={start:'Start of treatment',loss:'Six months',observed:'Six-month check-up',traced:'Improvement before and after tracing'};
+  const labels={start:'Start of treatment',loss:'Six months',observed:'Six-month follow-up visit',traced:'Improvement before and after tracing'};
   const clock=stage==='loss'?'<div class="fu-time"><span>Start</span><span class="fu-track"><i></i></span><span>6 months</span></div>':'<b>'+labels[stage]+'</b>';
   return '<div class="fu" data-followup="'+stage+'">'+
     '<div class="fu-top">'+clock+(animated?'<button type="button" class="fu-toggle" hidden>Replay</button>':'')+'</div>'+
