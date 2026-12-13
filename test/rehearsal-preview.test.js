@@ -64,3 +64,19 @@ test('Standalone timed exercise honors the alternative version and allows skippi
  assert.match(phone.html(),/Try version A/);
  assert.equal(phone.rooms.size,0);
 });
+test('A1 asks both groups to estimate area prevalence before revealing the sampling location',async()=>{
+ for(const version of ['A','B']){
+  const phone=await page('?role=preview&mode=local&exercise=A1&version='+version);
+  const question=phone.html(),map=phone.node('visual').innerHTML,fields=phone.node('fields').innerHTML;
+  assert.match(question,/<h1>Estimate the disease prevalence<\/h1>/);
+  assert.match(question,/20 households and assessed one individual from each household/);
+  assert.match(question,/Each dot represents one participant/);
+  assert.match(map,/Disease present.*Disease absent/);
+  assert.equal((map.match(/data-person="/g)||[]).length,20);
+  assert.equal((map.match(/data-person="present"/g)||[]).length,version==='A'?9:1);
+  assert.match(fields,/entire study area\?/);
+  assert.match(fields,/Enter your estimate as a percentage/);
+  assert.match(fields,/min="0" max="100"/);
+  assert.doesNotMatch(question+map+fields,/neighbourhood|sample [ab]\b|Make your observation|22\.5%/i);
+ }
+});

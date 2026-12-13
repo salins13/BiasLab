@@ -87,7 +87,7 @@ export function neighborhood(v){
  const labels=['Sample A','Neighbourhood 2','Neighbourhood 3','Sample B'];
  const groups=regions.map(region=>{
   const left=single?110:55+(region%2)*250;
-  const top=single?43:42+Math.floor(region/2)*123;
+  const top=single?98:42+Math.floor(region/2)*123;
   const dx=single?70:35, dy=single?48:19;
   const heading=single?'':title(left+2*dx,top-19,labels[region]);
   const dots=v.points.filter(point=>point[3]===region).map((point,index)=>{
@@ -96,7 +96,12 @@ export function neighborhood(v){
   }).join('');
   return heading+dots;
  }).join('');
- return '<rect width="500" height="290" fill="white"/>'+groups+
+ const background='<rect width="500" height="290" fill="white"/>';
+ if(single)return background+
+  '<g font-family="system-ui" font-size="21" font-weight="600" fill="#183748">'+
+  '<circle cx="42" cy="35" r="8" fill="'+red+'"/><text x="60" y="42">Disease present</text>'+
+  '<circle cx="276" cy="35" r="8" fill="'+black+'"/><text x="294" y="42">Disease absent</text></g>'+groups;
+ return background+groups+
   '<circle cx="60" cy="267" r="5.5" fill="'+red+'"/>'+title(137,272,'Disease present')+
   '<circle cx="281" cy="267" r="5.5" fill="'+black+'"/>'+title(356,272,'Disease absent');
 }

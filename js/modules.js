@@ -98,7 +98,14 @@ B6:opening,
 A1:{title:'Geographical sampling',arms:arm,kind:'numeric',revealLabel:'Show full map and results',frames:[
  {...frame('The whole population','Each group saw just one neighbourhood. Sample A gives 45% and Sample B gives 5%. Across all four neighbourhoods, 18 of 80 people have the disease (22.5%). How could both groups count correctly and still miss the population percentage?',map(geo,true),table(['Area','People with disease','Percentage'],['Sample A','9 of 20','45%'],['Sample B','1 of 20','5%'],['Whole population','18 of 80','22.5%'])),showOnDevices:true},
  samplingFrame(geo)
- ],prompt:({a})=>p([num('Of the 20 people on this map, about what percentage have the disease? Enter your estimate as a whole number.',0,100)],{caption:'Each dot represents one person. Red dots show people with the disease. Black dots show people without it.',visual:map(sample(a==='A'?0:3))}),
+ ],prompt:({a})=>p([
+  {...num('Based on your survey findings, what would you estimate the prevalence of the disease to be in the entire study area?',0,100),
+   hint:'Enter your estimate as a percentage.'}
+ ],{
+  questionTitle:'Estimate the disease prevalence',
+  caption:'You are conducting a community-based survey to estimate the prevalence of a disease in a large geographical area. Your field team has visited 20 households and assessed one individual from each household.\n\nThe map below shows your survey findings. Each dot represents one participant.',
+  visual:map(sample(a==='A'?0:3))
+ }),
  card:card('Cross-sectional prevalence surveys','Define the target population and use a sampling frame covering all regions.','Compare the frame with the target. Look for cluster selection, weights and geographical exclusions.',nh([2,4],[2,4,7]),'Transportability and sampling bias are not the same as inaccurate measurement.')},
 A2:{title:'Workshop feedback',frames:[frame('Who was available to answer?','The people who answered chose to attend this workshop. How might researchers who did not attend have answered the same question?')],
  prompt:()=>p([q('In your opinion, is attending a workshop on systematic reviews a useful way to learn about them?',yn)]),card:card('Cross-sectional surveys and volunteer cohorts','Sample the target community and report uptake.','Look for the recruitment channel, denominator and evidence that volunteers differ from nonvolunteers.',nh([2,3,4]),'Volunteer selection need not bias every estimand.')},
