@@ -93,6 +93,7 @@ export const itemNotes={
  obs:{2:'Define study population',3:'Participation among eligible people',4:'Comparable source populations and uniform eligibility',6:'Exposure measured before outcome',7:'Adequate timeframe',8:'Exposure levels',9:'Valid and consistent exposure measurement',10:'Repeated exposure assessment',11:'Valid and consistent outcome measurement',12:'Outcome assessor blinding',13:'Loss to follow-up',14:'Key confounder measurement and adjustment'},
  cc:{2:'Define source population',4:'Controls from the source population and timeframe that gave rise to cases',5:'Valid and consistent case/control identification',6:'Clear case and control definitions',7:'Random selection of eligible cases/controls if sampled',8:'Concurrent controls',9:'Exposure precedes onset',10:'Valid and consistent exposure measurement',11:'Exposure assessor blinded to case status',12:'Confounding adjustment and accounting for matching'}
 };
+const workshopTitle='Learning Systematic Reviews';
 export const modules={
 B6:opening,
 A1:{title:'Geographical sampling',arms:arm,kind:'numeric',revealLabel:'Show full map and results',frames:[
@@ -107,8 +108,9 @@ A1:{title:'Geographical sampling',arms:arm,kind:'numeric',revealLabel:'Show full
   visual:map(sample(a==='A'?0:3))
  }),
  card:card('Cross-sectional prevalence surveys','Define the target population and use a sampling frame covering all regions.','Compare the frame with the target. Look for cluster selection, weights and geographical exclusions.',nh([2,4],[2,4,7]),'Transportability and sampling bias are not the same as inaccurate measurement.')},
-A2:{title:'Workshop feedback',frames:[frame('Who was available to answer?','The people who answered chose to attend this workshop. How might researchers who did not attend have answered the same question?')],
- prompt:()=>p([q('In your opinion, is attending a workshop on systematic reviews a useful way to learn about them?',yn)]),card:card('Cross-sectional surveys and volunteer cohorts','Sample the target community and report uptake.','Look for the recruitment channel, denominator and evidence that volunteers differ from nonvolunteers.',nh([2,3,4]),'Volunteer selection need not bias every estimand.')},
+A2:{title:workshopTitle,frames:[frame('Who was available to answer?','The people who answered chose to attend this workshop. How might researchers who did not attend have answered the same question?')],
+ prompt:()=>p([q('Would you attend a workshop to learn how to conduct a systematic review?',yn)],{questionTitle:workshopTitle}),
+ card:card('Cross-sectional surveys and volunteer cohorts','Sample the target community and report uptake.','Look for the recruitment channel, denominator and evidence that volunteers differ from nonvolunteers.',nh([2,3,4]),'Volunteer selection need not bias every estimand.')},
 A3:{title:'Returned aircraft',frames:[
  {...frame('Which planes influenced your choice?','Every dot came from a plane that made it back. If the location of damage affected the chance of returning, some damage patterns would be missing from the inspection records. Would that change your choice?',{kind:'aircraft',reveal:true}),showOnDevices:true},
  {...frame('What if we had the missing records?','In this hypothetical example, adding the missing records changes the pattern. The first picture showed only survivors. How did relying on that group shape your decision?',{kind:'missingAircraft'}),showOnDevices:true}],

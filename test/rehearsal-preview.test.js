@@ -80,3 +80,12 @@ test('A1 asks both groups to estimate area prevalence before revealing the sampl
   assert.doesNotMatch(question+map+fields,/neighbourhood|sample [ab]\b|Make your observation|22\.5%/i);
  }
 });
+
+test('A2 asks about willingness to attend before revealing volunteer selection',async()=>{
+ const phone=await page('?role=preview&mode=local&exercise=A2');
+ const fields=phone.node('fields').innerHTML;
+ assert.match(phone.html(),/<h1>Learning Systematic Reviews<\/h1>/);
+ assert.match(fields,/Would you attend a workshop to learn how to conduct a systematic review\?/);
+ assert.deepEqual([...fields.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(m=>m[1]),['Yes','No']);
+ assert.doesNotMatch(phone.html()+fields,/Make your observation|volunteer selection|useful way/i);
+});
