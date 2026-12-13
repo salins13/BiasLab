@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {modules,makePrompt,defaults} from '../js/modules.js';
+import {previewInput} from '../js/presentation.js';
 
 const base='https://demo.example/BiasLab/';
 const sid='a'.repeat(24),key='biaslab.rehearsal.'+sid;
 let serial=0;
 const flush=()=>new Promise(done=>setImmediate(done));
-async function page(href,rooms=new Map()){
+async function page(href,rooms=new Map(),session){
  const nodes=new Map(),codes=[];
  function node(id){
   if(!nodes.has(id))nodes.set(id,{innerHTML:'',isConnected:true,
@@ -22,7 +24,7 @@ async function page(href,rooms=new Map()){
  globalThis.document={getElementById:node,querySelector:q=>node(q.slice(1)),
   createElement:()=>({}),head:{append(script){script.onload();}}};
  globalThis.localStorage={getItem:k=>rooms.get(k),setItem:(k,v)=>rooms.set(k,v)};
- globalThis.sessionStorage={getItem(){throw new Error('Unexpected session storage access');}};
+ globalThis.sessionStorage=session??{getItem(){throw new Error('Unexpected session storage access');}};
  globalThis.matchMedia=()=>({matches:true});
  await import('../js/app.js?previewTest='+ ++serial);
  await flush();
@@ -88,4 +90,50 @@ test('A2 asks about willingness to attend before revealing volunteer selection',
  assert.match(fields,/Would you attend a workshop to learn how to conduct a systematic review\?/);
  assert.deepEqual([...fields.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(m=>m[1]),['Yes','No']);
  assert.doesNotMatch(phone.html()+fields,/Make your observation|volunteer selection|useful way/i);
+});
+
+test('Contextual headings appear on phones for each group and every assigned round',async()=>{
+ const titles={
+  A3:'Assessing Aircraft Damage',
+  A4:'Which Motorcycle Will Last Longer?',
+  A5:'Built to Last?',
+  A5B:'The Three Red Roofs',
+  A6:'Five Years After Starting Treatment',
+  A10:'An Outbreak in a College Hostel',
+  A10B:'Helmets and Leg Injuries',
+  B1:'Estimating Vehicle Speed',
+  B2:'You’re the Examiner',
+  B3:'Rate the Painting',
+  B4:'Count the Stars',
+  B5:'Count the Blood Spots',
+  B7:'Handwashing Before Meals',
+  B8:'Headaches in the Past 30 Days',
+  B9:'Reading a Rapid Test',
+  B10:'Mapping Dengue Cases',
+  B11:'Investigating a Food Poisoning Outbreak',
+  D1:'Mobile Phones and Sleep'
+ };
+ const session={
+  getItem(k){return k==='biaslab.participant.'+sid?'guest':k==='biaslab.consent.'+sid?'1':null;},
+  setItem(){}
+ };
+ const screens=new Set();
+ for(const [id,title] of Object.entries(titles)){
+  const m=modules[id];
+  for(const arm of m.arms||['All']){
+   const preview=await page('?role=preview&mode=local&exercise='+id+'&version='+arm);
+   assert.ok(preview.html().includes('<h1>'+title+'</h1>'),id+' preview '+arm);
+   for(let s=0;s<(m.stages||1);s++){
+    const packet=makePrompt(m,arm,s,previewInput(m,arm,s).own,defaults);
+    if(!packet)continue;
+    const turn=id+'_'+s;
+    const room={members:{guest:{joined:true}},packets:{guest:{[turn]:packet}},state:{phase:'open',turn,step:s+1}};
+    const phone=await page('?role=participant&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]),session);
+    assert.ok(phone.html().includes('<h1>'+title+'</h1>'),turn+' '+arm);
+    assert.doesNotMatch(phone.html(),/Make your observation/);
+    screens.add(turn);
+   }
+  }
+ }
+ assert.equal(screens.size,22);
 });

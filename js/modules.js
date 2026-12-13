@@ -93,39 +93,37 @@ export const itemNotes={
  obs:{2:'Define study population',3:'Participation among eligible people',4:'Comparable source populations and uniform eligibility',6:'Exposure measured before outcome',7:'Adequate timeframe',8:'Exposure levels',9:'Valid and consistent exposure measurement',10:'Repeated exposure assessment',11:'Valid and consistent outcome measurement',12:'Outcome assessor blinding',13:'Loss to follow-up',14:'Key confounder measurement and adjustment'},
  cc:{2:'Define source population',4:'Controls from the source population and timeframe that gave rise to cases',5:'Valid and consistent case/control identification',6:'Clear case and control definitions',7:'Random selection of eligible cases/controls if sampled',8:'Concurrent controls',9:'Exposure precedes onset',10:'Valid and consistent exposure measurement',11:'Exposure assessor blinded to case status',12:'Confounding adjustment and accounting for matching'}
 };
-const workshopTitle='Learning Systematic Reviews';
 export const modules={
 B6:opening,
-A1:{title:'Geographical sampling',arms:arm,kind:'numeric',revealLabel:'Show full map and results',frames:[
+A1:{title:'Geographical sampling',questionTitle:'Estimate the disease prevalence',arms:arm,kind:'numeric',revealLabel:'Show full map and results',frames:[
  {...frame('The whole population','Each group saw just one neighbourhood. Sample A gives 45% and Sample B gives 5%. Across all four neighbourhoods, 18 of 80 people have the disease (22.5%). How could both groups count correctly and still miss the population percentage?',map(geo,true),table(['Area','People with disease','Percentage'],['Sample A','9 of 20','45%'],['Sample B','1 of 20','5%'],['Whole population','18 of 80','22.5%'])),showOnDevices:true},
  samplingFrame(geo)
  ],prompt:({a})=>p([
   {...num('Based on your survey findings, what would you estimate the prevalence of the disease to be in the entire study area?',0,100),
    hint:'Enter your estimate as a percentage.'}
  ],{
-  questionTitle:'Estimate the disease prevalence',
   caption:'You are conducting a community-based survey to estimate the prevalence of a disease in a large geographical area. Your field team has visited 20 households and assessed one individual from each household.\n\nThe map below shows your survey findings. Each dot represents one participant.',
   visual:map(sample(a==='A'?0:3))
  }),
  card:card('Cross-sectional prevalence surveys','Define the target population and use a sampling frame covering all regions.','Compare the frame with the target. Look for cluster selection, weights and geographical exclusions.',nh([2,4],[2,4,7]),'Transportability and sampling bias are not the same as inaccurate measurement.')},
-A2:{title:workshopTitle,frames:[frame('Who was available to answer?','The people who answered chose to attend this workshop. How might researchers who did not attend have answered the same question?')],
- prompt:()=>p([q('Would you attend a workshop to learn how to conduct a systematic review?',yn)],{questionTitle:workshopTitle}),
+A2:{title:'Learning Systematic Reviews',frames:[frame('Who was available to answer?','The people who answered chose to attend this workshop. How might researchers who did not attend have answered the same question?')],
+ prompt:()=>p([q('Would you attend a workshop to learn how to conduct a systematic review?',yn)]),
  card:card('Cross-sectional surveys and volunteer cohorts','Sample the target community and report uptake.','Look for the recruitment channel, denominator and evidence that volunteers differ from nonvolunteers.',nh([2,3,4]),'Volunteer selection need not bias every estimand.')},
-A3:{title:'Returned aircraft',frames:[
+A3:{title:'Returned aircraft',questionTitle:'Assessing Aircraft Damage',frames:[
  {...frame('Which planes influenced your choice?','Every dot came from a plane that made it back. If the location of damage affected the chance of returning, some damage patterns would be missing from the inspection records. Would that change your choice?',{kind:'aircraft',reveal:true}),showOnDevices:true},
  {...frame('What if we had the missing records?','In this hypothetical example, adding the missing records changes the pattern. The first picture showed only survivors. How did relying on that group shape your decision?',{kind:'missingAircraft'}),showOnDevices:true}],
  prompt:()=>p([q('If you could reinforce just one zone before the next flight, which would you choose?',aircraftChoices)],{caption:'As planes return to the airfield from a mission over a war zone, inspectors check each one for damage. They plot their findings on a single diagram, using one red dot for each mark. The rectangles outline the three zones.',visual:{kind:'aircraft'}}),
  card:card('Prevalent cohorts and other studies restricted to survivors','Define time zero and include eligible units regardless of later survival.','Look for who had to survive to be observed and whether that affects the estimate.',nh([2,4,13]),'The diagram alone does not establish hit probabilities or optimal armour placement.')},
-A4:{title:'Motorcycle lifespan',frames:[frame('The scrapyard is missing','This 1980 cruiser is still on the road. The cruisers that wore out and went to the scrapyard are missing from the picture. To compare lifespans fairly, we would need to follow both groups from when they were new and include the bikes that wore out early.',{kind:'motor',reveal:true})],
+A4:{title:'Motorcycle lifespan',questionTitle:'Which Motorcycle Will Last Longer?',frames:[frame('The scrapyard is missing','This 1980 cruiser is still on the road. The cruisers that wore out and went to the scrapyard are missing from the picture. To compare lifespans fairly, we would need to follow both groups from when they were new and include the bikes that wore out early.',{kind:'motor',reveal:true})],
  prompt:()=>p([q('Imagine you could buy either motorcycle brand new. Which would you expect to last longer if you rode it every day?',['1980 cruiser','2025 sports bike'])],{visual:{kind:'motor'}}),
  card:card('Retrospective cohorts','Track all models from a common starting point.','Ask whether the cohort includes discarded or failed units and whether follow-up is comparable.',nh([2,4,13]),'Typical lifespan depends on how long motorcycles across each generation stayed in use.')},
-A5:{title:'House lifespan',kind:'street',frames:streetFrames,revealLabel:streetButtons[0],
+A5:{title:'House lifespan',questionTitle:'Built to Last?',kind:'street',frames:streetFrames,revealLabel:streetButtons[0],
  prompt:()=>p([q(streetVote,[...streetChoices,'Cannot tell from these examples'])],{caption:streetQuestion,visual:{kind:'street',stage:'today'}}),
  card:card('Retrospective cohorts','Include buildings identified from historical construction records, not only current inventories.','Look for exclusions caused by demolition, collapse, redevelopment or missing records.',nh([2,4,13]),'Maintenance and redevelopment can influence survival independently of initial quality.')},
-A5B:{title:aerial.title,kind:'street',frames:aerial.frames,revealLabel:aerial.buttons[0],animationLabel:aerial.buttons[1],
+A5B:{title:aerial.title,questionTitle:'The Three Red Roofs',kind:'street',frames:aerial.frames,revealLabel:aerial.buttons[0],animationLabel:aerial.buttons[1],
  prompt:()=>p([q(aerial.vote,aerial.choices)],{caption:aerial.question,visual:aerial.visual('today')}),
  card:card('Retrospective cohorts','Follow all 20 houses from 1926, including those since demolished.','Ask whether the study could have included a building that disappeared before the survey.',nh([2,4,13]),'The newer buildings have had less time to fail. Demolition may reflect redevelopment, so these counts alone cannot establish durability.')},
-A6:{title:'Medication tolerance',revealLabel:'Show who was surveyed',frames:[
+A6:{title:'Medication tolerance',questionTitle:'Five Years After Starting Treatment',revealLabel:'Show who was surveyed',frames:[
  {...frame('Who answered the survey?','Of the 100 patients who started treatment, the clinic surveyed only the 60 who were still taking the medicine five years later. Why might the other 40 have stopped?',{kind:'medication',stage:'followup'}),showOnDevices:true},
  {...frame('Why did patients stop?','Of the 40 patients who stopped, 30 did so because of side effects. The survey missed all 30, so the three reports at the five-year visit give an incomplete picture of how patients tolerated the medicine.',{kind:'medication',stage:'reasons'}),showOnDevices:true}],
  prompt:()=>p([q('What can you say about everyone who started the medicine five years ago?', ['Most tolerated it well','Most had side effects','Too little information to tell'])],{caption:'A clinic surveyed 60 patients about side effects five years after they started a medicine.',visual:{kind:'medication',stage:'visit'}}),
@@ -138,14 +136,14 @@ A7:{title:'The methodology challenge',stages:3,kind:'quiz',key,revealLabel:'Show
  card:card('Cohorts and longitudinal surveys','Preserve follow-up and compare baseline predictors in retained and lost participants.','Inspect missingness by group and baseline prognosis, and assess sensitivity analyses.',nh([13]),'A small live sample cannot establish a population retention effect.')},
 A8:{...followupExercise,
  card:card('Longitudinal cohorts','Follow up all participants and prespecify analysis and sensitivity analyses for missing outcomes.','Check proportions and reasons for loss by group, outcome tracing and missing-data assumptions.',nh([11,13]),'Do not assume missing outcomes are all unfavourable in real studies.')},
-A10:{...admissionsExercise,
+A10:{...admissionsExercise,questionTitle:'An Outbreak in a College Hostel',
  card:card('Hospital-based cross-sectional and case-control studies','Clarify referral and admission mechanisms; choose controls that represent the exposure distribution in the source population.','Ask how sampling through a hospital depends on both conditions.',nh([2,4],[2,4,5]),'This is one simplified form of Berkson selection, not a model of all hospital studies.')},
-A10B:{...helmetExercise,
+A10B:{...helmetExercise,questionTitle:'Helmets and Leg Injuries',
  card:card('Hospital-based injury studies','Include riders who were not admitted. Link hospital data to a crash register that covers all riders in the study population.','Could helmet use and injury type both influence which riders entered the hospital sample?',nh([2,4],[2,4,5]),'The numbers are simulated. They cannot establish what helmets do to injury risk in real crashes.')},
-B1:{title:'Estimating speed',arms:arm,kind:'numeric',frames:[frame('Same speed, different cues','The cars moved at the same speed in both versions. Group A read “hit”. Group B read “smashed into” and saw a star at impact. How might those cues have influenced your estimate?',{kind:'cars'})],
+B1:{title:'Estimating speed',questionTitle:'Estimating Vehicle Speed',arms:arm,kind:'numeric',frames:[frame('Same speed, different cues','The cars moved at the same speed in both versions. Group A read “hit”. Group B read “smashed into” and saw a star at impact. How might those cues have influenced your estimate?',{kind:'cars'})],
  prompt:({a})=>p([num('How fast were the cars travelling when they '+(a==='A'?'hit':'smashed into')+' each other? Enter your best estimate in kilometres per hour.',0,300)],{visual:{kind:'cars',showStar:a==='B'},duration:3200}),
  ref:'loftus',card:card('Interview-based observational studies','Use the same neutral wording and train interviewers.','Compare instruments and wording across groups and sites.',nh([9,11],[10]),'The wording and the impact star vary together. Either cue or their combination could influence the estimates.')},
-B2:{title:'Grading student work',arms:arm,kind:'numeric',
+B2:{title:'Grading student work',questionTitle:'You’re the Examiner',arms:arm,kind:'numeric',
  frames:[frame('Expectation bias in grading','Group A was told a second-year MD Community Medicine (PSM) student wrote the answer. Group B was told a second-year MBBS student wrote it. Both groups graded exactly the same answer using the same marking guide.\n\nWould you give both students full credit for “we do not know which came first”? Or would you expect one of them to add that back pain itself could reduce physical activity?\n\nIf our expectations about a student’s level of training change the mark we give the same answer, that is a form of observer bias.')],
  prompt:({a})=>p([num('How many marks would you award this answer out of 10?',0,10)],{caption:[
   'A second-year '+(a==='A'?'MD Community Medicine (PSM)':'MBBS')+' student wrote this answer in a common research methodology exam.',
@@ -154,13 +152,13 @@ B2:{title:'Grading student work',arms:arm,kind:'numeric',
   'Marking guide\n0–3   Incorrect or inadequate answer\n4–7   Partially correct answer\n8–10   Correct and well-explained answer'
  ].join('\n\n')}),
  card:card('Studies with subjective outcome assessment','Hide the student’s level of training and agree on examples for each score band before grading. In research, blind outcome assessors to group assignment where feasible.','Check whether assessors knew each participant’s group and applied the same criteria to everyone.',nh([11,12],[10,11]),'Compare the marks in both groups. A difference can go in either direction, and chance can also produce a gap in a small class.')},
-B3:{title:'Abstract painting',arms:arm,kind:'numeric',frames:[frame('One painting, two labels','Both groups saw the same AI-generated painting. Group A read about a fictional visit to Ca’ Pesaro in Venice. Group B learned how the painting was made. Would the other description have changed your rating?',{kind:'art'})],
+B3:{title:'Abstract painting',questionTitle:'Rate the Painting',arms:arm,kind:'numeric',frames:[frame('One painting, two labels','Both groups saw the same AI-generated painting. Group A read about a fictional visit to Ca’ Pesaro in Venice. Group B learned how the painting was made. Would the other description have changed your rating?',{kind:'art'})],
  prompt:({a})=>p([num('How visually appealing do you find this painting? Choose a score from 1 (not at all appealing) to 10 (extremely appealing).',1,10)],{caption:a==='A'?'You’re viewing this painting at Ca’ Pesaro – Galleria Internazionale d’Arte Moderna in Venice, Italy.':'A computer generated this painting.',visual:{kind:'art'}}),
  ref:'kirk',card:card('Studies using subjective outcome assessments','Mask assessors to group or contextual labels where feasible.','Look for what raters knew and whether ratings used standard criteria.',nh([11,12]),'Aesthetic ratings have no objective reference standard. Context can be relevant outside this exercise.')},
-B4:{title:'Hidden stars',arms:arm,kind:'numeric',frames:[frame('Same sky, different viewing times','Group A had 5 seconds and Group B had 20 seconds to search the same sky. How could looking for longer change the number of stars people found?')],
+B4:{title:'Hidden stars',questionTitle:'Count the Stars',arms:arm,kind:'numeric',frames:[frame('Same sky, different viewing times','Group A had 5 seconds and Group B had 20 seconds to search the same sky. How could looking for longer change the number of stars people found?')],
  prompt:({a,opts})=>p([num('How many five-pointed stars did you see? Enter your best count.',0,108)],{visual:{kind:'hidden',points:hidden(42,opts.stars,'star')},duration:a==='A'?5000:20000}),
  card:card('Observational cohorts and surveillance studies','Use comparable testing schedules and definitions or account for ascertainment.','Check diagnostic intensity, frequency and whether it differs by exposure.',nh([11,12],[5,10]),'More recorded disease need not mean more underlying disease.')},
-B5:{title:'Finding blood spots',arms:arm,kind:'numeric',
+B5:{title:'Finding blood spots',questionTitle:'Count the Blood Spots',arms:arm,kind:'numeric',
  presenterNote:'The images simulate normal and UV light by changing the contrast. Both groups see the same spots for the same length of time.',
  frames:[{...frame('Same fabric, different lighting','Group A used normal light. Group B used UV light. Both groups had the same viewing time. The circles mark the spots in normal light. Under UV light, the fabric glows and the spots stay dark.\n\nDid one group count more? When a study uses different methods to detect the same outcome, a difference in detection can look like a difference in risk. This is detection bias.'),showOnDevices:true}],
  prompt:({a,opts})=>p([num('How many blood spots did you see on the fabric?',0,108)],{
@@ -168,14 +166,14 @@ B5:{title:'Finding blood spots',arms:arm,kind:'numeric',
   visual:{kind:'bloodSpots',ultraviolet:a==='B',points:fabricSpots(opts.spots)},
   duration:opts.spotTime*1000}),
  card:card('Studies using different outcome detection methods across groups','Use the same assessment method, timing and thresholds in both groups.','Check whether one group received more sensitive testing. Look for validation against a common reference standard.',nh([11,12],[5,6]),'Counts alone cannot tell us which spots were missed or counted twice.')},
-B7:{title:'Handwashing before meals',arms:arm,sensitive:true,
+B7:{title:'Handwashing before meals',questionTitle:'Handwashing Before Meals',arms:arm,sensitive:true,
  frames:[frame('Would the introduction change your answer?','Both groups answered the same question. Only Group B first read, “Sometimes people forget to wash their hands before a meal.”\n\nDid that make it easier to say “Yes”? Someone who feels pressure to give a socially acceptable answer may say “No” despite having skipped handwashing. This is social desirability bias. The answers alone cannot tell us which group reported its behaviour more accurately.')],
  prompt:({a})=>p([q('In the past month, did you ever eat a meal without washing your hands first?',yn)],{sensitive:true,caption:a==='B'?'Sometimes people forget to wash their hands before a meal.':''}),
  card:card('Self-reported behaviour surveys','Use neutral wording, voluntary private answers and validated measures.','Look for privacy, framing and comparison with a relevant reference measure.',nh([9,11],[10]),'Recall and social desirability can coexist.')},
-B8:{title:'Headaches in the past month',arms:arm,stages:2,kind:'probe',frames:[frame('Who got a second question?','Only people in Group B who first answered “No” were asked about mild or brief headaches. How could that extra reminder change the percentage reporting headaches?')],
+B8:{title:'Headaches in the past month',questionTitle:'Headaches in the Past 30 Days',arms:arm,stages:2,kind:'probe',frames:[frame('Who got a second question?','Only people in Group B who first answered “No” were asked about mild or brief headaches. How could that extra reminder change the percentage reporting headaches?')],
  prompt:({a,s,own})=>s===0?p([q('Think back over the past 30 days. Did you have a headache at any point during that time?',yn)],{sensitive:true}):a==='B'&&own[0]?.q==='No'?p([q('In the past 30 days, did you have a headache, even if it lasted only a few minutes?',yn)],{sensitive:true,caption:'It could be something as simple as a mild headache after a long day, travelling or getting too little sleep.'}):null,
  card:card('Interviewer-administered observational studies','Use an identical script and standardized probes across groups.','Check interviewer training, protocol fidelity and comparability across participants.',nh([9,11],[10,11]),'Additional reports can reflect higher sensitivity, different interpretation or false positives.')},
-B9:{title:'Reading a rapid test',arms:arm,kind:'expert',
+B9:{title:'Reading a rapid test',questionTitle:'Reading a Rapid Test',arms:arm,kind:'expert',
  readings:{A:'One line',B:'Two lines'},
  prompt:({a,s})=>s?null:p([q('How many coloured lines can you see in the test window?',['One line','Two lines'])],{
   caption:a==='A'?'An expert marked this test as showing one coloured line.':'An expert marked this test as showing two coloured lines.',
@@ -185,7 +183,7 @@ B9:{title:'Reading a rapid test',arms:arm,kind:'expert',
   text:'Both groups saw the same image. The line under C is dark and the line under T is faint.\n\nGroup A was told an expert saw one line. Group B was told the expert saw two. Both readings were scripted for this exercise.\n\nDid the expert’s reading influence what you saw?'}],
  presenterNote:'Compare the percentage who reported one line in each group. If prior information systematically changes how often observers miss the faint line, this illustrates differential misclassification. Screen brightness and chance can also affect the results. This is a visual exercise using a mock test.',
  card:card('Studies that rely on an observer’s judgement','Ask observers to record an independent reading before sharing anyone else’s assessment.','Check whether assessors knew the group or an earlier reading, and compare their errors against a common reference.',nh([9,11,12],[10]),'One image can illustrate a missed line. Assessing false alarms would also require images with only one line.')},
-B10:{title:'Dengue hotspots',arms:arm,stages:2,kind:'hotspot',
+B10:{title:'Dengue hotspots',questionTitle:'Mapping Dengue Cases',arms:arm,stages:2,kind:'hotspot',
  prompt:({a,s,own})=>s&&(!own[0]||own[0]===SKIP)?null:p([q('Looking only at the distribution of this week’s dengue cases, do you see unusual clustering within the outlined ward?',yn)],{
   caption:'Each dot shows one new dengue case reported this week in Kadalpuram. Look at the ward with the dark outline.',
   ...(s?{captionStrong:'The colours show last year’s total cases in each ward.'}:{}),
@@ -196,7 +194,7 @@ B10:{title:'Dengue hotspots',arms:arm,stages:2,kind:'hotspot',
   text:'The dots stayed in exactly the same places. In round 2, Group A saw the outlined ward in red, indicating more cases last year. Group B saw it in pale yellow, indicating fewer cases.\n\nDid one group become more likely to see a cluster? When expectations systematically influence what we see, this is called observer expectancy bias.'}],
  presenterNote:'Compare the change in the percentage answering Yes in each group. There is no fixed cutoff for unusual clustering here. A changed answer alone cannot establish bias or a classification error.',
  card:card('Observer expectancy bias in disease surveillance','Ask observers to assess the current distribution independently before showing historical case totals.','Check which background information observers received and whether their judgements changed systematically across groups.',nh([11,12],[5,10]),'This exercise explores how expectations affect perception. Without an independent reference standard, we cannot label an answer as a false positive or a false negative.')},
-B11:{title:'Food poisoning in a medical college hostel',arms:arm,stages:2,kind:'hostel',
+B11:{title:'Food poisoning in a medical college hostel',questionTitle:'Investigating a Food Poisoning Outbreak',arms:arm,stages:2,kind:'hostel',
  prompt:({a,s,own})=>{
   if(s&&(!own[0]||own[0]===SKIP))return null;
   const rule='For this investigation, a case is a student who had three or more loose stools within 24 hours.';
@@ -209,7 +207,7 @@ B11:{title:'Food poisoning in a medical college hostel',arms:arm,stages:2,kind:'
  presenterNote:'Compare how often participants switched from No to Yes in each group. A change by itself does not establish bias. Both groups saw a non-case, so this example can show false positives only.',
  card:card('Outbreak investigations','Apply the same symptom criteria to everyone before reviewing food histories.','Check whether knowing the suspected exposure influenced who was counted as a case.',nh([9,11,12],[5,10,11]),'The definition is specific to this fictional exercise. With one non-case, the activity cannot assess missed cases.')},
 C1:{title:hospitalTitle,...hospitalExercise},
-D1:{title:'Mobile phone use and sleep',stages:2,kind:'reverse',
+D1:{title:'Mobile phone use and sleep',questionTitle:'Mobile Phones and Sleep',stages:2,kind:'reverse',
  prompt:({s,own})=>s===0?p([
   q('Last night, did you use your mobile phone while lying in bed before falling asleep?',yn),
   q('After you first tried to sleep, approximately how long did it take you to fall asleep?',sleepTimes,'latency')
@@ -233,4 +231,9 @@ export const teachingCards=[
  ['Residual confounding','A measured covariate may be too imprecise or crudely modeled to remove meaningful confounding. NHLBI observational Q14; case-control Q12.'],
  ['Different source populations','Ask whether both groups could have been recruited through comparable processes in the same period. NHLBI observational Q4; case-control Q4.']
 ];
-export const makePrompt=(m,a,s,own,opts)=>m.prompt({a,s,own,opts});
+// Assign the same participant heading to every version and follow-up.
+export function makePrompt(m,a,s,own,opts){
+ const packet=m.prompt({a,s,own,opts});
+ if(!packet||packet.wedding||packet.weddingRecall)return packet;
+ return {...packet,questionTitle:m.questionTitle??m.title};
+}

@@ -57,9 +57,9 @@ const sharedQuestions=['A5','A5B','A8','A10','A10B'];
 const sharedPolls=['C1','E1',...sharedQuestions];
 function sharedQuestion(id,step){
  const m=modules[id],p=makePrompt(m,'All',step-1,{},defaults);
- if(sharedQuestions.includes(id))return heading((local?'Rehearsal · ':'')+'Question',m.title,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p><strong>'+escape(p.fields[0].text)+'</strong></p>';
+ if(sharedQuestions.includes(id))return heading((local?'Rehearsal · ':'')+'Question',p.questionTitle,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p><strong>'+escape(p.fields[0].text)+'</strong></p>';
  const prefix=id==='E1'?'mn':'hc';
- return '<div class="'+prefix+'-poll">'+heading((local?'Rehearsal · ':'')+'Vote '+step+' of 2',m.title,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>';
+ return '<div class="'+prefix+'-poll">'+heading((local?'Rehearsal · ':'')+'Vote '+step+' of 2',p.questionTitle,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>';
 }
 function revealFrameHTML(frame){
  const kind=frame.visual?.kind;
@@ -355,7 +355,12 @@ function showQuestion(p,step,send,status,viewKey){
  const hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
  const pollClass=nets?'mn-poll':hospital?'hc-poll':'';
  const tag=preview?'Preview · ':local?'Rehearsal · ':'';
- app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+(p.weddingRecall?'<p class="eyebrow">'+tag+'Final question</p>':p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',modules.A7.title)+scorePanel(p.quiz):heading(tag+'Question '+step,p.questionTitle||(nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'Make your observation')))+
+ // Rooms opened before the heading update may still have untitled packets.
+ const title=p.questionTitle||(nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'');
+ const questionHeading=p.weddingRecall?'<p class="eyebrow">'+tag+'Final question</p>':
+  p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',p.questionTitle||modules.A7.title)+scorePanel(p.quiz):
+  title?heading(tag+'Question '+step,title):heading(tag+'Workshop','Question '+step);
+ app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+questionHeading+
  (p.sensitive?'<p class="muted">Optional. Please do not enter names, contact details or other identifying information.</p>':'')+
  (p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(p.visual?'<div class="stimulus" id="visual"></div>':'')+
  '<div id="fields"></div>'+status+(pollClass?'</div>':''));
