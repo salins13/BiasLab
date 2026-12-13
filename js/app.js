@@ -54,9 +54,12 @@ function hospitalVotes(st){
  return '<section class="hc-votes"><h2>'+(st.step===1?'Round 1 votes':'Votes before and after seeing severity')+'</h2>'+displayTable(st.votes.table)+(st.votes.pairedVotes?'<p>'+escape(st.votes.pairedVotes)+'</p>':'')+'</section>';
 }
 const sharedQuestions=['A5','A5B','A8','A10','A10B'];
-const sharedPolls=['C1','E1',...sharedQuestions];
+const sharedPolls=['A7','C1','E1',...sharedQuestions];
 function sharedQuestion(id,step){
- const m=modules[id],p=makePrompt(m,'All',step-1,{},defaults);
+ const m=modules[id];
+ // The projector gets the rules only. No individual score is projected.
+ if(id==='A7')return heading((local?'Rehearsal · ':'')+'How to play',m.title)+quizIntro();
+ const p=makePrompt(m,'All',step-1,{},defaults);
  if(sharedQuestions.includes(id))return heading((local?'Rehearsal · ':'')+'Question',p.questionTitle,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p><strong>'+escape(p.fields[0].text)+'</strong></p>';
  const prefix=id==='E1'?'mn':'hc';
  return '<div class="'+prefix+'-poll">'+heading((local?'Rehearsal · ':'')+'Vote '+step+' of 2',p.questionTitle,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>';
@@ -286,8 +289,15 @@ async function presenter(){
 
 function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');}
 function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.hint?'<p class="muted" id="hint-'+i+'" style="margin:0 0 .5rem">'+escape(f.hint)+'</p>':'')+(f.type==='choice'?'<div class="answer-options '+(p.drinkRecall?'drinks-list':f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" '+(f.hint?'aria-describedby="hint-'+i+'" ':'')+'required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">'+escape(submitLabel)+'</button>'+btn('Skip','pass',true))+'</form>');}
+function quizIntro(){
+ return '<div class="a7-score a7-intro">'+
+  '<p>You start with <strong>'+quizPoints(modules.A7.startingScore)+'</strong>. You gain 1 point for each correct answer and lose 1 point for each wrong answer.</p>'+
+  '<p>If you continue, the next question will be harder. Tap <strong>Skip</strong> at any level to end the challenge and keep your current score.</p>'+
+  '<p>Your individual score won’t be shown to the group.</p></div>';
+}
 function scorePanel({level,score}){
- return '<div class="a7-score"><b>'+(level===1?'Starting score':'Your score')+' · '+quizPoints(score)+'</b><span>Correct +1 &nbsp; · &nbsp; Incorrect −1</span></div>';
+ if(level===1)return quizIntro();
+ return '<div class="a7-score"><b>Your score · '+quizPoints(score)+'</b><span>Correct +1 &nbsp; · &nbsp; Incorrect −1</span></div>';
 }
 function privateQuizReview(packet,value){
  const result=quizReview(packet,value);

@@ -32,6 +32,7 @@ function fabricSpots(count){
  if(count<=template.length)return template.slice(0,count);
  return hidden(1224,count,'blood').filter(t=>t[2]==='blood').map(([x,y])=>[x,Math.round(y*.94)]);
 }
+const quizStart=3;
 const quiz=[
  q('Compared with Block A, by what percentage was the risk of illness lower in Block B?',['5%','15%','25%','75%']),
  q('Researchers select people with and without a disease, then ask about past exposure. Which measure would they usually report for the link between exposure and disease?',['Risk difference','Incidence proportion','Odds ratio','Prevalence ratio']),
@@ -51,7 +52,7 @@ export function quizReview(packet,answer){
  const {level,history=[]}=packet.quiz;
  if(answer!==SKIP&&level!==quiz.length)return null;
  const responses=answer===SKIP?history:[...history,answer.q];
- let score=3;
+ let score=quizStart;
  const items=responses.map((q,i)=>{
   const mark=quizMark(i,score,{q});
   score=mark.score;
@@ -69,7 +70,7 @@ export function quizFeedback(packet,answer,standalone=false){
 }
 function quizPrompt({s,own}){
  const history=[];
- let score=3,previous;
+ let score=quizStart,previous;
  for(let i=0;i<s;i++){
   const answer=own[i];
   if(!quiz[i].options.includes(answer?.q)||(answer.stay&&answer.stay!=='Continue'))return null;
@@ -128,11 +129,11 @@ A6:{title:'Medication tolerance',questionTitle:'Five Years After Starting Treatm
  {...frame('Why did patients stop?','Of the 40 patients who stopped, 30 did so because of side effects. The survey missed all 30, so the three reports at the five-year visit give an incomplete picture of how patients tolerated the medicine.',{kind:'medication',stage:'reasons'}),showOnDevices:true}],
  prompt:()=>p([q('What can you say about everyone who started the medicine five years ago?', ['Most tolerated it well','Most had side effects','Too little information to tell'])],{caption:'A clinic surveyed 60 patients about side effects five years after they started a medicine.',visual:{kind:'medication',stage:'visit'}}),
  card:card('Observational pharmacoepidemiology','Use an appropriate new-user design with a defined time zero and follow adverse effects after discontinuation as appropriate to the estimand.','Look for inclusion of incident versus prevalent users and reasons for stopping.',nh([2,4,6,13]),'Discontinuation may depend on other factors, not just adverse effects.')},
-A7:{title:'The methodology challenge',stages:3,kind:'quiz',key,revealLabel:'Show first answers from finishers',frames:[
+A7:{title:'The methodology challenge',startingScore:quizStart,stages:3,kind:'quiz',key,revealLabel:'Show first answers from finishers',frames:[
  frame('How did the finishers do at the start?','These are the first answers from people who completed all three levels. How well do they represent everyone who started?'),
  frame('Who stayed in the challenge?','Look back at the first question. How often did people who finished all three questions get it right, compared with those who stopped earlier? A difference would suggest that those who finished were already different at the start.')],
  prompt:quizPrompt,
- presenterNote:'The audience sees each score privately. Open the next level to offer a choice before the question appears. Compare Level 1 accuracy across groups. Confidence and willingness to risk points may both affect who stays.',
+ presenterNote:'Participants see their own scores. Only group results appear on the projector. Open the next level to offer a choice before the question appears. Compare Level 1 accuracy across groups. Confidence and willingness to risk points may both affect who stays.',
  card:card('Cohorts and longitudinal surveys','Preserve follow-up and compare baseline predictors in retained and lost participants.','Inspect missingness by group and baseline prognosis, and assess sensitivity analyses.',nh([13]),'A small live sample cannot establish a population retention effect.')},
 A8:{...followupExercise,
  card:card('Longitudinal cohorts','Follow up all participants and prespecify analysis and sensitivity analyses for missing outcomes.','Check proportions and reasons for loss by group, outcome tracing and missing-data assumptions.',nh([11,13]),'Do not assume missing outcomes are all unfavourable in real studies.')},

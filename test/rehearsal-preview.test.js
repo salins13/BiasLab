@@ -21,7 +21,7 @@ async function page(href,rooms=new Map(),session){
   static CorrectLevel={M:0};
   constructor(target,{text}){codes.push(text);}
  }};
- globalThis.document={getElementById:node,querySelector:q=>node(q.slice(1)),
+ globalThis.document={getElementById:node,querySelector:q=>node(q.slice(1)),body:{classList:{add(){}}},
   createElement:()=>({}),head:{append(script){script.onload();}}};
  globalThis.localStorage={getItem:k=>rooms.get(k),setItem:(k,v)=>rooms.set(k,v)};
  globalThis.sessionStorage=session??{getItem(){throw new Error('Unexpected session storage access');}};
@@ -136,4 +136,29 @@ test('Contextual headings appear on phones for each group and every assigned rou
   }
  }
  assert.equal(screens.size,22);
+});
+
+test('A7 introduces scoring, harder questions, stopping and privacy before the first answer',async()=>{
+ const packet=makePrompt(modules.A7,'All',0,{},defaults);
+ const room={members:{guest:{joined:true}},packets:{guest:{start_0:packet}},
+  state:{phase:'open',turn:'start_0',step:1,poll:'A7'}};
+ const rooms=new Map([[key,JSON.stringify(room)]]);
+ const session={getItem:k=>k.includes('participant')?'guest':'1',setItem(){}};
+ const hostPreview=await page('?role=preview&mode=local&exercise=A7');
+ const phone=await page('?role=participant&mode=local&room='+sid,rooms,session);
+ const projector=await page('?role=projector&mode=local&room='+sid,rooms);
+ for(const screen of [hostPreview,phone,projector]){
+  const html=screen.html().replace(/<[^>]+>/g,' ');
+  assert.match(html,/You start with +3 points/);
+  assert.match(html,/gain 1 point for each correct answer and lose 1 point for each wrong answer/);
+  assert.match(html,/next question will be harder/);
+  assert.match(html,/Skip +at any level to end the challenge and keep your current score/);
+  assert.match(html,/Your individual score won’t be shown to the group/);
+ }
+ assert.ok(phone.html().indexOf('You start with')<phone.html().indexOf('During a diarrhoeal outbreak'));
+ assert.doesNotMatch(projector.html(),/Block A|Block B|Final score|Your score ·|class="choice"/);
+ assert.match(phone.node('fields').innerHTML,/>Skip<\/button>/);
+ await hostPreview.node('pass').click({currentTarget:hostPreview.node('pass')});
+ assert.match(hostPreview.html(),/Final score · 3 points/);
+ assert.match(hostPreview.html(),/0 of 3 answered/);
 });

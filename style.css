@@ -766,6 +766,9 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .a7-score{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .a7-score{margin:0 0 19px;background:#eef6f1;border:1px solid #d3e5db;padding:10px 16px;color:#174e3d;border-radius:10px}
 .a7-score b{font-size:20px;line-height:1.2}
+.a7-intro{display:grid;gap:.55em}
+.a7-intro p{margin:0}
+.a7-intro p:last-child{font-weight:600}
 .a7-outcomes{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 22px;gap:12px}
 .a7-outcomes div{padding:14px 18px;border:1px solid #c8ded5;border-radius:10px;background:#f2f8f5;color:#19503f}
 .a7-outcomes div:last-child{background:#fcf6ef;color:#763d17;border-color:#ecddcc}
