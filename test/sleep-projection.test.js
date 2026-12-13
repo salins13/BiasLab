@@ -17,7 +17,7 @@ test('D1 goes straight to the timing question and separates the two projector re
  }
  const data=new Map([[key,JSON.stringify(room)]]);
  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
- globalThis.sessionStorage={getItem:k=>k.includes('participant')?'u':'1',setItem(){}};
+ globalThis.sessionStorage={getItem:k=>k.includes('participant')?'p0':'1',setItem(){}};
  globalThis.window={addEventListener(){}};
  globalThis.history={replaceState(){}};
  globalThis.matchMedia=()=>({matches:false});
@@ -35,7 +35,13 @@ test('D1 goes straight to the timing question and separates the two projector re
   await new Promise(done=>setImmediate(done));
   return node;
  };
+ async function checkPhone(rev){
+  const html=(await start('participant',rev))('app').innerHTML;
+  assert.match(html,/Please look at the projector\./);
+  assert.doesNotMatch(html,/<table|62\.5%|25%|60%|40%|reverse causation|Presenter note/i);
+ }
  const host=await start('presenter',0);
+ await checkPhone(0);
  assert.doesNotMatch(host('controls').innerHTML,/discussion|comparison/i);
  await host('stage').click({currentTarget:host('stage')});
  const round=JSON.parse(data.get(key));
@@ -54,6 +60,7 @@ test('D1 goes straight to the timing question and separates the two projector re
  assert.deepEqual(saved.exports.r.summary.table,summarize(m,round,round.run,true).table);
  assert.equal(saved.state.result.summary,undefined);
  assert.doesNotMatch(JSON.stringify(saved.state.result),/reverse causation|Before trying|firstUse|suppressed|Example data/i);
+ await checkPhone(1);
  const projection=await start('projector',1);
  const a=projection('app').innerHTML;
  const thead=a.match(/<thead>([\s\S]+?)<\/thead>/)[1];
@@ -72,6 +79,7 @@ test('D1 goes straight to the timing question and separates the two projector re
  assert.doesNotMatch(a,/Your preview|First-round|reverse causation|Presenter note|Example data/i);
  const next=await start('presenter',2);
  await next('revealNext').click({currentTarget:next('revealNext')});
+ await checkPhone(2);
  const revealed=await start('projector',2);
  const b=revealed('app').innerHTML;
  assert.match(b,/3 \(60%\)/);assert.match(b,/2 \(40%\)/);assert.match(b,/reverse causation/);

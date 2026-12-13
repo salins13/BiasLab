@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {modules,defaults,makePrompt} from '../js/modules.js';
 import {summarize} from '../js/results.js';
 
-test('B10 displays only maps to participants and the projector, retaining paired results for the presenter',async()=>{
+test('B10 reserves the map comparison for the projector and dashboard and the paired results for the presenter',async()=>{
  const sid='a'.repeat(24),key='biaslab.rehearsal.'+sid;
  const run={id:'r',stage:1,module:'B10',assign:{u:'A'},opts:defaults};
  const m=modules.B10;
@@ -69,11 +69,12 @@ test('B10 displays only maps to participants and the projector, retaining paired
  assert.equal(saved.state.result.summary,undefined);
  assert.ok(host('controls').innerHTML.includes('<details><summary>Review paired responses</summary>'));
  assert.ok(host('controls').innerHTML.includes('<table>'));
- for(const role of ['participant','projector']){
-  const node=await start(role,2),html=node('app').innerHTML;
-  assert.equal(html.match(/<svg /g)?.length,2);
-  assert.doesNotMatch(html,/<table|Audience aggregates|Paired n/);
- }
+ const projected=(await start('projector',2))('app').innerHTML;
+ assert.equal(projected.match(/<svg /g)?.length,2);
+ assert.doesNotMatch(projected,/<table|Audience aggregates|Paired n/);
+ const phone=(await start('participant',2))('app').innerHTML;
+ assert.match(phone,/Please look at the projector\./);
+ assert.doesNotMatch(phone,/<svg|<table|Audience aggregates|Paired n|observer expectancy/i);
  saved.state.result.summary=saved.exports.r.summary;
  data.set(key,JSON.stringify(saved));
  const resumed=await start('projector',3);

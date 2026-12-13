@@ -34,7 +34,7 @@ test('A1 releases all four neighbourhoods together on the first reveal',()=>{
   assert.equal(new Set(p.visual.points.map(pt=>pt[3])).size,1);
  }
  const f=m.frames[0];
- assert.equal(f.showOnDevices,true);
+ assert.equal(f.showOnDashboard,true);
  assert.equal(f.visual.regions,true);
  assert.equal(f.visual.points.length,80);
  assert.deepEqual([0,1,2,3].map(j=>f.visual.points.filter(pt=>pt[2]&&pt[3]===j).length),[9,4,4,1]);

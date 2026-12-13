@@ -43,6 +43,11 @@ test('E1 keeps two independent votes private until the reveal and exports separa
   await button.click({currentTarget:button});
   assert.equal(host('status').textContent||'','');
  }
+ async function checkPhone(){
+  const html=(await view('participant'))('app').innerHTML;
+  assert.match(html,/Please look at the projector\./);
+  assert.doesNotMatch(html,/<table|<svg|5%|20%|100%|overadjustment|mediator|audience votes/i);
+ }
  function checkPrompt(html,stage){
   for(const pct of stage?[80,20]:[8,17])assert.match(html,new RegExp('\\b'+pct+'%'));
   if(!stage)assert.doesNotMatch(html,/regular (?:users?|use)|80%|adjust for/i);
@@ -68,19 +73,20 @@ test('E1 keeps two independent votes private until the reveal and exports separa
   await act('close');
   assert.equal(read().state.phase,'closed');
   assert.equal(read().state.votes,undefined);
+  await checkPhone();
   assert.doesNotMatch((await view('projector'))('app').innerHTML,/1 \(100%\)|overadjustment/i);
  }
  await act('show');
- for(const role of ['participant','projector']){
-  const html=(await view(role))('app').innerHTML.replace(/<[^>]*>/g,' ');
-  for(const [cases,n] of [[4,80],[1,20],[4,20],[16,80]]){
-   assert.match(html,new RegExp('\\b'+cases+'\\s*(?:/|of|out of)\\s*'+n+'\\b'));
-  }
-  assert.match(html,/\b5%/);
-  assert.match(html,/\b20%/);
+ await checkPhone();
+ const html=(await view('projector'))('app').innerHTML.replace(/<[^>]*>/g,' ');
+ for(const [cases,n] of [[4,80],[1,20],[4,20],[16,80]]){
+  assert.match(html,new RegExp('\\b'+cases+'\\s*(?:/|of|out of)\\s*'+n+'\\b'));
  }
+ assert.match(html,/\b5%/);
+ assert.match(html,/\b20%/);
  await act('revealNext');
- for(const role of ['participant','projector'])assert.match((await view(role))('app').innerHTML,/overadjustment/i);
+ await checkPhone();
+ assert.match((await view('projector'))('app').innerHTML,/overadjustment/i);
  const exported=Object.values(read().exports);
  assert.equal(exported.length,1);
  const {module,summary}=exported[0];

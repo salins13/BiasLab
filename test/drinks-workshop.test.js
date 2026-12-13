@@ -87,6 +87,10 @@ test('B6 keeps the private cue on the right phone and releases paired choices on
  await host.click('show');refresh();
  assert.match(phoneA.html(),/Your original choice.*Rose Milk.*Your final answer.*Rose Milk/);
  assert.match(phoneB.html(),/Your original choice.*Lime Soda.*Your final answer.*I don’t remember/);
+ for(const phone of [phoneA,phoneB]){
+  assert.match(phone.html(),/Please look at the projector\./);
+  assert.doesNotMatch(phone.html(),/One workshop, two messages|Meeting colleagues|<table|class="released-map"/);
+ }
  assert.doesNotMatch(phoneB.html(),/Rose Milk/);
  assert.match(projector.html(),/Suspected food poisoning.*Meeting colleagues/);
  assert.doesNotMatch(projector.html()+host.node('controls').innerHTML,/Rose Milk|Lime Soda/);

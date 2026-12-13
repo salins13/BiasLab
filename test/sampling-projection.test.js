@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {modules,defaults,makePrompt} from '../js/modules.js';
 
-test('A1 shares each draw with existing tabs and preserves the rows on replay and back',async()=>{
+test('A1 preserves each draw on the dashboard and projector without sending the sample to the phone screen',async()=>{
  const sid='b'.repeat(24),key='biaslab.rehearsal.'+sid;
  const room={owner:'rehearsal-owner',members:{u:{joined:true}},state:{phase:'closed',turn:'r_0'},
   run:{id:'r',stage:0,module:'A1',assign:{u:'A'},opts:defaults},
@@ -32,14 +32,21 @@ test('A1 shares each draw with existing tabs and preserves the rows on replay an
   return {focus,node,screen:node(role==='presenter'?'controls':'app'),refresh(){focus();win.storage();}};
  }
  const host=await tab('presenter'),projector=await tab('projector'),phone=await tab('participant');
- const screens=[host.screen,projector.screen,phone.screen];
+ const screens=[host.screen,projector.screen];
  async function click(id){
   host.focus();
   assert.ok(host.screen.innerHTML.includes('id="'+id+'"'),'Missing presenter action '+id);
   const button=host.node(id);
   await button.click({currentTarget:button});
   projector.refresh();phone.refresh();
-  return read().state;
+  const state=read().state;
+  if(state.phase==='closed'||state.phase==='revealed'){
+   const text=phone.screen.innerHTML;
+   assert.match(text,/Please look at the projector\./);
+   assert.doesNotMatch(text,/<svg|<table|<img|released-map|Teaching takeaway|Audience votes|Presenter notes/);
+   if(state.result?.frame?.title)assert.ok(!text.includes(state.result.frame.title));
+  }
+  return state;
  }
  function checkSample(state,revision){
   assert.equal(state.frame,1);

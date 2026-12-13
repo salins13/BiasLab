@@ -36,7 +36,7 @@ test('C1 preserves all 200 outcomes and regroups the patients at admission',()=>
  assert.doesNotMatch(renderVisual(prompt(1).visual,{motion:false}),/hc-player|hc-animated/);
  assert.deepEqual(m.frames.map(f=>renderVisual(f.visual).match(/\d+%<\/b>/g).map(s=>parseInt(s))),[[80,55,90,95,40,45],[80,55,65,70]]);
  assert.match(m.frames[0].title,/Simpson/);
- assert.ok(m.frames.every(f=>f.showOnDevices));
+ assert.ok(m.frames.every(f=>f.showOnDashboard));
 });
 test('C1 separates per-round votes from paired changes and ignores skipped and malformed submissions',()=>{
  const users=['p01','p02','p03','p04','p05'];
@@ -65,7 +65,7 @@ test('C1 separates per-round votes from paired changes and ignores skipped and m
  assert.deepEqual(workshopActions({phase:'closed'},{stage:0},m,true).map(x=>x[0]),['stage']);
  assert.deepEqual(workshopActions({phase:'closed'},{stage:1},m,true).map(x=>x[0]),['show']);
 });
-test('C1 rehearsal includes the public prompt, close-only totals and both reveals across all three views',async()=>{
+test('C1 shares both questions but keeps closed votes and both reveals off phones',async()=>{
  const sid='b'.repeat(24),key='biaslab.rehearsal.'+sid;
  const data=new Map([[key,JSON.stringify({owner:'rehearsal-owner',members:{u:{joined:true}},state:{phase:'waiting',turn:'none'}})]]);
  const read=()=>JSON.parse(data.get(key));
@@ -95,6 +95,11 @@ test('C1 rehearsal includes the public prompt, close-only totals and both reveal
   assert.equal(host('status').textContent||'','');
   return host('controls').innerHTML;
  }
+ async function checkPhone(){
+  const html=(await view('participant'))('app').innerHTML;
+  assert.match(html,/Please look at the projector\./);
+  assert.doesNotMatch(html,/<table|<svg|100%|Recommendation|Their choice|Simpson|65%|Round 2|confounding/i);
+ }
  for (const s of [0,1]){
   await act(s?'stage':'start');
   const current=read();
@@ -114,17 +119,17 @@ test('C1 rehearsal includes the public prompt, close-only totals and both reveal
   const controls=await act('close');
   assert.match(controls,/Recommendation/);
   assert.equal(read().state.votes.table.head.length,s+2);
-  for(const role of ['projector','participant']){
-   const text=(await view(role))('app').innerHTML;
-   assert.match(text,/1 \(100%\)/);
-   assert.equal(text.includes('Round 2'),s===1);
-   assert.doesNotMatch(text,/Simpson|confounding/);
-  }
+  const text=(await view('projector'))('app').innerHTML;
+  assert.match(text,/1 \(100%\)/);
+  assert.equal(text.includes('Round 2'),s===1);
+  assert.doesNotMatch(text,/Simpson|confounding/);
+  await checkPhone();
  }
  assert.match(read().state.votes.pairedVotes,/Their choice changed/);
  for(const [action,match] of [['show',/Simpson/],['revealNext',/65%/]]){
   assert.match(await act(action),match);
-  for(const role of ['projector','participant'])assert.match((await view(role))('app').innerHTML,match);
+  assert.match((await view('projector'))('app').innerHTML,match);
+  await checkPhone();
  }
  assert.equal(Object.keys(read().exports).length,1);
  assert.match(Object.values(read().exports)[0].summary.pairedVotes,/Their choice changed/);

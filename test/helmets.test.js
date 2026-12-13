@@ -74,7 +74,7 @@ test('A10B hides the full register during voting and shows the same 80 riders on
  assert.equal(m.frames.length,4);
  for(const [index,frame] of m.frames.entries()){
   const stage=index+1;
-  assert.equal(frame.showOnDevices,true);
+  assert.equal(frame.showOnDashboard,true);
   assert.equal(frame.visual.kind,'helmets');
   assert.equal(frame.visual.stage,stage);
   const expected=riders.filter(r=>stage>=2&&r.serious||stage>=3&&r.headOnly);
@@ -132,7 +132,7 @@ test('A10B presenter can advance all four frames and compare both scenarios with
  }
 });
 
-test('A10B keeps the presenter, projector and riders on one comparison without changing votes',async()=>{
+test('A10B keeps the dashboard and projector in sync while phones wait and votes stay intact',async()=>{
  assert.equal(modules.A10B.kind,'helmets');
  const sid='6'.repeat(24),key='biaslab.rehearsal.'+sid;
  const room={owner:'rehearsal-owner',members:{u:{joined:true}},state:{phase:'waiting',turn:'none'}};
@@ -161,14 +161,21 @@ test('A10B keeps the presenter, projector and riders on one comparison without c
   return {focus,node,screen:node(role==='presenter'?'controls':'app'),refresh(){focus();win.storage();}};
  }
  const host=await tab('presenter'),projector=await tab('projector'),phone=await tab('participant');
- const screens=[host.screen,projector.screen,phone.screen];
+ const screens=[host.screen,projector.screen];
  async function click(id){
   host.focus();
   assert.ok(host.screen.innerHTML.includes('id="'+id+'"'),'Missing presenter action '+id);
   const button=host.node(id);
   await button.click({currentTarget:button});
   projector.refresh();phone.refresh();
-  return read().state;
+  const state=read().state;
+  if(state.phase==='closed'||state.phase==='revealed'){
+   const text=phone.screen.innerHTML;
+   assert.match(text,/Please look at the projector\./);
+   assert.doesNotMatch(text,/<svg|<table|<img|released-map|Teaching takeaway|Audience votes|Presenter notes/);
+   if(state.result?.frame?.title)assert.ok(!text.includes(state.result.frame.title));
+  }
+  return state;
  }
 
  host.focus();

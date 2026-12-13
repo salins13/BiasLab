@@ -15,7 +15,7 @@ export function workshopActions(state={},run,module,hasNext){
  }
  if(module.kind==='street'&&state.phase==='revealed'&&!state.teach){
   if(state.frame===0)return [['revealNext',module.animationLabel||'Watch the street change']];
-  return [['replayStreet','Replay for everyone'],['teach','Teaching takeaway'],...(hasNext?[['next','Start next demonstration']]:[])];
+  return [['replayStreet','Replay on projector'],['teach','Teaching takeaway'],...(hasNext?[['next','Start next demonstration']]:[])];
  }
  if(module.frames?.[1]?.visual?.kind==='rowSample'&&state.phase==='revealed'&&!state.teach){
   if(state.frame===0)return [['revealNext','Draw one row per neighbourhood'],['teach','Teaching takeaway']];

@@ -28,7 +28,7 @@ export const opening={
 export const closing={
  title:'Which welcome drink did you choose?',kind:'drinkRecall',arms:['A','B'],
  prompt:()=>({drinkRecall:true,fields:[field('Which welcome drink did you choose at the beginning of today’s workshop?',answers)]}),
- frames:[{title:'One workshop, two messages',showOnDevices:true,
+ frames:[{title:'One workshop, two messages',showOnDashboard:true,
   text:'Some of you imagined falling ill. Others imagined meeting colleagues and enjoying the workshop. Only the illness message repeated your drink’s name. Did that reminder help? Compare how often each group recalled its choice. Recall bias can arise when people who become ill remember an earlier exposure differently from those who stay well.'}],
  revealLabel:'Compare recall between groups',
  presenterNote:'Only participants who confirmed a welcome drink receive this question. Ask them to use the same phone and browser.',

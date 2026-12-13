@@ -1,26 +1,26 @@
 // Live rooms keep the presenter's control data together. Only the presenter can
 // read this branch. The projector subscribes to its public projection child.
 import {modules,makePrompt} from './modules.js';
-import {encodePrompt} from './packets.js';
+import {encodePrompt,phoneState} from './packets.js';
 import {roundData} from './results.js';
 
-export function phoneState({result,...state}){
- if(!state.teach&&result?.frame?.showOnDevices)state.result={frame:result.frame};
- return state;
-}
+export {phoneState};
 
 // Translate a presenter action into a single atomic multi-location update.
 // Retain each answer under its original turn for validation and export. Only
 // the current invitation needs to be delivered when a phone reconnects.
-export function liveUpdate(fields){
+export function liveUpdate(fields,legacy=false){
  const patch={},run=fields.run;
  for(const [path,value] of Object.entries(fields)){
   if(path==='state'){
    patch.state=phoneState(value);
    patch['control/projection']=value;
-  }else if(path==='state/votes'){
+   if(legacy)patch['control/format']=1;
+  }else if(path.startsWith('state/')){
+   if(path==='state/upcoming')patch[path]=value;
+   else patch['control/projection/'+path.slice(6)]=value;
+  }else if(legacy){
    patch[path]=value;
-   patch['control/projection/votes']=value;
   }else if(path==='run'||path==='drinks'||path.startsWith('drinks/')){
    patch['control/'+path]=value;
   }else if(path.startsWith('packets/')&&value){
@@ -28,7 +28,7 @@ export function liveUpdate(fields){
    patch['packets/'+uid]={[turn]:encodePrompt(value,modules[run.module],run.assign[uid],run.stage,run.opts)};
   }else patch[path]=value;
  }
- if(run?.module==='B6'){
+ if(!legacy&&run?.module==='B6'){
   // Preserve the original allocation after the opening packets are replaced.
   if(patch['control/drinks'])patch['control/drinks']={...patch['control/drinks'],groups:run.assign};
   else patch['control/drinks/groups']=run.assign;
@@ -99,13 +99,18 @@ function observe(raw,sid,notify,onError){
  function reconcile(){
   if(!values.has('control'))return;
   const control=values.get('control');
-  if(!control){
+  if(!control||control.format===1){
    // Sessions already in progress when the new format shipped keep their
    // original data paths. No migration or deletion of a previous workshop.
    if(current!==undefined&&!legacy){if(current!==null)publish(null);return;}
    legacy=true;
    listen('');
-   if(values.has(''))publish(values.get(''));
+   if(values.has('')){
+    const old=values.get('');
+    // Older rooms retain their existing packet and answer history. The first
+    // updated presenter action splits off the projector feed without migration.
+    publish(old?.control?.projection?{...old,state:old.control.projection}:old);
+   }
    return;
   }
   if(control.format!==2)throw new Error('Refresh BiasLab before resuming this workshop.');
@@ -160,9 +165,9 @@ export function livePresenter(raw){
   patch(sid,fields){
    if(Object.hasOwn(fields,'')){
     const room=fields[''];
-    return raw.patch(sid,{'':room?{...room,control:{format:2,projection:room.state}}:null});
+    return raw.patch(sid,{'':room?{...room,state:phoneState(room.state),control:{format:2,projection:room.state}}:null});
    }
    if(observer?.sid!==sid)throw new Error('Open the workshop first.');
-   return raw.patch(sid,observer.legacy?fields:liveUpdate(fields));
+   return raw.patch(sid,liveUpdate(fields,observer.legacy));
   }};
 }

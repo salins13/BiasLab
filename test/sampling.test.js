@@ -7,7 +7,7 @@ import {renderVisual} from '../js/visuals.js';
 const [map,draw]=modules.A1.frames;
 const {points}=map.visual;
 test('A1 selects one of the four original rows from each neighbourhood',()=>{
- assert.equal(draw.showOnDevices,true);
+ assert.equal(draw.showOnDashboard,true);
  assert.equal(draw.visual.points,points);
  for(let i=0;i<8;i++){
   const rows=drawRows();

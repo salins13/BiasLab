@@ -80,6 +80,6 @@ test('Only participants with a first response progress to the second question',(
    assert.equal(yes,undefined);
    assert.equal(no,undefined);
   }
-  assert.ok(modules[id].frames[0].showOnDevices);
+  assert.ok(modules[id].frames[0].showOnDashboard);
  }
 });

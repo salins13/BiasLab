@@ -21,7 +21,7 @@ export function rowSample(points,rows){
 }
 
 export function samplingFrame(points){
- return {title:'One random row per neighbourhood',showOnDevices:true,
+ return {title:'One random row per neighbourhood',showOnDashboard:true,
    visual:{kind:'rowSample',points}};
 }
 

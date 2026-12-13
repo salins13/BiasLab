@@ -4,7 +4,7 @@ const programmes = [
   {id:'B', enrolled:100, assessed:90, improved:54, tracedImproved:6}
 ];
 const visual = stage => ({kind:'followup',stage});
-const frame = (stage,title,text) => ({title,text,visual:visual(stage),showOnDevices:true});
+const frame = (stage,title,text) => ({title,text,visual:visual(stage),showOnDashboard:true});
 export const followupExercise = {
   title:'Physiotherapy follow-up', kind:'followup',
   prompt:()=>({

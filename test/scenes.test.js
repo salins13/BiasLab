@@ -69,7 +69,7 @@ test('The medication survey shows current users before disclosing the reasons fo
  assert.match(first,/40 had stopped/);
  assert.doesNotMatch(first,/30 cited/);
  assert.match(last,/30 cited side effects/);
- assert.ok(m.frames.every(f=>f.showOnDevices));
+ assert.ok(m.frames.every(f=>f.showOnDashboard));
 });
 test('Both speed questions use the same approach and duration. Only B adds an impact star',()=>{
  const [a,b]=['A','B'].map(group=>makePrompt(modules.B1,group,0,{},defaults));

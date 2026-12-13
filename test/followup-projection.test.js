@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {modules} from '../js/modules.js';
 import {workshopActions} from '../js/presentation.js';
 
-test('A8 advances through four shared reveals and keeps votes and notes on the dashboard',async()=>{
+test('A8 shows four reveals on the dashboard and projector and keeps votes and notes on the dashboard',async()=>{
  const m=modules.A8,sid='8'.repeat(24),key='biaslab.rehearsal.'+sid;
  const room={owner:'rehearsal-owner',members:{u:{joined:true}},state:{phase:'waiting',turn:'none'}};
  const data=new Map([[key,JSON.stringify(room)]]),read=()=>JSON.parse(data.get(key));
@@ -40,7 +40,14 @@ test('A8 advances through four shared reveals and keeps votes and notes on the d
   const button=host.node(id);
   await button.click({currentTarget:button});
   projector.refresh();phone.refresh();
-  return read().state;
+  const state=read().state;
+  if(state.phase==='closed'||state.phase==='revealed'){
+   const text=phone.screen.innerHTML;
+   assert.match(text,/Please look at the projector\./);
+   assert.doesNotMatch(text,/<svg|<table|<img|released-map|Teaching takeaway|Audience votes|Presenter notes/);
+   if(state.result?.frame?.title)assert.ok(!text.includes(state.result.frame.title));
+  }
+  return state;
  }
  host.focus();
  host.node('module').onchange({target:{value:'A8'}});
@@ -58,8 +65,8 @@ test('A8 advances through four shared reveals and keeps votes and notes on the d
  for(const [i,stage] of ['start','loss','observed','traced'].entries()){
   const state=await click(i?'revealNext':'show'),frame=state.result.frame;
   assert.equal(state.frame,i);
+  assert.equal(frame.showOnDashboard,true);
   assert.equal(frame.visual.stage,stage);
-  assert.equal(frame.showOnDevices,true);
   assert.ok(!state.result.summary);
   const animated=stage==='loss'||stage==='traced';
   assert.equal(projector.screen.innerHTML.includes('class="fu-toggle"'),animated);
@@ -67,7 +74,7 @@ test('A8 advances through four shared reveals and keeps votes and notes on the d
   assert.doesNotMatch(phone.screen.innerHTML,/class="fu-toggle"/);
   assert.ok(host.screen.innerHTML.includes('Presenter notes'));
   assert.ok(host.screen.innerHTML.includes('Audience votes'));
-  for(const pane of [host.screen,projector.screen,phone.screen]){
+  for(const pane of [host.screen,projector.screen]){
    const html=pane.innerHTML,title=html.indexOf(frame.title);
    const figure=html.indexOf('data-followup="'+stage+'"'),caption=html.indexOf(frame.text);
    assert.ok(title>=0&&figure>title&&caption>figure,stage+' needs title, graphic and explanation in order');

@@ -58,3 +58,17 @@ export function decodePrompt(packet){
  }
  return t.prompt;
 }
+
+// Allow only the navigation data a participant needs. Apply the same filter
+// on receipt so a rehearsal or an older presenter cannot render class results.
+export function phoneState(value){
+ if(!value)return null;
+ const state={phase:value.phase,turn:value.turn};
+ if(value.phase==='open'){
+  if(value.step!=null)state.step=value.step;
+  if(value.activity)state.activity=value.activity;
+ }
+ if(value.upcoming)state.upcoming=value.upcoming;
+ if(value.reception)state.reception=true;
+ return state;
+}

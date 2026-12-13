@@ -102,7 +102,7 @@ test('90 live assignments, private scores, presenter reconnect and delayed recal
  const summary=summarize(modules.A1,room,room.run),frame=modules.A1.frames[0];
  const result={frame,summary:projectorSummary(summary)};
  await patch({state:{phase:'revealed',turn:'sample_0',result},'exports/sample':{module:'A1',summary}});
- assert.deepEqual(at('state/result'),{frame});
+ assert.deepEqual(at('state'),{phase:'revealed',turn:'sample_0'});
  assert.deepEqual(at('control/projection/result'),result);
  listening('answers/welcome_0','answers/sample_0','exports/sample');
  await patch({state:{...room.state,teach:true,result:{...result,card:modules.A1.card}}});
@@ -139,7 +139,7 @@ test('90 live assignments, private scores, presenter reconnect and delayed recal
  await patch({state:{phase:'revealed',turn:'recall_0',result:{frame:modules.B6Final.frames[0],summary:projectorSummary(recall)}},
   'exports/recall':{module:'B6Final',summary:recall},'feedback/member1/recall_0':choices.member1.drink});
  assert.equal(at('feedback/member1/recall_0'),choices.member1.drink);
- assert.equal(at('state/result/summary'),null);
+ assert.deepEqual(at('state'),{phase:'revealed',turn:'recall_0'});
  assert.deepEqual(at('control/projection/result/summary'),projectorSummary(recall));
  assert.deepEqual(Object.keys(room.exports),['recall']);
  assert.deepEqual(db.reads,[]);
@@ -173,7 +173,51 @@ test('resuming an earlier room keeps its existing paths, packet history and resp
  assert.deepEqual(db.active(),[]);
 });
 
-test('both screens receive the frozen hospital votes without any personal data',()=>{
+test('hospital votes go only to the private projection path',()=>{
  const votes={table:{head:['Recommendation'],rows:[['A']]}};
- assert.deepEqual(liveUpdate({'state/votes':votes}),{'state/votes':votes,'control/projection/votes':votes});
+ for(const legacy of [false,true]){
+  assert.deepEqual(liveUpdate({'state/votes':votes},legacy),{'control/projection/votes':votes});
+  const state={phase:'closed',turn:'hospital_1',step:2,votes,poll:'C1'};
+  const changes=liveUpdate({state},legacy);
+  assert.deepEqual(changes.state,{phase:'closed',turn:'hospital_1'});
+  assert.deepEqual(changes['control/projection'],state);
+ }
+});
+
+
+test('every reveal, replay and takeaway keeps all results on the projection path',()=>{
+ for(const [name,m] of Object.entries(modules)){
+  for(const [i,frame] of m.frames.entries()){
+   for(const teach of [true,false]){
+    const result={frame,summary:{table:{head:['Count'],rows:[[120]]}},...(teach?{card:m.card}:{})};
+    const state={phase:'revealed',turn:name+'_0',teach,frame:i,result};
+    for(const legacy of [false,true]){
+     const change=liveUpdate({state},legacy);
+     assert.deepEqual(change.state,{phase:'revealed',turn:state.turn},name);
+     assert.deepEqual(change['control/projection'],state,name);
+    }
+   }
+  }
+ }
+});
+
+test('an older workshop preserves original answers and shows results only to the owner on resume',async()=>{
+ const db=database(),host=livePresenter(db);
+ const answers={hospital_0:{person:'{"q":"A"}'}};
+ const votes={table:{head:['Count'],rows:[[1]]}};
+ const state={phase:'closed',poll:'C1',step:1,turn:'hospital_0'};
+ await db.patch(sid,{'':{owner:db.user,state:{...state,phase:'open'},answers}});
+ let stop=host.watch(sid,()=>{},assert.fail);
+ await host.get(sid);
+ await host.patch(sid,{state});
+ await host.patch(sid,{'state/votes':votes});
+ assert.deepEqual(db.snapshot(sid+'/state'),{phase:'closed',turn:'hospital_0'});
+ assert.deepEqual(db.snapshot(sid+'/control/projection'),{...state,votes});
+ stop();
+ stop=host.watch(sid,()=>{},assert.fail);
+ const resumed=await host.get(sid);
+ assert.deepEqual(resumed.state,{...state,votes});
+ assert.deepEqual(resumed.answers,answers);
+ assert.deepEqual(resumed.control.format,1);
+ stop();
 });

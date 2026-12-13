@@ -19,9 +19,9 @@ export const hospitalExercise={
   visual:visual(s?'split':'overall')
  }),
  frames:[
-  {title:'Simpson’s paradox',visual:visual('reversal'),showOnDevices:true,
+  {title:'Simpson’s paradox',visual:visual('reversal'),showOnDashboard:true,
    text:'Hospital A had higher survival overall. Hospital B had higher survival in both severity groups. How can both be true? At B, 80% of patients were critically ill, compared with 20% at A. These patients were less likely to survive at either hospital.'},
-  {title:'What if both hospitals treated the same mix of patients?',visual:visual('standard'),showOnDevices:true,
+  {title:'What if both hospitals treated the same mix of patients?',visual:visual('standard'),showOnDashboard:true,
    text:'Imagine half the patients at each hospital were critically ill. Averaging each hospital’s two survival rates puts B ahead by 5 percentage points. Severity affected both referral and survival, a form of confounding. Other patient differences could still affect the comparison.'}
  ],
  presenterNote:'Ask what changed between votes. Every patient and outcome stayed the same. The second view shows how sick the patients were when they arrived. A change of vote is a response to new evidence.',

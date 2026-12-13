@@ -13,7 +13,7 @@ import {asObj,SKIP,allocate,parse,valid,clean,fmt} from './core.js';
 import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
 import {consent} from './entry.js';
-import {decodePrompt} from './packets.js';
+import {decodePrompt,phoneState} from './packets.js';
 import {prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
@@ -86,7 +86,10 @@ function mountReveal(root,frame){
  if(frame?.visual?.kind==='followup')mountFollowup(root);
 }
 const mapOnly=frame=>frame?.visual?.kind==='hotspotReview';
-function deviceReveal(st){const f=st?.result?.frame;return st?.phase==='revealed'&&!st.teach&&f?.showOnDevices?'<section class="released-map"><h2>'+escape(f.title)+'</h2>'+revealFrameHTML(f)+'</section>':'';}
+// Old stored reveals used showOnDevices. Only the two presenter views
+// consume this display hint, including when resuming an older session.
+const dashboardFrame=f=>f?.showOnDashboard??f?.showOnDevices;
+function dashboardReveal(st){const f=st?.result?.frame;return st?.phase==='revealed'&&!st.teach&&dashboardFrame(f)?'<section class="released-map"><h2>'+escape(f.title)+'</h2>'+revealFrameHTML(f)+'</section>':'';}
 function summaryHTML(s){if(!s)return '';let html=displayTable(s.table)+Object.values(asObj(s.extraTables)).map(t=>'<h3>'+escape(t.title)+'</h3>'+displayTable(t)).join('');
  const bars=Object.values(asObj(s.bars));if(bars.length)html+='<details><summary>Show response distribution</summary>'+bars.map(([name,n,p])=>'<div><span>'+escape(name)+' · '+escape(n)+' ('+escape(fmt(p))+'%)</span><div class="bar" style="width:'+Math.max(0,Math.min(100,Number(p)||0))+'%"></div></div>').join('')+'</details>';
  const clouds=Object.values(asObj(s.clouds));if(clouds.length)html+='<div class="grid">'+clouds.map(c=>panel('<h3>'+escape(c.group)+'</h3><p>Analyzable responses: '+escape(c.n??'suppressed')+' / '+escape(c.offered??'suppressed')+' assigned<br>Recall any food: '+escape(c.remember)+'<br>Mean items: '+escape(c.meanItems)+'</p><div class="cloud">'+Object.values(asObj(c.terms)).map(([w,p])=>'<span style="font-size:'+(.9+Math.sqrt(Number(p)/100)*1.9)+'em">'+escape(w)+' <small>'+fmt(p)+'%</small></span>').join('')+'</div>')).join('')+'</div>';return html;}
@@ -237,7 +240,7 @@ async function presenter(){
   actions.splice(0,actions.length,['start','Start '+exerciseLabel(selected)+' · '+modules[selected].title],...other);
  }
  const stageLabel={waiting:'Ready',open:'Accepting responses',closed:'Responses closed',revealed:st.teach?'Teaching takeaway':'Results on projector'}[phase];
- el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+deviceReveal(st)+hospitalVotes(st);
+ el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+dashboardReveal(st)+hospitalVotes(st);
  if(m?.presenterNote&&phase!=='revealed')el('controls').insertAdjacentHTML('beforeend','<p class="muted">'+escape(m.presenterNote)+'</p>');
  if(phase==='revealed'&&!st.teach)mountReveal(el('controls'),st.result?.frame);
  if(phase==='revealed'){const summary=room.exports?.[r.id]?.summary||st.result?.summary;
@@ -402,11 +405,11 @@ async function participant(){
  backend.watch(sid+'/feedback/'+uid,x=>{feedback=asObj(x);render();},error);
  backend.watch(sid+'/state',x=>{
   const prev=currentTurn,oldHint=state?.upcoming;
-  state=x;currentTurn=x?.turn;
+  state=phoneState(x);currentTurn=state?.turn;
   if(x?.upcoming&&x.upcoming!==oldHint)prepareMedia(x.upcoming);
   if(prev!==currentTurn||!ready){
    ready=false;
-   if(x?.activity)prepareMedia(x.activity);
+   if(state?.activity)prepareMedia(state.activity);
    attachTurn(currentTurn);
   }
   ready=true;render();
@@ -430,16 +433,18 @@ async function participant(){
   (p.quiz.history?.length&&!makePrompt(modules.A7,'All',0,{},defaults).fields[0].options.includes(p.quiz.history[0])))){
   cancelQuestion();app.innerHTML=panel(heading('Earlier workshop version','This challenge has changed','Please ask the presenter to open a new challenge.'));return;
  }
- const mark=[t,phase,state?.frame,state?.teach,state?.result?.frame?.visual?.revision,Boolean(p),answer,feedback[t],Boolean(state?.votes)].join('|');if(mark===last)return;last=mark;cancelQuestion();
+ const mark=[t,phase,Boolean(p),answer,feedback[t]].join('|');if(mark===last)return;last=mark;cancelQuestion();
  const status='<p id="status" role="alert"></p><p id="connection" class="notice" '+(connected?'hidden':'')+'>No live connection. Wait for the connection to return before submitting.</p>';
  const waiting=(title,desc)=>panel(heading(local?'Rehearsal · sample only':'Workshop',title,desc)+status);
  if(!state&&local)return missingRehearsal();
  if(!state){app.innerHTML=waiting('Session unavailable','Ask the presenter for the current workshop link.');return;}
  if(state.reception||p?.wedding||p?.weddingRecall){app.innerHTML=waiting('Earlier workshop version','Please use the new session link from your presenter.');return;}
- if(phase==='revealed'){const released=deviceReveal(state);
- const pair=p?.drinkRecall&&feedback[t]?comparison(feedback[t],parse(answer)?.q):'';
- app.innerHTML=released?panel(pair+released+status):waiting('Look at the projector','Your individual response is not shown. The next activity will appear here.');if(released)mountReveal(app,state.result.frame);return;}
- if(phase==='closed'&&state.votes){app.innerHTML=panel(hospitalVotes(state)+status);return;}
+ const projectorPrompt='<h1>Please look at the projector.</h1>';
+ if(phase==='revealed'){
+  const pair=p?.drinkRecall&&feedback[t]?comparison(feedback[t],parse(answer)?.q):'';
+  app.innerHTML=panel(projectorPrompt+pair+status);
+  return;
+ }
  if(p?.quiz&&answer&&valid(p,parse(answer))){
   const review=privateQuizReview(p,parse(answer));
   if(review){app.innerHTML=panel(review+status);return;}
@@ -447,9 +452,14 @@ async function participant(){
  if(p?.drinkGroup&&answer&&parse(answer)!==SKIP&&valid(p,parse(answer))){
   app.innerHTML=panel(privateMessage(p.drinkGroup,parse(answer).q)+status);return;
  }
+ if(phase==='closed'){
+  const privateScore=p?.quiz&&answer&&valid(p,parse(answer))?quizFeedback(p,parse(answer)):'';
+  app.innerHTML=panel(projectorPrompt+(privateScore?'<p>'+escape(privateScore)+'</p>':'')+status);
+  return;
+ }
  if(phase!=='open'||!p||answer){
  const score=p?.quiz&&answer&&valid(p,parse(answer))?quizFeedback(p,parse(answer)):'';
- const text=answer?(feedback[t]||score||((parse(answer)===SKIP)?'You skipped this question.':'Your answer was submitted.')):phase==='closed'?'Responses are closed for this question.':'Wait for the presenter. If this question is not assigned to you, you can still take part in the next activity.';
+ const text=answer?(feedback[t]||score||((parse(answer)===SKIP)?'You skipped this question.':'Your answer was submitted.')):'Wait for the presenter. If this question is not assigned to you, you can still take part in the next activity.';
  app.innerHTML=waiting(answer?'Response recorded':'You’re in',text);return;}
  if(p.quiz?.previous){
   const decisionKey='biaslab.quiz.'+sid+'.'+t;
@@ -616,7 +626,7 @@ async function projector(){
   return;
  }
  app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+(card?'Teaching takeaway':'Reveal '+(st.frame+1))+' · '+title,card?'Researcher → Reviewer':frame.title)+
- (card?teachingHTML(card,ref):(frame.showOnDevices?revealFrameHTML(frame):'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table)+(frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':''))+
+ (card?teachingHTML(card,ref):(dashboardFrame(frame)?revealFrameHTML(frame):'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table)+(frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':''))+
  (mapOnly(frame)||!summary||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
  }
  if(local)backend.watch(sid+'/state',project,error);

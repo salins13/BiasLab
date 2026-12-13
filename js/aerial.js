@@ -398,8 +398,8 @@ export const aerial=(()=>{
  const buttons=['Go back to 1926','Watch the neighbourhood change','Next exercise'];
  const visual=stage=>({kind:'street',view:'aerial',stage});
  const frames=[
-  {title:'The same neighbourhood in 1926',text:'All 20 houses were built in 1926. Can you spot the three that you saw in the first view?',showOnDevices:true,visual:visual('past')},
-  {title:'A century of change',text:'',showOnDevices:true,visual:visual('change')}
+  {title:'The same neighbourhood in 1926',text:'All 20 houses were built in 1926. Can you spot the three that you saw in the first view?',showOnDashboard:true,visual:visual('past')},
+  {title:'A century of change',text:'',showOnDashboard:true,visual:visual('change')}
  ];
  function render(v,motion=true){
   const stage=v.stage==='past'?'past':v.stage==='change'?'change':'today';

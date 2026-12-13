@@ -20,7 +20,7 @@ export const admissionsExercise={
   {title:'Cough was more common without fever',text:'Half of the students with fever had a cough. All four students without fever had a cough. Who was missing from the hospital records?'},
   {title:'Four students stayed in the hostel',text:'In this example, the hospital admitted everyone with fever, a cough or both. The four students who stayed in the hostel had neither symptom. Which group will they join?'},
   {title:'How did admission change the picture?',text:'Across the whole wing, half of each group had a cough. Students without fever could enter the hospital group only if they had a cough. That admission rule created the apparent link. This is Berkson’s bias, a form of collider bias.'}
- ].map((frame,i)=>({...frame,visual:{kind:'admissions',stage:i+1},showOnDevices:true})),
+ ].map((frame,i)=>({...frame,visual:{kind:'admissions',stage:i+1},showOnDashboard:true})),
  presenterNote:'Ask why the number with a cough stays at four in each group. On the final screen, switch between the hospital and the whole wing to see which students change the denominator.',
 };
 // The review presents the last sentence as a question or takeaway.

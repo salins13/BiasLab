@@ -26,7 +26,7 @@ const comparisonLabels=['What if both groups had 2 head injuries?','Restore 2 vs
 function story(stage,equal){return stage===4&&equal?matched:revealSteps[stage-1];}
 export function helmetFrame(stage,equal=false,revision=0){
  const {title,text,focus}=story(stage,equal);
- return {title,text:text+' '+focus,visual:{kind:'helmets',stage,equal,revision},showOnDevices:true};
+ return {title,text:text+' '+focus,visual:{kind:'helmets',stage,equal,revision},showOnDashboard:true};
 }
 export const helmetExercise={
  title:'Helmets and leg injuries',kind:'helmets',revealLabel:'Who was admitted?',

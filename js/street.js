@@ -153,8 +153,8 @@ export const streetQuestion='The yellow house is 100 years old. Its six neighbou
 export const streetVote='With similar upkeep, which generation of houses would you expect to last longer?';
 export const streetChoices=['Houses from the yellow house’s era','Houses built more recently'];
 export const streetFrames=[
- {title:'The same street in 1926',text:'All seven houses were built around the same time. Keep an eye on the yellow house in the middle.',showOnDevices:true,visual:{kind:'street',stage:'past'}},
- {title:'What happened to the other six?',text:'',showOnDevices:true,visual:{kind:'street',stage:'change'}}
+ {title:'The same street in 1926',text:'All seven houses were built around the same time. Keep an eye on the yellow house in the middle.',showOnDashboard:true,visual:{kind:'street',stage:'past'}},
+ {title:'What happened to the other six?',text:'',showOnDashboard:true,visual:{kind:'street',stage:'change'}}
 ];
 export const streetButtons=['Go back 100 years','Watch the street change','Next exercise'];
 export function renderStreet(v,motion=true){

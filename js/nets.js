@@ -21,9 +21,9 @@ export const netExercise={
   fields:[{type:'choice',key:'q',options:labels,text:s?'Should we adjust for net use this way to measure the overall effect of distributing free nets?':'Do these results suggest that distributing free nets reduced malaria in children?'}]
  }),
  frames:[
-  {title:'Where did the difference go?',showOnDevices:true,netFrame:true,
+  {title:'Where did the difference go?',showOnDashboard:true,netFrame:true,
    table:risks,text:'Overall, 9 fewer children per 100 developed malaria in the free-net group. Yet when we compare children with the same pattern of net use, both groups have the same risk. What did we leave out?'},
-  {title:'Why distribute nets in the first place?',showOnDevices:true,netFrame:true,visual:visual('path'),
+  {title:'Why distribute nets in the first place?',showOnDashboard:true,netFrame:true,visual:visual('path'),
    text:'To help more children sleep under a net. That change is part of the programme’s benefit. Adjusting for net use after distribution can hide this benefit. This is overadjustment bias. To estimate the overall effect, compare the groups as randomly assigned.'}
  ],
  presenterNote:'The first vote asks whether the results suggest a benefit. The second asks whether to adjust for net use. A Yes followed by a No makes sense. Ask when regular net use was measured and whether the programme could have changed it.',
