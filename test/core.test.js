@@ -4,6 +4,13 @@ import {allocate,rng,matching,SKIP,foodItems,valid,classify,correlation,pct} fro
 import {modules,defaults,makePrompt,itemNotes} from '../js/modules.js';
 import {geography,applicants,hidden,renderVisual} from '../js/visuals.js';
 import {roundData,summarize,simulate} from '../js/results.js';
+test('Live prompts, reveals and teaching cards survive JSON serialization without dropping fields',()=>{
+ for(const [id,m] of Object.entries(modules)){
+  const prompts=(m.arms||['All']).map(a=>makePrompt(m,a,0,{},defaults));
+  const payload={prompts,frames:m.frames,card:m.card};
+  assert.deepEqual(JSON.parse(JSON.stringify(payload)),payload,id);
+ }
+});
 test('All 26 active exercises have prompts, renderable stages, and valid NHLBI mappings',()=>{
  assert.equal(Object.keys(modules).length,26);
  for(const [id,m] of Object.entries(modules)){

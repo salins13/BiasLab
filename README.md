@@ -16,7 +16,7 @@ A suggested short sequence is A1 → A8 → A10 → B1 → B4 → C1 → D1. B6 
 
 ## Configure a real workshop
 
-No credentials are included. This package was not deployed.
+This copy uses the public Firebase web configuration for BiasLab. Choose **Live presenter sign-in** to collect responses from other devices. Each presenter needs an authorized account. If you are hosting your own copy, use your own Firebase project and follow the steps below.
 
 1. In the Firebase console, create a project and a web app. Create a Realtime Database in locked mode. Copy the web configuration into `js/config.js`, including the exact regional `databaseURL`. The public web configuration is not an admin credential. Never place a password, service-account key or Admin SDK secret in the repo.
 2. Enable **Anonymous** and **Email/Password** in Authentication. Create a presenter user in the console. Copy its UID. From the privileged Firebase console, create `/presenters/<UID>` with the Boolean value `true` (not the string `"true"`). Avoid public routes for presenter registration.
@@ -88,7 +88,7 @@ Before class:
 | Refresh, late join, transient disconnect | Same browser identity and answer preserved. Late arrivals get current first-round prompts only. No duplicate answer accepted. |
 | Live export/reset/delete | Export omits IDs and raw text. Reset clears prompts, responses and exports while keeping the join link. Delete makes the join link invalid. |
 
-Run your production-like tests using the Firebase console Rules simulator and a disposable project or attach the Firebase Emulator Suite to a local test configuration. Test access from two anonymous devices and two accounts, using intended/read-denied assertions. Firebase rules were authored but not exercised against an emulator or deployed project in this environment. Browser/device testing remains necessary. C1 groups the same patients by severity with motion disabled when reduced motion is requested. The spatial stimuli are schematic rather than a tile-map viewer.
+Run your production-like tests using the Firebase console Rules simulator and a disposable project or attach the Firebase Emulator Suite to a local test configuration. Test access from two anonymous devices and two accounts, using intended/read-denied assertions. Verify the deployed rules and sign-in on real devices before class. C1 groups the same patients by severity with motion disabled when reduced motion is requested. The spatial stimuli are schematic rather than a tile-map viewer.
 
 The survivor comparisons use original AI-generated editorial illustrations. They depict fictional examples in a Chennai setting. Both eras are illustrated with similar care and framing. The diagrams and search scenes remain programmatically generated. B4 identifies the star shape before viewing. B5 shows the same fabric under normal light (A) or simulated ultraviolet (UV) light (B). Both groups get 18 seconds and 15 spots by default. The reveal shows both versions and circles the reference spots on the normal-light view. Contrast is simulated for teaching detection bias. Rehearse both tasks on participants’ likely phone sizes to calibrate difficulty.
 

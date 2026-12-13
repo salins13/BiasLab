@@ -17,7 +17,8 @@ const txt=(text,key='food')=>({key,text,type:'text'});
 const p=(fields,extra={})=>({fields,...extra});
 const yn=['Yes','No'];
 const plus=['Yes','No','Not enough information'];
-const frame=(title,text,visual,table)=>({title,text,visual,table});
+// Realtime Database rejects undefined values, including optional fields on a reveal.
+const frame=(title,text,visual,table)=>({title,text,...(visual?{visual}:{}),...(table?{table}:{})});
 const nh=(obs=[],cc=[])=>({obs,cc});
 const card=(design,prevent,review,items,caveat)=>({design,prevent,review,items,caveat});
 const geo=geography();
