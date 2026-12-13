@@ -33,6 +33,10 @@ test('Counters have the twelve drinks in photo order. The two groups get identic
   'Orange Juice','Strawberry Shake','Tender Coconut','Chocolate Shake','Mint Mojito','Grape Juice'
  ]);
  assert.doesNotMatch(countersHTML(),/recall|memory|poisoning|gossip/i);
+ for(const projecting of [false,true]){
+  assert.match(countersHTML(projecting),/Before we begin, have something sweet… Don’t tell anyone what you chose\. 😉/);
+  assert.doesNotMatch(countersHTML(projecting),/drinks-hospital|feel unwell/);
+ }
  assert.doesNotMatch(countersHTML(true),/button|poisoning|colleagues|recall/i);
  for(const counter of [0,1]){
   const grid=drinkGrid(counter);
@@ -44,7 +48,7 @@ test('Counters have the twelve drinks in photo order. The two groups get identic
   });
  }
  assert.equal(comparison('<script>','Mango Shake'),'');
- for(const file of ['drinks-a','drinks-b']){
+ for(const file of ['drinks-a','drinks-b','drinks-hospital']){
   const bytes=readFileSync(new URL('../assets/'+file+'.webp',import.meta.url));
   assert.equal(bytes.toString('ascii',8,12),'WEBP');
   assert.ok(bytes.length<350000);
@@ -53,6 +57,9 @@ test('Counters have the twelve drinks in photo order. The two groups get identic
 test('Only the private illness message reinforces the chosen drink, once, for all 12 choices',()=>{
  for(const drink of drinks){
   const illness=privateMessage('A',drink), control=privateMessage('B',drink);
+  assert.match(illness,/<h1>Oops!! You began to feel unwell\.<\/h1>/);
+  assert.match(illness,/<img [^>]*src="assets\/drinks-hospital\.webp"/);
+  assert.doesNotMatch(control,/<img|Oops!!|hospital/);
   assert.ok(illness.includes('suspected food poisoning'));
   assert.ok(control.includes('colleagues'));
   assert.equal(illness.split(drink).length,2);

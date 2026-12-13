@@ -17,10 +17,11 @@ const card={
 };
 const field=(text,options)=>({key:'q',text,type:'choice',options});
 const question='Which drink would you like?';
+const welcome='Before we begin, have something sweet… Don’t tell anyone what you chose. 😉';
 export const opening={
  title:'Welcome drinks',kind:'welcomeDrinks',arms:['A','B'],
  prompt:({a})=>({drinkGroup:a,fields:[field(question,drinks)]}),
- frames:[{title:'Welcome to BiasLab!',text:'Choose a welcome drink on your phone. Keep your message to yourself.'}],
+ frames:[{title:'Welcome to BiasLab!',text:welcome}],
  presenterNote:'Give everyone time to read their private message before starting A1. Keep the presenter dashboard off the projector.',
  card
 };
@@ -66,7 +67,9 @@ export function recallResults(room,run,responses){
 export function privateMessage(group,drink){
  if(!['A','B'].includes(group)||!drinks.includes(drink))return '';
  const story=group==='A'
-  ?'<h1>You began to feel unwell.</h1><p>After having your <strong>'+drink+'</strong>, you developed severe abdominal cramps, vomiting and diarrhoea. You were admitted to hospital with suspected food poisoning.</p>'
+  ?'<h1>Oops!! You began to feel unwell.</h1>'+
+   '<img class="drinks-illness-art" src="assets/drinks-hospital.webp" width="900" height="600" alt="A patient with stomach pain resting in a hospital bed with an IV drip.">'+
+   '<p>After having your <strong>'+drink+'</strong>, you developed severe abdominal cramps, vomiting and diarrhoea. You were admitted to hospital with suspected food poisoning.</p>'
   :'<h1>You enjoyed the workshop.</h1><p>You caught up with colleagues, met some new people and spent the break exchanging stories about your work.</p>';
  return '<div class="drinks"><p class="eyebrow">A few hours later · Fictional scenario</p>'+story+'<p class="secret">Psst… keep this message to yourself!</p></div>';
 }
@@ -79,8 +82,7 @@ export function comparison(drink,answer){
 const photo=counter=>'assets/drinks-'+(counter?'b':'a')+'.webp';
 const names=counter=>drinks.slice(counter*6,counter*6+6);
 export function countersHTML(projecting=false){
- const intro=projecting?'Choose a welcome drink on your phone. Keep your message to yourself.':
-  'Before we begin, please help yourself to a complimentary welcome drink. Tap a counter to see what’s on offer.';
+ const intro=projecting?welcome:welcome+'<br>Tap a counter to choose your welcome drink.';
  const tag=projecting?'div':'button';
  return '<h1>Welcome to BiasLab!</h1><p class="intro">'+intro+'</p>'+
   '<div class="drinks-pair">'+['A','B'].map((letter,i)=>

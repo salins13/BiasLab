@@ -732,6 +732,7 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .drink-tick{display:none}
 .drinks-grid [aria-pressed=true] .drink-tick{display:grid;place-items:center;position:absolute;right:6%;top:6%;background:#0b573e;color:white;line-height:1;border:2px solid #fff;box-shadow:0 2px 7px #132a2377;border-radius:50%;width:1.65em;height:1.65em;font-size:clamp(17px,2vw,25px)}
 .drinks-grid:has([aria-pressed=true]) [aria-pressed=false]::after{background:#102f2522}
+.drinks-illness-art{display:block;width:min(100%,45vh,345px);height:auto;margin:12px auto 18px}
 .drinks .secret{color:#415e57;margin-top:1.2em;font-weight:600}
 .drinks-list .choice{margin:0;padding:10px 12px}
 .drinks-list .choice input{flex:none;margin:0;width:16px;height:16px}

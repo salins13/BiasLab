@@ -55,6 +55,8 @@ test('B6 keeps the private cue on the right phone and releases paired choices on
  room.answers={[opening]:initial};
  state=JSON.stringify(room);refresh();
  assert.match(phoneA.html(),/Rose Milk.*suspected food poisoning/);
+ assert.match(phoneA.html(),/Oops!! You began to feel unwell.*drinks-hospital\.webp/);
+ assert.doesNotMatch(phoneB.html()+projector.html(),/drinks-hospital|Oops!!/);
  assert.doesNotMatch(phoneA.html(),/Lime Soda/);
  assert.match(phoneB.html(),/colleagues/);
  assert.doesNotMatch(phoneB.html(),/Rose Milk|Lime Soda|poisoning/);
