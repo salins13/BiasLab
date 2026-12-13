@@ -28,7 +28,20 @@ const link=(name,dest)=>'<a class="button secondary" href="'+escape(dest)+'">'+e
 const stageKey=(run,s)=>run.id+'_'+s;
 const empty=()=>({phase:'waiting',turn:'none'});
 let qrLoaded;
-function qr(value,node){if(!node)return;if(!qrLoaded)qrLoaded=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s);});qrLoaded.then(()=>{if(node.isConnected)new window.QRCode(node,{text:value,width:164,height:164,correctLevel:window.QRCode.CorrectLevel.M});}).catch(()=>{node.textContent='QR unavailable. Copy the join link below.';});}
+function qr(value,node){if(!node)return;if(!qrLoaded)qrLoaded=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s);});qrLoaded.then(()=>{if(node.isConnected)new window.QRCode(node,{text:value,width:164,height:164,correctLevel:window.QRCode.CorrectLevel.M});}).catch(()=>{node.textContent='QR unavailable. Use the link instead.';});}
+function previewUrl(id,version){
+ const u=new URL(url('preview','',true));
+ u.searchParams.set('exercise',id);
+ if(version)u.searchParams.set('version',version);
+ return u.href;
+}
+function exerciseOptions(){
+ return Object.entries(topics).map(([letter,name])=>'<optgroup label="'+escape(name)+'">'+Object.entries(modules).filter(([id])=>id.startsWith(letter)).map(([id,m])=>'<option value="'+id+'">'+id+' · '+escape(m.title)+'</option>').join('')+'</optgroup>').join('');
+}
+function missingRehearsal(){
+ app.innerHTML=panel(heading('Local rehearsal','This rehearsal is in another browser or has ended','To join an existing rehearsal, use Open participant view in the browser where you created it. A live workshop is needed to send answers from another device.')+
+ row(link('Try a sample on this device',previewUrl('A1'))+link('Start a new rehearsal',url('presenter','',true))));
+}
 function displayTable(t){return t?.rows?.length?'<div class="scroll"><table><thead><tr>'+t.head.map(h=>'<th scope="col">'+escape(h)+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(r=>'<tr>'+r.map((x,i)=>i?'<td>'+escape(x??'—')+'</td>':'<th scope="row">'+escape(x??'—')+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>':'';}
 function hospitalVotes(st){
  if(!st?.votes)return '';
@@ -73,25 +86,46 @@ async function presenter(){
  function queue(task){if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;syncSoon();});}
  function syncSoon(){if(queued||busy||autoFailed||!room?.run||!['open','closed'].includes(room?.state?.phase))return;queued=true;setTimeout(async()=>{queued=false;if(busy)return;busy=true;try{await distribute();}catch(e){autoFailed=true;error(e);}finally{busy=false;}},40);}
  async function attach(id){sid=id;history.replaceState(null,'',url('presenter'));stopWatching?.();hostShell=false;autoFailed=false;statsKey='';stopWatching=backend.watch(sid,v=>{room=v;if(!v){hostShell=false;home();return;}if(v.owner!==backend.user){error(new Error('This is not your session.'));return;}render();syncSoon();},error);}
- function home(){app.innerHTML=panel(heading(local?'Rehearsal mode · mock only':'Live workshop','Presenter dashboard',local?'Works in tabs of this browser and origin. Real phones need a configured live session.':'Create a workshop or resume an existing one you own.')+'<p id="status"></p>'+row(btn('Create session','create')+'<input id="resume" placeholder="Room code" aria-label="Room code">'+btn('Resume session','resumeBtn',true)));
+ function home(){app.innerHTML=panel(heading(local?'Rehearsal mode · mock only':'Live workshop','Presenter dashboard',local?'Open all three views in this browser. A phone can preview questions independently. To collect answers from other devices, use a live workshop.':'Create a workshop or resume an existing one you own.')+'<p id="status"></p>'+row(btn('Create session','create')+'<input id="resume" placeholder="Room code" aria-label="Room code">'+btn('Resume session','resumeBtn',true)));
  bind('create',async()=>{const id=code();await backend.patch(id,{'':{owner:backend.user,state:empty()}});await attach(id);});
  bind('resumeBtn',async()=>{const id=el('resume').value.trim();if(!/^[a-f0-9]{24}$/.test(id))throw new Error('Enter a valid room code.');await attach(id);});}
  function readOptions(){for(const [k,,min,max] of pilotFields[selected]||[]){const input=el('opt_'+k);if(!input?.checkValidity()||input.value==='')throw new Error('Choose a pilot setting between '+min+' and '+max+'.');opts[k]=Number(input.value);}}
  function pilot(){
+  if(local)updatePreview();
   const m=modules[selected],arms=m.arms||['All'],rounds=m.stages||1;
   el('pilot').innerHTML='<div class="pilot-options">'+(pilotFields[selected]||[]).map(([k,label,min,max])=>'<label>'+escape(label)+'<input id="opt_'+k+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+opts[k]+'" required></label>').join('')+'</div><div class="row">'+(rounds>1?'<label>Question <select id="previewRound">'+Array.from({length:rounds},(_,i)=>'<option>'+(i+1)+'</option>').join('')+'</select></label>':'')+(arms.length>1?'<label>Version <select id="previewArm">'+arms.map(a=>'<option>'+a+'</option>').join('')+'</select></label>':'')+btn('Preview participant view','preview',true)+'</div><div id="previewBox"></div>';
   bind('preview',()=>{readOptions();const a=el('previewArm')?.value||arms[0],s=Number(el('previewRound')?.value||1)-1,x=previewInput(m,a,s),p=makePrompt(m,a,s,x.own,opts,x.match);
    el('previewBox').innerHTML=p?'<section class="preview"><p class="eyebrow">Participant preview'+(p.preselected?' · Example first answer is '+escape(p.preselected):'')+(p.duration?' · '+p.duration/1000+' seconds':'')+'</p>'+(p.quiz?.previous?quizDecision(p.quiz,true):'')+(p.instructions?'<p>'+escape(p.instructions)+'</p>':'')+'<p class="question-context">'+questionCaption(p)+'</p>'+(p.visual?'<div class="stimulus">'+renderVisual(p.visual,{motion:false})+'</div>':'')+formHTML(p,true)+'</section>':'<p class="muted">This version does not receive a question at this step.</p>';});
  }
- function shell(){hostShell=true;const grouped=Object.entries(topics).map(([letter,name])=>'<optgroup label="'+escape(name)+'">'+Object.entries(modules).filter(([id])=>id.startsWith(letter)).map(([id,m])=>'<option value="'+id+'">'+id+' · '+escape(m.title)+'</option>').join('')+'</optgroup>').join('');app.innerHTML=
+ function updatePreview(){
+  const dest=previewUrl(selected);
+  const loopback=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  el('phonePreview').innerHTML='<h3>Phone preview · '+escape(selected)+'</h3>'+
+   (loopback?'<p class="muted">Use a hosted site to scan from another device.</p>':'<div id="qr"></div>')+
+   '<p class="muted">Try '+escape(modules[selected].title)+' from the first question with default settings. Answers stay on the phone and won’t appear here.</p>'+
+   '<a href="'+escape(dest)+'" target="_blank" rel="noopener">Open preview</a>';
+  if(!loopback)qr(dest,el('qr'));
+ }
+ function accessPanel(){
+  const participantLink='<a target="_blank" rel="noopener" href="'+escape(url('participant'))+'">Open participant view</a>';
+  const projectLink='<a class="button secondary" target="_blank" rel="noopener" href="'+escape(url('projector'))+'">Open projector</a>';
+  const roomCode='<details><summary>'+(local?'Local room code':'Room code')+'</summary><code>'+escape(sid)+'</code></details>';
+  if(local)return panel('<p class="eyebrow">Local rehearsal</p><h2>In this browser</h2><p>Open these tabs here to see responses on this dashboard.</p>'+
+   row(participantLink+projectLink)+'<div id="phonePreview"></div>'+roomCode);
+  return panel('<p class="eyebrow">Audience access</p><h2>Join & project</h2><div id="qr"></div><p>'+participantLink+'</p>'+row(btn('Copy join link','copy',true)+projectLink)+roomCode);
+ }
+ function shell(){hostShell=true;selected=room.run?.module||selected;const grouped=exerciseOptions();app.innerHTML=
  '<div class="presenter-layout">'+panel(heading(local?'Rehearsal · mock only':'Live workshop','Run the workshop')+'<p id="status" role="status" class="workshop-message"></p><label for="module" class="field-label">Demonstration</label><select id="module">'+grouped+'</select><div id="controls" class="current-step"></div><p id="stats" class="muted workshop-stats"></p><details id="currentTools"><summary>More demonstration actions</summary><div id="extraActions"></div></details>')+
- panel('<p class="eyebrow">Audience access</p><h2>Join & project</h2><div id="qr"></div><p><a target="_blank" rel="noopener" href="'+escape(url('participant'))+'">Open participant view</a></p>'+row(btn('Copy join link','copy',true)+'<a class="button secondary" target="_blank" rel="noopener" href="'+escape(url('projector'))+'">Open projector</a>')+'<details><summary>Room code</summary><code>'+escape(sid)+'</code></details>')+'</div>'+
+ accessPanel()+'</div>'+
  panel('<details><summary>Preview & pilot settings</summary><div id="pilot"></div></details>'
  +(local?'<details><summary>Rehearsal tools</summary><label>Mock response pattern <select id="mockMode"><option value="neutral">Neutral</option><option value="contrast">Contrasting numeric responses</option><option value="sparse">Low response</option></select></label>'+row(btn('Add 40 mock participants','mock',true)+btn('Generate mock responses','generate',true))+'</details>':'')+
  '<details><summary>Session management</summary>'+row(btn('Export aggregates','export',true)+btn('Reset workshop','reset',true)+btn('Delete workshop data','delete',true))+'</details>'+
  '<details><summary>Teaching references</summary>'+Object.values(references).map(([t,u])=>'<p><a target="_blank" rel="noopener" href="'+escape(u)+'">'+escape(t)+'</a></p>').join('')+teachingCards.map(([t,d])=>'<p><strong>'+escape(t)+'</strong> · '+escape(d)+'</p>').join('')+'</details>');
- qr(url('participant'),el('qr'));el('module').value=selected;el('module').onchange=e=>{try{readOptions();}catch{}selected=e.target.value;statsKey='';pilot();render();};pilot();
- bind('copy',async()=>{await navigator.clipboard.writeText(url('participant'));el('status').textContent='Join link copied.';});
+ if(!local){
+  qr(url('participant'),el('qr'));
+  bind('copy',async()=>{await navigator.clipboard.writeText(url('participant'));el('status').textContent='Join link copied.';});
+ }
+ el('module').value=selected;el('module').onchange=e=>{try{readOptions();}catch{}selected=e.target.value;statsKey='';pilot();render();};pilot();
  bind('mock',()=>queue(async()=>{const changes={};for(let i=0;i<40;i++)changes['members/mock_'+code()]={joined:true,mock:true};await backend.patch(sid,changes);}));
  bind('generate',()=>queue(async()=>{const latest=await backend.get(sid);if(latest.state.phase!=='open')throw new Error('Open a question first.');await distribute(latest);const current=await backend.get(sid),r=current.run;const ids=Object.keys(asObj(current.members)).filter(u=>current.members[u].mock&&!current.answers?.[current.state.turn]?.[u]);const v=simulate(modules[r.module],r,ids,r.stage,current,el('mockMode').value);
  const changes=Object.fromEntries(Object.entries(v).map(([u,value])=>['answers/'+current.state.turn+'/'+u,value]));if(Object.keys(changes).length)await backend.patch(sid,changes);else el('status').textContent='No eligible mock answers generated.';}));
@@ -192,7 +226,7 @@ async function presenter(){
 }
 
 function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');}
-function formHTML(p,preview=false){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.type==='choice'?'<div class="answer-options '+(f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">Submit answer</button>'+btn('Skip','pass',true))+'</form>');}
+function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.type==='choice'?'<div class="answer-options '+(f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">'+escape(submitLabel)+'</button>'+btn('Skip','pass',true))+'</form>');}
 function quizDecision({level,score,previous},preview=false){
  return heading('Level '+(level-1)+' result',previous.correct?'Correct!':'Incorrect','Your score is '+quizPoints(score)+'.')+
   '<p>The next question is more challenging. If you stop now, you keep your score. A correct answer adds 1 point. A wrong answer costs 1 point.</p>'+
@@ -201,9 +235,10 @@ function quizDecision({level,score,previous},preview=false){
 }
 async function participant(){
  roleText.textContent=local?'Participant · Rehearsal':'Participant';
- let uid=backend.user,state=null,packets={},feedback={},answer=null,last='',stopAnswer=()=>{},timer,ready=false;
+ let uid=backend.user,state=null,packets={},feedback={},answer=null,last='',stopAnswer=()=>{},cancelQuestion=()=>{},ready=false;
  if(local){const k='biaslab.participant.'+sid;uid=sessionStorage.getItem(k)||'tab_'+code();sessionStorage.setItem(k,uid);}
  if(!/^[a-f0-9]{24}$/.test(sid))throw new Error('Use a valid workshop join link.');
+ if(local&&!await backend.get(sid+'/state'))return missingRehearsal();
  const joined=await backend.get(sid+'/members/'+uid);if(!joined)await backend.patch(sid,{['members/'+uid]:local?{joined:true,mock:false}:{joined:true}});
  function attachTurn(turn){stopAnswer();answer=null;if(turn&&turn!=='none')stopAnswer=backend.watch(sid+'/answers/'+turn+'/'+uid,v=>{answer=v;render();},error);}
  let currentTurn;
@@ -213,9 +248,10 @@ async function participant(){
  if(!local)backend.watch('.info/connected',x=>{connected=Boolean(x);if(el('connection'))el('connection').hidden=connected;});
  function render(){
  if(!ready)return;const t=state?.turn,p=packets[t],phase=state?.phase;
- const mark=[t,phase,state?.frame,state?.teach,state?.result?.frame?.visual?.revision,Boolean(p),answer,feedback[t],Boolean(state?.votes)].join('|');if(mark===last)return;last=mark;clearTimeout(timer);
+ const mark=[t,phase,state?.frame,state?.teach,state?.result?.frame?.visual?.revision,Boolean(p),answer,feedback[t],Boolean(state?.votes)].join('|');if(mark===last)return;last=mark;cancelQuestion();
  const status='<p id="status" role="alert"></p><p id="connection" class="notice" '+(connected?'hidden':'')+'>No live connection. Wait for the connection to return before submitting.</p>';
  const waiting=(title,desc)=>panel(heading(local?'Rehearsal · sample only':'Workshop',title,desc)+status);
+ if(!state&&local)return missingRehearsal();
  if(!state){app.innerHTML=waiting('Session unavailable','Ask the presenter for the current workshop link.');return;}
  if(phase==='revealed'){const released=deviceReveal(state);app.innerHTML=released?panel(released+status):waiting('Look at the projector','Your individual response is not shown. The next activity will appear here.');if(released)mountReveal(app,state.result.frame);return;}
  if(phase==='closed'&&state.votes){app.innerHTML=panel(hospitalVotes(state)+status);return;}
@@ -231,28 +267,75 @@ async function participant(){
    return;
   }
  }
- const isTimed=p.duration>0,viewed=sessionStorage.getItem('biaslab.viewed.'+sid+'.'+t)==='1';
+ async function send(value){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');if(p.requireFood&&value!==SKIP&&value.q!=='I remember')value.food='';const raw=JSON.stringify(value);if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
+ cancelQuestion=showQuestion(p,state.step,send,status,'biaslab.viewed.'+sid+'.'+t);
+ }
+}
+// Both paths use the same questions, including validation, timers and skip controls.
+// Only a workshop supplies a persistent viewing key and a submission callback that writes data.
+function showQuestion(p,step,send,status,viewKey){
+ const preview=!viewKey,isTimed=p.duration>0,viewed=viewKey&&sessionStorage.getItem(viewKey)==='1';
+ let active=true,timer;
  const hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
  const pollClass=nets?'mn-poll':hospital?'hc-poll':'';
- app.innerHTML=panel((pollClass?'<div class="'+pollClass+'">':'')+(p.quiz?heading((local?'Rehearsal · ':'')+'Level '+p.quiz.level+' of 3',modules.A7.title,p.instructions):heading(local?'Rehearsal · question '+state.step:'Question '+state.step,nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'Make your observation'))+
+ const tag=preview?'Preview · ':local?'Rehearsal · ':'';
+ app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+(p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',modules.A7.title,p.instructions):heading(tag+'Question '+step,nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'Make your observation'))+
  (p.sensitive?'<p class="muted">Optional. Please do not enter names, contact details or other identifying information.</p>':'')+
  (p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(p.visual?'<div class="stimulus" id="visual"></div>':'')+
  '<div id="fields"></div>'+status+(pollClass?'</div>':''));
- const showFields=()=>{if(last!==mark)return;el('fields').innerHTML=formHTML(p);
+ const showFields=()=>{if(!active)return;el('fields').innerHTML=formHTML(p,false,preview?'Continue':'Submit answer');
  el('answerForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;const f=new FormData(e.target),v={};for(const x of p.fields)v[x.key]=x.type==='number'?Number(f.get(x.key)):clean(f.get(x.key));if(!valid(p,v)){error(new Error('Check your responses. For meal recall, select a timing and meal if eligible, and enter at least one food if you remember. You can also skip.'));if(b)b.disabled=false;return;}try{await send(v);}catch(x){error(x);if(b?.isConnected)b.disabled=false;}};
  bind('pass',()=>send(SKIP));};
- async function send(value){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');if(p.requireFood&&value!==SKIP&&value.q!=='I remember')value.food='';const raw=JSON.stringify(value);if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
  if(isTimed&&!viewed){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const guide=p.visual.kind==='bloodSpots'?'<p><strong>Count the blood spots on the fabric.</strong></p>':p.visual.kind==='hidden'?'<div class="target-key">'+targetKey()+'<strong>Count five-pointed stars like this one.</strong></div>':'<p>Watch the cars so you can estimate their speed in kilometres per hour.</p>';
  el('fields').innerHTML=guide+'<p>When you’re ready, open the image. Enter your answer after it disappears.</p>'+row(btn('View image','expose')+btn('Skip','timedSkip',true));
  bind('timedSkip',()=>send(SKIP));bind('expose',()=>{
- sessionStorage.setItem('biaslab.viewed.'+sid+'.'+t,'1');
+ if(viewKey)sessionStorage.setItem(viewKey,'1');
  el('visual').innerHTML=renderVisual(p.visual,{motion:!reduced});
  el('fields').innerHTML='<p>'+(p.visual.kind==='bloodSpots'?'Count the blood spots.':'Look at the image.')+'</p>'+btn('Skip','viewSkip',true);bind('viewSkip',()=>send(SKIP));
- timer=setTimeout(()=>{if(last!==mark)return;el('visual').remove();showFields();},p.duration);});
+ timer=setTimeout(()=>{if(!active)return;el('visual').remove();showFields();},p.duration);});
  }else{if(p.visual&&!isTimed){el('visual').innerHTML=renderVisual(p.visual);if(hospital)mountHospitalMotion(el('visual'));}if(isTimed&&viewed)el('visual')?.remove();showFields();}
+ return ()=>{active=false;clearTimeout(timer);};
+}
+
+function phonePreview(){
+ const id=query.get('exercise');
+ if(!Object.hasOwn(modules,id))throw new Error('Choose an exercise from the rehearsal dashboard.');
+ const m=modules[id],versions=m.arms||['All'],version=versions.find(a=>a===query.get('version'))||versions[0];
+ const own=[],status='<p id="status" role="alert"></p>';
+ roleText.textContent='Phone preview';
+ function finish(detail){
+  app.innerHTML=panel(heading('Phone preview','Preview complete',detail)+
+   '<p>Your answers stayed on this device. The presenter dashboard has no record of them.</p>'+
+   row(versions.map(a=>link(a===version?'Try again':'Try version '+a,previewUrl(id,a))).join(''))+
+   '<label for="choosePreview">Choose another exercise</label><select id="choosePreview">'+exerciseOptions()+'</select>'+
+   row(btn('Start preview','tryPreview')+link('Start local rehearsal',url('presenter','',true))));
+  el('choosePreview').value=id;
+  bind('tryPreview',()=>location.assign(previewUrl(el('choosePreview').value)));
  }
+ function step(){
+  const index=own.length;
+  // A single phone cannot form matched pairs for the recall exercise.
+  if(index&&m.kind==='recall')return finish('The follow-up question requires matched participants in a workshop.');
+  const p=index<(m.stages||1)&&makePrompt(m,version,index,own,defaults);
+  if(!p)return finish();
+  const display=()=>{
+   const cancel=showQuestion(p,index+1,async value=>{
+    if(index!==own.length)return;
+    cancel();
+    own.push(value);
+    if(p.quiz&&(value===SKIP||own.length===m.stages))return finish(quizFeedback(p,value,true));
+    step();
+   },status);
+  };
+  if(p.quiz?.previous){
+   app.innerHTML=panel(quizDecision(p.quiz)+status);
+   bind('quizNext',display);
+   bind('quizStop',()=>finish(quizFeedback(p,SKIP,true)));
+  }else display();
+ }
+ step();
 }
 async function projector(){
  roleText.textContent=local?'Projector · Rehearsal':'Projector';document.body.classList.add('projector');
@@ -302,7 +385,15 @@ async function projector(){
 async function launch(){
  if(!role){app.innerHTML=panel(heading('Observational epidemiology','Experience bias before you name it','Short experiments and simulated studies for a presenter-led workshop. Think like a researcher, then like a reviewer.')+
  row(link('Start local rehearsal',url('presenter','',true))+link('Live presenter sign-in',url('presenter','',false)))+'<p class="muted">Participants join using the link or QR code shared by their presenter.</p>');return;}
- if(local){backend=localStore();if(role==='participant'){consent();return;}await enter();return;}
+ if(local&&role==='preview')return phonePreview();
+ if(local){
+  backend=localStore();
+  if(role==='participant'){
+   if(!/^[a-f0-9]{24}$/.test(sid)||!await backend.get(sid+'/state'))return missingRehearsal();
+   consent();return;
+  }
+  await enter();return;
+ }
  if(role==='participant'){consent();return;}
  try{backend=await firebaseStore(role);await enter();}catch(e){if(role!=='presenter')throw e;
  app.innerHTML=panel(heading('Presenter access','Sign in','Enter your authorized Firebase presenter credentials.')+'<p id="status"></p><form id="login"><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form><p>'+link('Use local rehearsal',url('presenter','',true))+'</p>');

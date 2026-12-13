@@ -5,10 +5,12 @@ An instructor-led epidemiology workshop app with 26 exercises, three synchronize
 ## Start a rehearsal
 
 1. Unzip the archive and open a terminal in the folder with `index.html`. Run `python3 -m http.server 8000` (or `npm run serve`) and visit [http://localhost:8000](http://localhost:8000). Do not open the HTML as a file.
-2. Choose **Start local rehearsal** and **Create session**. Open **Participant tab** and **Projector** from the dashboard. Local rehearsal is limited to tabs on the same origin and browser profile. It does not connect audience phones. The QR renderer uses a pinned external script and needs internet access. The plain join link is always displayed.
+2. Choose **Start local rehearsal** and **Create session**. Select **Open participant view** and **Open projector** on the same device in the same browser profile. Only those tabs share this rehearsal.
 3. Select a demonstration. Use **Start demonstration**, then follow the primary action as it changes. **Open next question** continues a multi-round exercise. **Reveal now** ends its question sequence early. **Teaching takeaway** opens the teaching card. Advance manually. Viewing periods begin when the participant taps **View image**. Responses have no countdown.
 4. In rehearsal, add mock participants, open a question, and generate answers at each round. **Neutral** does not encode an arm shift, but samples can still differ by chance. **Contrasting numeric** introduces a directional shift for piloting, and **Low response** generates sparse answers. Mock runs, participant view and exports are labeled and do not use Firebase. Do not collect real workshop responses in rehearsal.
 5. Adjust exact counts, viewing durations and recall matching in **Preview & pilot settings**. Settings are locked for each demonstration run when it starts. Use preview for individual prompts and the live local flow for timing and branch behavior.
+
+On a hosted site, scan **Phone preview** to try the selected exercise independently. The preview starts at the first question with default settings. Answers stay in memory on the phone and never count towards the rehearsal. At the end you can try another version or exercise. The B6 follow-up needs a group. When running on localhost, choose **Open preview** on the same device. QR codes need internet access to load the renderer. To connect phones to the presenter dashboard, configure a live workshop below.
 
 A suggested short sequence is A1 → A8 → A10 → B1 → B4 → C1 → D1. B6 needs sufficient matched cases and controls. A11 is tentative. B9 is a single untimed observation. B10 and B11 each have two rounds. E1 has two independent votes about a simulated mosquito-net programme. Publication bias and immortal time bias are intentionally excluded.
 

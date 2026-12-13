@@ -47,9 +47,9 @@ function quizMark(s,score,answer){
  const correct=answer.q===key[s];
  return {score:score+(correct?1:-1),correct,explanation:quizExplanations[s]};
 }
-export function quizFeedback(packet,answer){
+export function quizFeedback(packet,answer,standalone=false){
  const {level,score,previous}=packet.quiz;
- if(answer===SKIP)return 'You kept '+quizPoints(score)+'.'+(previous?' '+previous.explanation:'')+' Wait for the next activity.';
+ if(answer===SKIP)return 'You kept '+quizPoints(score)+'.'+(previous?' '+previous.explanation:'')+(standalone?'':' Wait for the next activity.');
  const mark=quizMark(level-1,score,answer);
  return (mark.correct?'Correct! ':'Incorrect. ')+(level===quiz.length
   ?'You finished with '+quizPoints(mark.score)+'. '+mark.explanation

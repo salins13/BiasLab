@@ -11,6 +11,11 @@
 .workshop-message:empty{display:none}
 #qr{display:grid;place-items:center;width:fit-content;padding:12px;margin:.8rem 0;background:#fff;border:1px solid var(--line);border-radius:.6rem}
 #qr img,#qr canvas{max-width:100%;object-fit:contain}
+#phonePreview{margin-top:1rem;padding:1rem 0 .5rem;border-top:1px solid var(--line)}
+#phonePreview h3{font-size:1.05rem;margin:0}
+#phonePreview .muted{font-size:.92rem}
+#choosePreview{display:block;width:100%;margin-bottom:1rem;background:white}
+label[for=choosePreview]{margin-top:1.5rem;font-weight:700}
 details{padding:.6rem 0}details+details{border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:700;width:fit-content}
 details>.row,#extraActions{margin-top:.65rem}
 .pilot-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:.65rem}
