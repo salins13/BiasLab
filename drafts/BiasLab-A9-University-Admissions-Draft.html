@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BiasLab · A9 · University admissions · Draft</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#172f36;font:16px/1.5 system-ui,sans-serif}button,input{font:inherit;color:inherit}
+button,.choice{cursor:pointer}button{border:1px solid #bdccca;background:white;border-radius:8px;padding:9px 16px;font-weight:600;min-height:44px}
+button:hover{background:#e9f1ed}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,.choice:has(:focus-visible){outline:3px solid #c37a21;outline-offset:3px}
+header{background:#102e33;color:white}header>div,main{width:min(1140px,94%);margin:auto}
+header>div{display:flex;align-items:center;gap:20px;min-height:68px}
+.brand{font-size:25px;font-weight:750;letter-spacing:-1px}.brand span{color:#b2dcc1}
+.topname{border-left:1px solid #637b7e;padding-left:19px;color:#d7e5e5}
+header button{margin-left:auto;color:white;background:transparent;border-color:#657c80}header button:hover{background:#25474b}
+main{padding:clamp(20px,5vh,54px) 0}.paper{background:white;border:1px solid #d1ded8;border-radius:14px;padding:clamp(18px,3.3vw,44px);box-shadow:0 4px 16px #102e3307}
+.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eyebrow{font-size:13px;font-weight:750;letter-spacing:.065em;text-transform:uppercase;color:#28604f;margin:0}
+.progress{display:flex;gap:5px}.progress i{display:block;width:clamp(16px,3vw,38px);height:5px;background:#d9e5df;border-radius:5px}.progress i.fill{background:#27755e}
+h1{font-size:clamp(27px,3.4vw,47px);line-height:1.14;letter-spacing:-.038em;margin:10px 0 24px;text-wrap:balance;outline:none}
+.content{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(22px,3.2vw,44px);align-items:center}
+figure,fieldset,legend,p{margin:0;padding:0;min-width:0;border:0}
+.chart{background:#f5f7f5;border-radius:9px;overflow:hidden;padding:6px}
+svg{display:block;width:100%;height:auto}svg text{font-family:system-ui,sans-serif;fill:#253c45}
+.intro{font-size:clamp(16px,1.4vw,18px);margin:0 0 18px;color:#425e59}
+legend,.answer{font-size:clamp(18px,1.7vw,22px);line-height:1.38;font-weight:650;margin-bottom:12px;letter-spacing:-.012em}
+.choice{display:flex;align-items:center;gap:10px;background:#fafcfb;border:1px solid #c7d5cf;border-radius:8px;padding:10px 13px;min-height:46px;margin-top:7px}
+.choice:has(:checked){background:#e3f1e8;border-color:#37745e}.choice input{accent-color:#1d6b52;margin:0;width:17px;height:17px}
+figcaption{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;font-size:14px;color:#455f5a;margin-top:10px}
+.key{display:inline-flex;gap:8px;align-items:center}.key::before{content:"";width:10px;height:10px;border-radius:50%;background:#007969}
+.key.square::before{border-radius:0;background:#8998a4}
+.detail{font-size:clamp(17px,1.55vw,20px);line-height:1.55}
+.data{display:flex;gap:16px;flex-wrap:wrap;border-top:1px solid #dbe7e1;margin-top:20px;padding-top:15px}
+.datum{flex:1 1 120px;color:#49625b;font-size:14px}.datum b{display:block;font-size:clamp(22px,2.1vw,30px);color:#185a48;letter-spacing:-.035em;font-weight:700}
+footer{margin-top:clamp(22px,3.2vw,38px);padding-top:20px;border-top:1px solid #dee8e3}
+.primary{background:#185a48;color:#fff;border-color:#185a48}.primary:hover{background:#114735}
+@media(max-width:800px){main{max-width:620px;padding-top:16px}.content{grid-template-columns:1fr;gap:20px}.chart{max-width:500px;margin:auto}figcaption{justify-content:center}.paper{padding:20px}.intro{margin-bottom:12px}header>div{min-height:58px}.brand{font-size:21px}header button{padding:5px 12px;min-height:36px}h1{margin-bottom:16px}footer{margin-top:20px;padding-top:16px}}
+@media(max-width:480px){.paper{padding:17px 14px}.chart{padding:1px}.eyebrow{font-size:11px}.topname{font-size:14px;padding-left:12px}header>div{gap:12px}.content{gap:15px}.choice,button{font-size:15px}button{padding:9px 12px}.intro{line-height:1.4}figcaption{font-size:13px;gap:5px 12px}.datum{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Bias<span>Lab</span></div><span class="topname">A9 · Draft</span><button id="reset" type="button">Reset</button></div></header>
+<main>
+<article class="paper">
+<div class="row"><p class="eyebrow" id="stage"></p><div class="progress" id="progress" aria-hidden="true"></div></div>
+<h1 id="title" tabindex="-1">University admissions</h1>
+<div class="content">
+<figure><div class="chart" id="chart"></div><figcaption id="key"></figcaption></figure>
+<div id="explanation"></div>
+</div>
+<footer><button type="button" id="back">Back</button><button id="next" class="primary" type="button">Reveal answer</button></footer>
+</article>
+</main>
+<script>
+'use strict';
+function rng(seed=1){let s=seed>>>0;return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);}
+function applicants(){const r=rng(731),pts=Array.from({length:480},()=>[r(),r()]);return {pts,admitted:pts.filter(([x,y])=>x>=.75||y>=.75)};}
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function correlation(points){const mx=mean(points.map(p=>p[0])),my=mean(points.map(p=>p[1]));let xy=0,xx=0,yy=0;for(const [x,y] of points){xx+=(x-mx)**2;yy+=(y-my)**2;xy+=(x-mx)*(y-my);}return xx&&yy?xy/Math.sqrt(xx*yy):null;}
+const plus=['Yes','No','Not enough information'];
+const full=applicants(), admitted=full.admitted;
+const frame=(title,text,visual)=>({title,text,visual});
+const frames=[
+ frame('Admitted students only','In this example, an academic or sporting score of at least 0.75 secured admission. Students with a low score in one needed a high score in the other. Among admitted students, the correlation was '+correlation(admitted).toFixed(2)+'.',{kind:'scatter',points:admitted}),
+ frame('All applicants','The grey squares show applicants who were turned down. With everyone included, the correlation was '+correlation(full.pts).toFixed(2)+', close to zero.',{kind:'scatter',points:full.pts.map(([x,y])=>[x,y,x>=.75||y>=.75])}),
+ frame('How admission created the pattern','Both scores influenced admission. Selecting students on that shared outcome created a link between the scores in the admitted group. This is an example of collider bias.',{kind:'dag',nodes:['Academic ability','Admission','Sporting ability'],pattern:'collider'})];
+const $=id=>document.getElementById(id);
+let stage=0,selected=-1;
+const chart=(desc,contents,height=356)=>`<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${desc}" viewBox="0 0 500 ${height}">${contents}</svg>`;
+function scatter(points,showRule){
+ const x=n=>52+422*n,y=n=>293-251*n;
+ let g='<text x="52" y="23" font-size="16" font-weight="600">Sporting score ↑</text><text x="263" y="345" font-size="16" font-weight="600" text-anchor="middle">Academic score →</text>';
+ g+='<rect x="52" y="42" width="422" height="251" fill="white"/>';
+ if(showRule)g+=`<path d="M52 42H474V293H${x(.75)}V${y(.75)}H52Z" fill="#e0f1e8"/>`;
+ for(const n of [0,.25,.5,.75,1]){
+   const ink=showRule&&n===.75?'font-weight="750"':'';
+   g+=`<path d="M${x(n)} 42V293 M52 ${y(n)}H474" fill="none" stroke="#d0dce2"/><g font-size="15" ${ink}><text x="${x(n)}" y="315" text-anchor="middle">${n}</text><text x="43" y="${y(n)+5}" text-anchor="end">${n}</text></g>`;
+ }
+ g+='<path d="M52 42V293H474" fill="none" stroke="#26384a" stroke-width="1.4"/>';
+ if(showRule)g+=`<path d="M52 ${y(.75)}H${x(.75)}V293" fill="none" stroke="#185a48" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+ for(const [a,b,accepted] of points){
+  const px=x(a),py=y(b);
+  g+=accepted===false?`<rect x="${px-2.05}" y="${py-2.05}" width="4.1" height="4.1" fill="#8998a4"/>`:`<circle cx="${px}" cy="${py}" r="2.65" fill="#007969" fill-opacity=".89"/>`;
+ }
+ const alt='Academic score on the horizontal axis and sporting score on the vertical axis. '+admitted.length+' green dots lie along the upper and right edges of the plot.'+(points.length>admitted.length?' Grey squares fill the lower left.':'');
+ return chart(alt,g);
+}
+function diagram(nodes){
+ let g='<defs><marker id="arrow" viewBox="0 0 10 10" refX="8.3" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#07665e"/></marker></defs><path d="M126 99L217 177 M374 99L283 177" fill="none" stroke="#07665e" stroke-width="3" marker-end="url(#arrow)"/>';
+ for(const [i,x,y] of [[0,126,69],[2,374,69],[1,250,213]]){
+   g+=`<rect x="${x-112}" y="${y-30}" width="224" height="60" rx="9" fill="${i===1?'#c7eae3':'white'}" stroke="#07665e" stroke-width="2"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="600">${nodes[i]}</text>`;
+ }
+ return chart('Both academic ability and sporting ability influence admission.',g,281);
+}
+function render(focus=true){
+ const current=frames[stage-1],isDiagram=stage===3;
+ $('title').textContent=current?current.title:'University admissions';
+ $('stage').textContent=stage?'University admissions · Reveal '+stage+' of 3':'A9 · Question';
+ $('progress').innerHTML=[0,1,2,3].map(i=>`<i class="${i<=stage?'fill':''}"></i>`).join('');
+ $('chart').innerHTML=isDiagram?diagram(current.visual.nodes):scatter(current?current.visual.points:admitted,stage>0);
+ $('key').innerHTML=isDiagram?'':`<span class="key">Admitted (${admitted.length})</span>`+(stage===2?`<span class="key square">Not admitted (${full.pts.length-admitted.length})</span>`:'');
+ $('key').hidden=isDiagram;
+ if(!stage){
+   $('explanation').innerHTML=`<p class="intro">Each dot is one admitted student. Farther right means a higher academic score. Higher up means a higher sporting score.</p><fieldset><legend>Among these students, do those with higher academic scores tend to have lower sporting scores?</legend>${plus.map((name,i)=>`<label class="choice"><input type="radio" name="answer" value="${i}" ${selected===i?'checked':''}>${name}</label>`).join('')}</fieldset>`;
+ }else{
+   const lead=stage===1?'<p class="answer">Yes. Within this admitted group the scores tend to move in opposite directions.</p>':'';
+   const stat=(label,points)=>`<div class="datum">${label} · ${points.length}<b><i>r</i> = ${correlation(points).toFixed(2)}</b></div>`;
+   const data=`<div class="data">${stat('Admitted',admitted)}${stage>1?stat('All applicants',full.pts):''}</div>`;
+   $('explanation').innerHTML=lead+'<p class="detail">'+current.text.replace('collider bias','<strong>collider bias</strong>')+'</p>'+data;
+ }
+ $('back').disabled=stage===0;
+ $('next').textContent=['Reveal answer','Show all applicants','Explain the pattern','Start again'][stage];
+ if(focus){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
+}
+$('explanation').addEventListener('change',e=>{if(e.target.name==='answer')selected=Number(e.target.value)});
+function reset(){stage=0;selected=-1;render()}
+$('back').onclick=()=>{if(stage>0){stage--;render()}};
+$('next').onclick=()=>{if(stage===frames.length){reset();return}stage++;render()};
+$('reset').onclick=reset;
+render(false);
+</script>
+</body>
+</html>

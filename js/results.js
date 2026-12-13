@@ -1,0 +1,135 @@
+import {sleepTimes,firstUse,sleepTables} from './sleep.js';
+import {SKIP,asObj,parse,valid,mean,median,fmt,pct,percent,foodItems,rng} from './core.js';
+import {makePrompt,choiceLabels} from './modules.js';
+const spec=(head,rows)=>({head,rows});
+const ratio=(n,d)=>d?n+'/'+d+' · '+pct(n,d):'—';
+const groupName=a=>choiceLabels[a]||a;
+const privateRatio=(n,d,mock)=>!mock&&(d<5||n<3||d-n<3)?'Suppressed':ratio(n,d);
+export function roundData(room,run,s){const k=run.id+'_'+s, out={};
+ for(const [u,raw] of Object.entries(asObj(room.answers?.[k]))){
+ const prompt=room.packets?.[u]?.[k];const value=parse(raw);
+ if(prompt&&valid(prompt,value))out[u]=value;
+ }return out;
+}
+export function individual(room,run,uid,s){return Object.fromEntries(Array.from({length:s},(_,i)=>[i,roundData(room,run,i)[uid]]));}
+function dist(values,group,sensitive,mock){let vals=values.map(v=>v.q);const usable=vals.filter(x=>x!=='Not applicable'), list=[...new Set(vals)].sort();
+ if(sensitive&&!mock&&(vals.length<5||list.some(x=>vals.filter(y=>y===x).length<3)))return [[group,'Suppressed',vals.length,'—',null]];
+ return list.map(value=>{const d=value==='Not applicable'?vals.length:usable.length;const n=vals.filter(x=>x===value).length;return [group,value,n,pct(n,d),percent(n,d)];});}
+function numeric(values){const a=values.map(v=>v.q);return [a.length,fmt(mean(a)),fmt(median(a)),a.length?Math.min(...a)+'–'+Math.max(...a):'—'];}
+function pairedReaders(d,run,groups){
+ return Object.keys(d[0]).filter(u=>Object.hasOwn(d[1],u)&&groups.includes(run.assign?.[u]));
+}
+export function summarize(m,room,run,mock=false){
+ const data=Array.from({length:m.stages||1},(_,s)=>roundData(room,run,s)), d=data.map(z=>Object.fromEntries(Object.entries(z).filter(([,v])=>v!==SKIP))), rows=(s,g)=>Object.entries(d[s]||{}).filter(([u])=>!g||run.assign?.[u]===g).map(([,v])=>v);
+ const groups=m.arms||['All'];let table=null,bars=[],clouds=[],extraTables=[],note='Descriptive classroom results. A difference is not guaranteed.';
+ if(m.kind==='nets'){
+   const votes=d.slice(0,run.stage===0?1:2).map(v=>Object.values(v));
+   const questions=['Did free nets help?','Adjust for net use?'];
+   table=spec(['Answer',...votes.map((v,i)=>questions[i]+' (n = '+v.length+')')],
+    m.options.map(choice=>[choice,...votes.map(v=>{
+      const n=v.filter(answer=>answer.q===choice).length;
+      return v.length?n+' ('+pct(n,v.length)+')':'—';
+    })]));
+   return {table,total:votes[0].length,note:'These questions ask different things. Each column uses the valid votes for that question, excluding skips.'};
+ }else if(m.kind==='hospital'){
+   const votes=d.slice(0,run.stage===0?1:2);
+   const counts=votes.map(v=>Object.keys(v).length);
+   table=spec(['Recommendation',...counts.map((n,i)=>'Round '+(i+1)+' (n = '+n+')')],
+    m.options.map(choice=>[choice,...votes.map((v,i)=>{
+     const n=Object.values(v).filter(row=>row.q===choice).length;
+     return counts[i]?n+' ('+pct(n,counts[i])+')':'—';
+    })]));
+   const paired=Object.keys(d[0]).filter(u=>d[1][u]);
+   const changed=paired.filter(u=>d[0][u].q!==d[1][u].q).length;
+   const pairedVotes=paired.length===1?'One person voted twice. Their choice '+(changed?'changed.':'stayed the same.'):paired.length?changed+' of '+paired.length+' people who voted twice changed their choice.':'No one voted in both rounds.';
+   return {table,total:counts[0],...(votes.length===2?{pairedVotes}:{}),note:'Percentages use valid votes in each round. Skips are excluded.'};
+ }else if(m.kind==='numeric'){
+   table=spec(['Group','n','Mean','Median','Range'],groups.map(g=>[groupName(g),...numeric(rows(0,g))]));
+   const all=Object.values(d[0]).map(v=>v.q);
+   if(all.length){const lo=Math.min(...all),step=Math.max(1,Math.ceil((Math.max(...all)-lo+1)/8));for(const g of groups){const a=rows(0,g).map(v=>v.q);for(let j=0;j<8&&lo+j*step<=Math.max(...all);j++){const low=lo+j*step,n=a.filter(v=>v>=low&&v<low+step).length;bars.push([groupName(g)+' · '+(step===1?low:low+'–'+(low+step-1)),n,a.length?100*n/a.length:0]);}}}
+ }else if(m.kind==='quiz'){
+   const base=Object.keys(d[0]),round3=Object.keys(d[2]||{}),x=[['All initial respondents',base],['Discontinued / did not complete',base.filter(u=>!round3.includes(u))],['Final completers',base.filter(u=>round3.includes(u))]];
+   table=spec(['Round-one participants','Round-one accuracy'],x.map(([g,us])=>[g,ratio(us.filter(u=>d[0][u].q===m.key[0]).length,us.length)]));
+ }else if(m.kind==='probe'){
+   table=spec(['Group','Initial Yes','Final Yes','Initial No → Yes among known follow-ups','Unresolved after probe'],groups.map(g=>{
+     const entries=Object.entries(d[0]).filter(([u])=>run.assign?.[u]===g), ini=entries.filter(([,v])=>v.q==='Yes').length, probed=g==='B'?entries.filter(([,v])=>v.q==='No'):[];
+     const newYes=probed.filter(([u])=>d[1][u]?.q==='Yes').length,resolved=probed.filter(([u])=>d[1][u]).length,missing=probed.length-resolved;
+     return [groupName(g),privateRatio(ini,entries.length,mock),privateRatio(ini+newYes,entries.length-missing,mock),g==='B'?privateRatio(newYes,resolved,mock):'Not probed',mock||missing>=3?missing:'—'];
+   }));
+ }else if(m.kind==='nonresponse'){
+   table=spec(['Respondents','Physical activity threshold met'],[[ 'Initial',privateRatio(rows(0).filter(v=>v.q==='Yes').length,rows(0).length,mock)],['Reached on second request',privateRatio(rows(1).filter(v=>v.q==='Yes').length,rows(1).length,mock)]]);
+ }else if(m.kind==='reverse'){
+   const counts=[[0,0],[0,0]],timing=[0,0,0];
+   for(const [uid,v] of Object.entries(d[0])){
+     const t=sleepTimes.indexOf(v.latency);
+     if(t<0||t>2)continue;
+     counts[v.q==='Yes'?0:1][t===2?1:0]++;
+     if(run.stage!==1||v.q!=='Yes'||t!==2)continue;
+     const reason=firstUse.indexOf(d[1][uid]?.q);
+     if(reason>=0)timing[Math.min(reason,2)]++;
+   }
+   const results=sleepTables(counts,timing,mock);
+   table=results.table;
+   extraTables=results.extraTables||[];
+   note='Each row includes only people who remembered their time to fall asleep. The second table uses only phone users who took over 30 minutes and answered the follow-up. Other and uncertain reasons stay in its denominator.';
+   if(!extraTables.length)note+=' No eligible timing responses were available.';
+ }else if(m.kind==='recall'){
+   if(!run.matchCount)note='Too few matched pairs for the live recall exercise. No pattern was inferred.';
+   for(const gr of ['Symptomatic','Asymptomatic']){
+     const offered=Object.values(asObj(run.matches)).filter(x=>x.group===gr).length;
+     const reports=Object.entries(d[1]).filter(([u,v])=>run.matches?.[u]?.group===gr&&v.q!=='Prefer not to answer').map(([,v])=>v);
+     const tokenized=reports.map(v=>v.q==='Don’t remember'?['Don’t remember']:foodItems(v.food));
+     const n=reports.length,remember=tokenized.filter(a=>a.length&&a[0]!=='Don’t remember').length;
+     const counts=new Map();for(const terms of tokenized)for(const t of terms)counts.set(t,(counts.get(t)||0)+1);
+     const release=mock||n>=5;
+     clouds.push({group:gr,offered:release?offered:null,n:release?n:null,remember:privateRatio(remember,n,mock),meanItems:release?fmt(mean(tokenized.map(t=>t[0]==='Don’t remember'?0:t.length))):'Suppressed',terms:release?[...counts].filter(([,k])=>mock||k>=3).sort((a,b)=>b[1]-a[1]).slice(0,18).map(([t,k])=>[t,percent(k,n)]):[]});
+   }
+ }else if(m.kind==='expert'){
+   table=spec(['Group','Expert reading','One line','Two lines'],groups.map(g=>{
+     const answers=rows(0,g);
+     const count=choice=>ratio(answers.filter(v=>v.q===choice).length,answers.length);
+     return [groupName(g),m.readings[g],count('One line'),count('Two lines')];
+   }));
+   note='Percentages use valid responses in each group. A dash means no valid responses.';
+ }else if(m.kind==='hotspot'||m.kind==='hostel'){
+   const pairs=pairedReaders(d,run,groups),map=m.kind==='hotspot';
+   const context=map?'Last year in the outlined ward':'Student’s meal history';
+   const labels=map?{A:'Higher total',B:'Lower total'}:{A:'Ate chicken biryani',B:'Did not eat chicken biryani'};
+   table=spec([context,'Paired n','Yes in round 1','Yes in round 2','No → Yes','Yes → No'],groups.map(g=>{
+     const ids=pairs.filter(u=>run.assign[u]===g);
+     const firstYes=ids.filter(u=>d[0][u].q==='Yes');
+     const firstNo=ids.filter(u=>d[0][u].q==='No');
+     const added=firstNo.filter(u=>d[1][u].q==='Yes').length;
+     const removed=firstYes.filter(u=>d[1][u].q==='No').length;
+     return [labels[g],ids.length,
+       ratio(firstYes.length,ids.length),ratio(firstYes.length+added-removed,ids.length),
+       ratio(added,firstNo.length),ratio(removed,firstYes.length)];
+   }));
+   const interpretation=map?'Compare how often each group changed its judgement.':'Every Yes is a false positive under the case definition.';
+   note=pairs.length?interpretation+' Yes rates use everyone in the group who answered both rounds. Each change rate uses only those who gave the starting answer. A dash means nobody was eligible.':'No valid paired responses. Both rounds are required to compare answers.';
+ }else{
+   const x=groups.flatMap(g=>dist(rows(0,g),groupName(g),m.sensitive,mock));
+   table=spec(['Group','Answer','Count','Percent of applicable answers'],x.map(r=>r.slice(0,4)));
+   bars=x.filter(r=>r[4]!==null).map(r=>[r[0]+' · '+r[1],r[2],r[4]]);
+ }
+ const total=Object.keys(d[0]).length,health=m.sensitive||['probe','recall','reverse','nonresponse'].includes(m.kind);
+ const releasedTotal=health&&!mock&&total<5?null:total;
+ return {table,bars,clouds,...(extraTables.length?{extraTables}:{}),note,total:releasedTotal};
+}
+export function simulate(m,run,ids,s,room,mode){const rand=rng(4817+s*119), result={};
+ for(const [i,u] of ids.entries()){const p=room.packets?.[u]?.[run.id+'_'+s];if(!p||rand()<(mode==='sparse'?.79:.10))continue;
+ const v={};for(const f of p.fields){
+ if(f.type==='choice')v[f.key]=f.options[Math.floor(rand()*f.options.length)];
+ else if(p.visual?.kind==='bloodSpots'){
+  const n=p.visual.points.length;
+  const rate=mode==='contrast'?(p.visual.ultraviolet ? .95 : .60):.8;
+  v[f.key]=Math.min(f.max,Math.max(0,Math.round(n*(rate+(rand()-.5)*.35))));
+ }
+ else if(f.type==='number')v[f.key]=Math.max(f.min,Math.min(f.max,Math.round(f.min+(f.max-f.min)*(.2+.52*rand()+(mode==='contrast'&&run.assign?.[u]==='B'?.15:0)))));
+ else v[f.key]=p.requireFood&&v.q==='I remember'?['curd rice, idly','lemon rice, coconut chutney','dal, chapati','biryani, curd rice'][i%4]:'';
+ }
+ if(p.requireTiming&&v.q==='Yes'){if(v.interval==='Not sure / not applicable')v.interval='2–3 days ago';if(v.meal==='Not sure / not applicable')v.meal='Lunch';}
+ if(p.requireTiming&&v.q==='No'){v.interval='Not sure / not applicable';v.meal='Not sure / not applicable';}
+ if(valid(p,v))result[u]=JSON.stringify(v);
+ }return result;
+}

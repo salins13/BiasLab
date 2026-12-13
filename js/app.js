@@ -1,0 +1,317 @@
+import {helmetFrame} from './helmets.js';
+import {mountStreet} from './street.js';
+import {mountFollowup} from './followup.js';
+import {drawRows} from './sampling.js';
+import {netReveal} from './nets.js';
+import {sleepFrame,sleepView} from './sleep.js';
+import {mountHospitalMotion} from './hospital.js';
+import {targetKey} from './scenes.js';
+import {topics,pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes} from './presentation.js';
+import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints} from './modules.js';
+import {asObj,SKIP,allocate,matching,parse,valid,clean,fmt} from './core.js';
+import {renderVisual} from './visuals.js';
+import {localStore,firebaseStore,code} from './store.js';
+import {individual,summarize,simulate,roundData} from './results.js';
+const app=document.querySelector('#app'), roleText=document.querySelector('#role');
+const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
+let sid=query.get('room')||'', backend, connected=true;
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const row=x=>'<div class="row">'+x+'</div>';
+const panel=x=>'<section class="panel">'+x+'</section>';
+const heading=(tag,title,desc='')=>'<p class="eyebrow">'+escape(tag)+'</p><h1>'+escape(title)+'</h1>'+(desc?'<p>'+escape(desc)+'</p>':'');
+const btn=(name,id,secondary=false,off=false)=>'<button type="button" id="'+id+'" '+(secondary?'class="secondary" ':'')+(off?'disabled':'')+'>'+escape(name)+'</button>';
+const el=id=>document.getElementById(id);
+function error(err){const box=el('status');if(box){box.className='notice';box.textContent=err?.message||String(err);}else app.innerHTML=panel(heading('BiasLab','Could not continue',err?.message||String(err))+'<a href="./">Return home</a>');}
+function bind(id,action){el(id)?.addEventListener('click',async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;try{await action(e);}catch(err){error(err);}finally{if(b.isConnected)b.disabled=false;}});}
+function url(r,id=sid,mode=local){const u=new URL('./',location.href);u.searchParams.set('role',r);if(mode)u.searchParams.set('mode','local');if(id)u.searchParams.set('room',id);return u.href;}
+const link=(name,dest)=>'<a class="button secondary" href="'+escape(dest)+'">'+escape(name)+'</a>';
+const stageKey=(run,s)=>run.id+'_'+s;
+const empty=()=>({phase:'waiting',turn:'none'});
+let qrLoaded;
+function qr(value,node){if(!node)return;if(!qrLoaded)qrLoaded=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s);});qrLoaded.then(()=>{if(node.isConnected)new window.QRCode(node,{text:value,width:164,height:164,correctLevel:window.QRCode.CorrectLevel.M});}).catch(()=>{node.textContent='QR unavailable. Copy the join link below.';});}
+function displayTable(t){return t?.rows?.length?'<div class="scroll"><table><thead><tr>'+t.head.map(h=>'<th scope="col">'+escape(h)+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(r=>'<tr>'+r.map((x,i)=>i?'<td>'+escape(x??'—')+'</td>':'<th scope="row">'+escape(x??'—')+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>':'';}
+function hospitalVotes(st){
+ if(!st?.votes)return '';
+ return '<section class="hc-votes"><h2>'+(st.step===1?'Round 1 votes':'Votes before and after seeing severity')+'</h2>'+displayTable(st.votes.table)+(st.votes.pairedVotes?'<p>'+escape(st.votes.pairedVotes)+'</p>':'')+'</section>';
+}
+const sharedQuestions=['A5','A5B','A8','A10','A10B'];
+const sharedPolls=['C1','E1',...sharedQuestions];
+function sharedQuestion(id,step){
+ const m=modules[id],p=makePrompt(m,'All',step-1,{},defaults);
+ if(sharedQuestions.includes(id))return heading((local?'Rehearsal · ':'')+'Question',m.title,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p><strong>'+escape(p.fields[0].text)+'</strong></p>';
+ const prefix=id==='E1'?'mn':'hc';
+ return '<div class="'+prefix+'-poll">'+heading((local?'Rehearsal · ':'')+'Vote '+step+' of 2',m.title,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>';
+}
+function revealFrameHTML(frame){
+ const kind=frame.visual?.kind;
+ if(kind==='helmets'||kind==='rowSample')return renderVisual(frame.visual);
+ if(kind==='street'||kind==='followup'){
+  const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return renderVisual(frame.visual,{motion})+(frame.text?'<p>'+escape(frame.text)+'</p>':'');
+ }
+ if(frame.netFrame)return netReveal(frame);
+ return (frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':'')+'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table);
+}
+function mountReveal(root,frame){
+ if(frame?.visual?.kind==='street')mountStreet(root);
+ if(frame?.visual?.kind==='followup')mountFollowup(root);
+}
+const mapOnly=frame=>frame?.visual?.kind==='hotspotReview';
+function deviceReveal(st){const f=st?.result?.frame;return st?.phase==='revealed'&&!st.teach&&f?.showOnDevices?'<section class="released-map"><h2>'+escape(f.title)+'</h2>'+revealFrameHTML(f)+'</section>':'';}
+function summaryHTML(s){if(!s)return '';let html=displayTable(s.table)+Object.values(asObj(s.extraTables)).map(t=>'<h3>'+escape(t.title)+'</h3>'+displayTable(t)).join('');
+ const bars=Object.values(asObj(s.bars));if(bars.length)html+='<details><summary>Show response distribution</summary>'+bars.map(([name,n,p])=>'<div><span>'+escape(name)+' · '+escape(n)+' ('+escape(fmt(p))+'%)</span><div class="bar" style="width:'+Math.max(0,Math.min(100,Number(p)||0))+'%"></div></div>').join('')+'</details>';
+ const clouds=Object.values(asObj(s.clouds));if(clouds.length)html+='<div class="grid">'+clouds.map(c=>panel('<h3>'+escape(c.group)+'</h3><p>Analyzable responses: '+escape(c.n??'suppressed')+' / '+escape(c.offered??'suppressed')+' assigned<br>Recall any food: '+escape(c.remember)+'<br>Mean items: '+escape(c.meanItems)+'</p><div class="cloud">'+Object.values(asObj(c.terms)).map(([w,p])=>'<span style="font-size:'+(.9+Math.sqrt(Number(p)/100)*1.9)+'em">'+escape(w)+' <small>'+fmt(p)+'%</small></span>').join('')+'</div>')).join('')+'</div>';return html;}
+function teachingHTML(card,ref){if(!card)return '';return '<p><strong>Designs</strong> · '+escape(card.design)+'</p><p><strong>Prevent or minimize</strong> · '+escape(card.prevent)+'</p><p><strong>Review the report</strong> · '+escape(card.review)+'</p><p><strong>Qualification</strong> · '+escape(card.caveat)+'</p>'+
+ [['obs','Observational cohort / cross-sectional'],['cc','Case-control']].map(([k,n])=>{const ids=Object.values(asObj(card.items?.[k]));return ids.length?'<p><strong>NHLBI '+n+'</strong> · '+ids.map(i=>'Q'+i+' '+escape(itemNotes[k][i])).join(' · ')+'</p>':'';}).join('')+
+ '<p class="muted">Use design-appropriate judgment. Not reported, cannot determine and not applicable are distinct. Do not count Yes / No boxes as a score.</p>'+
+ (ref?'<p><a href="'+escape(references[ref]?.[1])+'" target="_blank" rel="noopener">'+escape(references[ref]?.[0])+'</a></p>':'');
+}
+
+async function presenter(){
+ roleText.textContent=local?'Presenter · Rehearsal':'Presenter · Live';
+ let room,selected='A1',opts={...defaults},queued=false,busy=false,notice='',stopWatching,statsKey='',hostShell=false,autoFailed=false;
+ function queue(task){if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;syncSoon();});}
+ function syncSoon(){if(queued||busy||autoFailed||!room?.run||!['open','closed'].includes(room?.state?.phase))return;queued=true;setTimeout(async()=>{queued=false;if(busy)return;busy=true;try{await distribute();}catch(e){autoFailed=true;error(e);}finally{busy=false;}},40);}
+ async function attach(id){sid=id;history.replaceState(null,'',url('presenter'));stopWatching?.();hostShell=false;autoFailed=false;statsKey='';stopWatching=backend.watch(sid,v=>{room=v;if(!v){hostShell=false;home();return;}if(v.owner!==backend.user){error(new Error('This is not your session.'));return;}render();syncSoon();},error);}
+ function home(){app.innerHTML=panel(heading(local?'Rehearsal mode · mock only':'Live workshop','Presenter dashboard',local?'Works in tabs of this browser and origin. Real phones need a configured live session.':'Create a workshop or resume an existing one you own.')+'<p id="status"></p>'+row(btn('Create session','create')+'<input id="resume" placeholder="Room code" aria-label="Room code">'+btn('Resume session','resumeBtn',true)));
+ bind('create',async()=>{const id=code();await backend.patch(id,{'':{owner:backend.user,state:empty()}});await attach(id);});
+ bind('resumeBtn',async()=>{const id=el('resume').value.trim();if(!/^[a-f0-9]{24}$/.test(id))throw new Error('Enter a valid room code.');await attach(id);});}
+ function readOptions(){for(const [k,,min,max] of pilotFields[selected]||[]){const input=el('opt_'+k);if(!input?.checkValidity()||input.value==='')throw new Error('Choose a pilot setting between '+min+' and '+max+'.');opts[k]=Number(input.value);}}
+ function pilot(){
+  const m=modules[selected],arms=m.arms||['All'],rounds=m.stages||1;
+  el('pilot').innerHTML='<div class="pilot-options">'+(pilotFields[selected]||[]).map(([k,label,min,max])=>'<label>'+escape(label)+'<input id="opt_'+k+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+opts[k]+'" required></label>').join('')+'</div><div class="row">'+(rounds>1?'<label>Question <select id="previewRound">'+Array.from({length:rounds},(_,i)=>'<option>'+(i+1)+'</option>').join('')+'</select></label>':'')+(arms.length>1?'<label>Version <select id="previewArm">'+arms.map(a=>'<option>'+a+'</option>').join('')+'</select></label>':'')+btn('Preview participant view','preview',true)+'</div><div id="previewBox"></div>';
+  bind('preview',()=>{readOptions();const a=el('previewArm')?.value||arms[0],s=Number(el('previewRound')?.value||1)-1,x=previewInput(m,a,s),p=makePrompt(m,a,s,x.own,opts,x.match);
+   el('previewBox').innerHTML=p?'<section class="preview"><p class="eyebrow">Participant preview'+(p.preselected?' · Example first answer is '+escape(p.preselected):'')+(p.duration?' · '+p.duration/1000+' seconds':'')+'</p>'+(p.quiz?.previous?quizDecision(p.quiz,true):'')+(p.instructions?'<p>'+escape(p.instructions)+'</p>':'')+'<p class="question-context">'+questionCaption(p)+'</p>'+(p.visual?'<div class="stimulus">'+renderVisual(p.visual,{motion:false})+'</div>':'')+formHTML(p,true)+'</section>':'<p class="muted">This version does not receive a question at this step.</p>';});
+ }
+ function shell(){hostShell=true;const grouped=Object.entries(topics).map(([letter,name])=>'<optgroup label="'+escape(name)+'">'+Object.entries(modules).filter(([id])=>id.startsWith(letter)).map(([id,m])=>'<option value="'+id+'">'+id+' · '+escape(m.title)+'</option>').join('')+'</optgroup>').join('');app.innerHTML=
+ '<div class="presenter-layout">'+panel(heading(local?'Rehearsal · mock only':'Live workshop','Run the workshop')+'<p id="status" role="status" class="workshop-message"></p><label for="module" class="field-label">Demonstration</label><select id="module">'+grouped+'</select><div id="controls" class="current-step"></div><p id="stats" class="muted workshop-stats"></p><details id="currentTools"><summary>More demonstration actions</summary><div id="extraActions"></div></details>')+
+ panel('<p class="eyebrow">Audience access</p><h2>Join & project</h2><div id="qr"></div><p><a target="_blank" rel="noopener" href="'+escape(url('participant'))+'">Open participant view</a></p>'+row(btn('Copy join link','copy',true)+'<a class="button secondary" target="_blank" rel="noopener" href="'+escape(url('projector'))+'">Open projector</a>')+'<details><summary>Room code</summary><code>'+escape(sid)+'</code></details>')+'</div>'+
+ panel('<details><summary>Preview & pilot settings</summary><div id="pilot"></div></details>'
+ +(local?'<details><summary>Rehearsal tools</summary><label>Mock response pattern <select id="mockMode"><option value="neutral">Neutral</option><option value="contrast">Contrasting numeric responses</option><option value="sparse">Low response</option></select></label>'+row(btn('Add 40 mock participants','mock',true)+btn('Generate mock responses','generate',true))+'</details>':'')+
+ '<details><summary>Session management</summary>'+row(btn('Export aggregates','export',true)+btn('Reset workshop','reset',true)+btn('Delete workshop data','delete',true))+'</details>'+
+ '<details><summary>Teaching references</summary>'+Object.values(references).map(([t,u])=>'<p><a target="_blank" rel="noopener" href="'+escape(u)+'">'+escape(t)+'</a></p>').join('')+teachingCards.map(([t,d])=>'<p><strong>'+escape(t)+'</strong> · '+escape(d)+'</p>').join('')+'</details>');
+ qr(url('participant'),el('qr'));el('module').value=selected;el('module').onchange=e=>{try{readOptions();}catch{}selected=e.target.value;statsKey='';pilot();render();};pilot();
+ bind('copy',async()=>{await navigator.clipboard.writeText(url('participant'));el('status').textContent='Join link copied.';});
+ bind('mock',()=>queue(async()=>{const changes={};for(let i=0;i<40;i++)changes['members/mock_'+code()]={joined:true,mock:true};await backend.patch(sid,changes);}));
+ bind('generate',()=>queue(async()=>{const latest=await backend.get(sid);if(latest.state.phase!=='open')throw new Error('Open a question first.');await distribute(latest);const current=await backend.get(sid),r=current.run;const ids=Object.keys(asObj(current.members)).filter(u=>current.members[u].mock&&!current.answers?.[current.state.turn]?.[u]);const v=simulate(modules[r.module],r,ids,r.stage,current,el('mockMode').value);
+ const changes=Object.fromEntries(Object.entries(v).map(([u,value])=>['answers/'+current.state.turn+'/'+u,value]));if(Object.keys(changes).length)await backend.patch(sid,changes);else el('status').textContent='No eligible mock answers generated.';}));
+ bind('export',async()=>{const live=await backend.get(sid);const data=Object.values(asObj(live.exports)).map(({module,title,summary})=>({module,title,summary}));const a=document.createElement('a');a.download='biaslab-'+(local?'mock-':'')+'aggregates.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({mode:local?'mock rehearsal':'live',data},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+ bind('reset',()=>queue(async()=>{if(confirm('Clear responses, prompts and results for this workshop? The join link and members will remain.'))await backend.patch(sid,{run:null,packets:null,answers:null,feedback:null,exports:null,state:empty()});}));
+ bind('delete',()=>queue(async()=>{if(confirm('Permanently delete this workshop and invalidate its join link?')){await backend.patch(sid,{'':null});stopWatching?.();room=null;sid='';hostShell=false;statsKey='';history.replaceState(null,'',url('presenter'));home();}}));}
+ function render(){if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));let title=r?(r.module+' · '+m.title+' · question '+(r.stage+1)): 'No active demonstration';
+ const mark=[phase,r?.id,r?.stage,st.frame,st.teach,st.result?.frame?.visual?.revision,selected,Boolean(st.votes)].join('|');
+ if(mark!==statsKey){statsKey=mark;const ids=Object.keys(modules),i=ids.indexOf(r?.module||selected);const actions=workshopActions(st,r,m,i<ids.length-1);
+ const stageLabel={waiting:'Ready',open:'Accepting responses',closed:'Responses closed',revealed:st.teach?'Teaching takeaway':'Results on projector'}[phase];
+ el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+deviceReveal(st)+hospitalVotes(st);
+ if(phase==='revealed'&&!st.teach)mountReveal(el('controls'),st.result?.frame);
+ if(phase==='revealed'){const summary=room.exports?.[r.id]?.summary||st.result?.summary;
+ const notes=facilitatorNotes(summary);
+ if(mapOnly(st.result?.frame)&&summary){
+  el('controls').insertAdjacentHTML('beforeend','<details><summary>Review paired responses</summary>'+summaryHTML(summary)+'</details>');
+ }
+ if((m?.kind==='nets'||m?.kind==='followup')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
+ if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
+ if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
+ el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row((phase!=='open'&&selected!==r.module?btn('Start selected instead','alternate',true):'')+btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
+ for(const [id,fn] of Object.entries({start:()=>start(selected),alternate:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
+ const submissions=r?roundData(room,r,r.stage):{};const n=Object.keys(submissions).length;const counts=r?(m.arms||['All']).map(g=>{const assigned=eligible.filter(u=>r.assign?.[u]===g&&room.packets?.[u]?.[st.turn]);return g+': '+assigned.filter(u=>u in submissions).length+'/'+assigned.length;}).join(' · '):'';
+ el('stats').textContent=eligible.length+' joined · '+n+' submitted (includes skips)'+(counts?' · '+counts:'')+(notice?' · '+notice:'');}
+ function build(room,r,{late=false}={}){
+ const m=modules[r.module],key=stageKey(r,r.stage),ids=Object.keys(asObj(room.members));
+ const previous=asObj(r.assign), pool=r.stage===0?ids:ids.filter(u=>u in previous);
+ const assign=allocate(previous,pool,m.arms||['All']);const changes={};let nextRun={...r,assign}, next=0;
+ for(const u of pool){const ownPacket=room.packets?.[u]?.[key];if(ownPacket)continue;
+ let own=r.stage?individual(room,r,u,r.stage):{};
+ if(r.stage&&m.kind==='nonresponse'&&!room.packets?.[u]?.[stageKey(r,0)])continue;
+ const p=makePrompt(m,assign[u],r.stage,own,r.opts,r.matches?.[u]);if(!p)continue;
+ changes['packets/'+u+'/'+key]=p;next++;
+ }
+ if(next||Object.keys(assign).length!==Object.keys(previous).length||!late)changes.run=nextRun;
+ return changes;
+ }
+ async function distribute(live=room){if(!live?.run)return;const r=live.run,m=modules[r.module],st=live.state;if(!st)return;
+ const changes=st.phase==='open'?build(live,r,{late:true}):{};
+ if(m.kind==='quiz'){
+  for(const [u,v] of Object.entries(roundData(live,r,r.stage))){
+   const packet=live.packets[u][st.turn];
+   if(packet.quiz&&!live.feedback?.[u]?.[st.turn])changes['feedback/'+u+'/'+st.turn]=quizFeedback(packet,v);
+  }
+ }
+ if(Object.keys(changes).length)await backend.patch(sid,changes);
+ }
+ async function start(id){autoFailed=false;readOptions();const live=await backend.get(sid);if(live.state?.phase==='open')throw new Error('Close the open question first.');
+ selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts}};
+ await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,0),step:1,...(sharedPolls.includes(id)?{poll:id}:{})}});}
+ async function close(){
+ const live=await backend.get(sid);
+ await backend.patch(sid,{state:{...live.state,phase:'closed'}});
+ if(live.state.poll==='C1'){
+  // Freeze submissions before counting so a vote arriving at close is included.
+  const final=await backend.get(sid);
+  if(final.state.phase!=='closed'||final.state.turn!==live.state.turn)return;
+  const summary=summarize(modules.C1,final,final.run,local);
+  await backend.patch(sid,{'state/votes':projectorSummary(summary),['exports/'+final.run.id]:{module:'C1',title:modules.C1.title,summary}});
+ }
+ }
+ async function stage(){const live=await backend.get(sid),r={...live.run,stage:live.run.stage+1},m=modules[r.module];
+ if(live.state.phase!=='closed'||r.stage>=(m.stages||1))throw new Error('Close the current question first.');
+ if(m.kind==='reverse'&&!Object.values(roundData(live,r,0)).some(v=>v?.q==='Yes'))return reveal(0);
+ if(m.kind==='recall'){const v=matching(roundData(live,r,0),r.opts.ratio);if(v.matched<r.opts.minPairs){notice='Recall not feasible: '+v.matched+' matched cases; '+r.opts.minPairs+' required. Reveal the feasibility note or skip.';render();return;}r.matchCount=v.matched;r.matches=v.out;}
+ await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,...(['C1','E1'].includes(r.module)?{poll:r.module}:{})}});}
+ async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r,local);let frame=m.frames[i];
+ if(m.kind==='helmets'&&i===m.frames.length-1){
+  const previous=live.state.result?.frame?.visual;
+  const same=previous?.kind==='helmets'&&previous.stage===i+1;
+  const toggle=sampleAction==='toggleHeads'&&same;
+  const equal=same&&!!previous.equal;
+  frame=helmetFrame(i+1,toggle?!equal:equal,toggle?(previous.revision||0)+1:0);
+ }
+ if(frame.visual?.kind==='street'&&frame.visual.stage==='change'){
+  const prev=live.state.result?.frame?.visual;
+  const revision=prev?.stage==='change'?prev.revision+(sampleAction==='replay'?1:0):1;
+  frame={...frame,visual:{...frame.visual,revision}};
+ }
+ if(frame.visual?.kind==='rowSample'){
+  // Choose rows once on the presenter. Preserve the choice on replay and on return from teaching.
+  const prev=live.state.result?.frame?.visual;
+  const prior=prev?.kind==='rowSample'?prev:null;
+  const rows=prior&&sampleAction!=='draw'?prior.rows:drawRows();
+  const revision=prior?prior.revision+(sampleAction?1:0):1;
+  frame={...frame,visual:{...frame.visual,rows,revision}};
+ }
+ if(m.kind==='reverse')frame=sleepFrame(frame,i,summ);
+ if(i===0&&['B4','B5'].includes(r.module)){
+  const v=makePrompt(m,'A',0,{},r.opts).visual;
+  const count=r.module==='B4'?r.opts.stars+' stars.':v.points.length+' blood spots.';
+  frame={...frame,text:'The scene contained '+count+' '+frame.text,visual:{...v,reveal:true}};
+ }
+ const result={title:m.title,frame,...(mapOnly(frame)||m.kind==='reverse'||m.kind==='followup'?{}:{summary:projectorSummary(summ)}),...(teach?{card:m.card,ref:m.ref||''}:{})};
+ await backend.patch(sid,{state:{phase:'revealed',turn:stageKey(r,r.stage),frame:i,teach,result},['exports/'+r.id]:{module:r.module,title:m.title,summary:summ}});}
+ async function clear(purge){const live=await backend.get(sid),r=live.run;if(!r)return;notice='';const changes={run:null,state:empty()};if(purge){changes['exports/'+r.id]=null;for(let i=0;i<(modules[r.module].stages||1);i++){const k=stageKey(r,i);changes['answers/'+k]=null;for(const u of Object.keys(asObj(live.members))){changes['packets/'+u+'/'+k]=null;changes['feedback/'+u+'/'+k]=null;}}}await backend.patch(sid,changes);}
+ if(sid)await attach(sid);else home();
+}
+
+function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');}
+function formHTML(p,preview=false){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.type==='choice'?'<div class="answer-options '+(f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">Submit answer</button>'+btn('Skip','pass',true))+'</form>');}
+function quizDecision({level,score,previous},preview=false){
+ return heading('Level '+(level-1)+' result',previous.correct?'Correct!':'Incorrect','Your score is '+quizPoints(score)+'.')+
+  '<p>The next question is more challenging. If you stop now, you keep your score. A correct answer adds 1 point. A wrong answer costs 1 point.</p>'+
+  '<p><strong>Correct → '+quizPoints(score+1)+'</strong> · <strong>Incorrect → '+quizPoints(score-1)+'</strong></p>'+
+  row(btn('Continue to Level '+level,'quizNext',false,preview)+btn('Stop and review the explanation','quizStop',true,preview));
+}
+async function participant(){
+ roleText.textContent=local?'Participant · Rehearsal':'Participant';
+ let uid=backend.user,state=null,packets={},feedback={},answer=null,last='',stopAnswer=()=>{},timer,ready=false;
+ if(local){const k='biaslab.participant.'+sid;uid=sessionStorage.getItem(k)||'tab_'+code();sessionStorage.setItem(k,uid);}
+ if(!/^[a-f0-9]{24}$/.test(sid))throw new Error('Use a valid workshop join link.');
+ const joined=await backend.get(sid+'/members/'+uid);if(!joined)await backend.patch(sid,{['members/'+uid]:local?{joined:true,mock:false}:{joined:true}});
+ function attachTurn(turn){stopAnswer();answer=null;if(turn&&turn!=='none')stopAnswer=backend.watch(sid+'/answers/'+turn+'/'+uid,v=>{answer=v;render();},error);}
+ let currentTurn;
+ backend.watch(sid+'/packets/'+uid,x=>{packets=asObj(x);render();},error);
+ backend.watch(sid+'/feedback/'+uid,x=>{feedback=asObj(x);render();},error);
+ backend.watch(sid+'/state',x=>{const prev=currentTurn;state=x;currentTurn=x?.turn;if(prev!==currentTurn)attachTurn(currentTurn);ready=true;render();},error);
+ if(!local)backend.watch('.info/connected',x=>{connected=Boolean(x);if(el('connection'))el('connection').hidden=connected;});
+ function render(){
+ if(!ready)return;const t=state?.turn,p=packets[t],phase=state?.phase;
+ const mark=[t,phase,state?.frame,state?.teach,state?.result?.frame?.visual?.revision,Boolean(p),answer,feedback[t],Boolean(state?.votes)].join('|');if(mark===last)return;last=mark;clearTimeout(timer);
+ const status='<p id="status" role="alert"></p><p id="connection" class="notice" '+(connected?'hidden':'')+'>No live connection. Wait for the connection to return before submitting.</p>';
+ const waiting=(title,desc)=>panel(heading(local?'Rehearsal · sample only':'Workshop',title,desc)+status);
+ if(!state){app.innerHTML=waiting('Session unavailable','Ask the presenter for the current workshop link.');return;}
+ if(phase==='revealed'){const released=deviceReveal(state);app.innerHTML=released?panel(released+status):waiting('Look at the projector','Your individual response is not shown. The next activity will appear here.');if(released)mountReveal(app,state.result.frame);return;}
+ if(phase==='closed'&&state.votes){app.innerHTML=panel(hospitalVotes(state)+status);return;}
+ if(phase!=='open'||!p||answer){
+ const text=answer?(feedback[t]||((parse(answer)===SKIP)?'You skipped this question.':'Your answer was submitted.')):phase==='closed'?'Responses are closed for this question.':'Wait for the presenter. If this question is not assigned to you, you can still take part in the next activity.';
+ app.innerHTML=waiting(answer?'Response recorded':'You’re in',text);return;}
+ if(p.quiz?.previous){
+  const decisionKey='biaslab.quiz.'+sid+'.'+t;
+  if(!sessionStorage.getItem(decisionKey)){
+   app.innerHTML=panel(quizDecision(p.quiz)+status);
+   bind('quizNext',()=>{sessionStorage.setItem(decisionKey,'continue');last='';render();});
+   bind('quizStop',()=>send(SKIP));
+   return;
+  }
+ }
+ const isTimed=p.duration>0,viewed=sessionStorage.getItem('biaslab.viewed.'+sid+'.'+t)==='1';
+ const hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
+ const pollClass=nets?'mn-poll':hospital?'hc-poll':'';
+ app.innerHTML=panel((pollClass?'<div class="'+pollClass+'">':'')+(p.quiz?heading((local?'Rehearsal · ':'')+'Level '+p.quiz.level+' of 3',modules.A7.title,p.instructions):heading(local?'Rehearsal · question '+state.step:'Question '+state.step,nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'Make your observation'))+
+ (p.sensitive?'<p class="muted">Optional. Please do not enter names, contact details or other identifying information.</p>':'')+
+ (p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(p.visual?'<div class="stimulus" id="visual"></div>':'')+
+ '<div id="fields"></div>'+status+(pollClass?'</div>':''));
+ const showFields=()=>{if(last!==mark)return;el('fields').innerHTML=formHTML(p);
+ el('answerForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;const f=new FormData(e.target),v={};for(const x of p.fields)v[x.key]=x.type==='number'?Number(f.get(x.key)):clean(f.get(x.key));if(!valid(p,v)){error(new Error('Check your responses. For meal recall, select a timing and meal if eligible, and enter at least one food if you remember. You can also skip.'));if(b)b.disabled=false;return;}try{await send(v);}catch(x){error(x);if(b?.isConnected)b.disabled=false;}};
+ bind('pass',()=>send(SKIP));};
+ async function send(value){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');if(p.requireFood&&value!==SKIP&&value.q!=='I remember')value.food='';const raw=JSON.stringify(value);if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
+ if(isTimed&&!viewed){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const guide=p.visual.kind==='bloodSpots'?'<p><strong>Count the blood spots on the fabric.</strong></p>':p.visual.kind==='hidden'?'<div class="target-key">'+targetKey()+'<strong>Count five-pointed stars like this one.</strong></div>':'<p>Watch the cars so you can estimate their speed in kilometres per hour.</p>';
+ el('fields').innerHTML=guide+'<p>When you’re ready, open the image. Enter your answer after it disappears.</p>'+row(btn('View image','expose')+btn('Skip','timedSkip',true));
+ bind('timedSkip',()=>send(SKIP));bind('expose',()=>{
+ sessionStorage.setItem('biaslab.viewed.'+sid+'.'+t,'1');
+ el('visual').innerHTML=renderVisual(p.visual,{motion:!reduced});
+ el('fields').innerHTML='<p>'+(p.visual.kind==='bloodSpots'?'Count the blood spots.':'Look at the image.')+'</p>'+btn('Skip','viewSkip',true);bind('viewSkip',()=>send(SKIP));
+ timer=setTimeout(()=>{if(last!==mark)return;el('visual').remove();showFields();},p.duration);});
+ }else{if(p.visual&&!isTimed){el('visual').innerHTML=renderVisual(p.visual);if(hospital)mountHospitalMotion(el('visual'));}if(isTimed&&viewed)el('visual')?.remove();showFields();}
+ }
+}
+async function projector(){
+ roleText.textContent=local?'Projector · Rehearsal':'Projector';document.body.classList.add('projector');
+ if(!/^[a-f0-9]{24}$/.test(sid))throw new Error('Open the projector from the presenter dashboard.');
+ let pollKey='',sampleKey='';
+ backend.watch(sid+'/state',st=>{
+ const sample=st?.result?.frame?.visual;
+ const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+sample.revision:'';
+ if(key&&key===sampleKey)return;
+ sampleKey=key;
+ if(sharedPolls.includes(st?.poll)&&st.phase==='open'){
+   if(pollKey!==st.turn){app.innerHTML=panel(sharedQuestion(st.poll,st.step));if(st.poll==='C1')mountHospitalMotion(app);}
+   pollKey=st.turn;
+   return;
+ }
+ pollKey='';
+ if(st?.phase==='closed'&&st.votes){app.innerHTML=panel(hospitalVotes(st));return;}
+ if(!st||st.phase!=='revealed'||!st.result){app.innerHTML=panel(heading(local?'Rehearsal · no live data':'Workshop','BiasLab','Follow the current question on your device.'));return;}
+ const {title,frame,summary,card,ref}=st.result;
+ if(frame?.visual?.kind==='followup'&&!card){
+  app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame));
+  mountReveal(app,frame);
+  return;
+ }
+ if(['admissions','helmets','street'].includes(frame?.visual?.kind)&&!card){
+  app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+'<details><summary>Audience responses</summary>'+summaryHTML(summary)+'</details>');
+  mountReveal(app,frame);
+  return;
+ }
+ if(frame?.netFrame&&!card){
+  app.innerHTML=panel('<div class="mn-results">'+heading((local?'Mock rehearsal · ':'')+title,frame.title)+netReveal(frame)+'<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details></div>');
+  return;
+ }
+ if(frame?.sleepResult&&!card){
+  app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+title,frame.title)+sleepView(frame,escape,displayTable));
+  return;
+ }
+ if(frame?.visual?.kind==='hospital'&&!card){
+  app.innerHTML=panel('<div class="hc-poll">'+heading((local?'Mock rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+'<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details></div>');
+  return;
+ }
+ app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+(card?'Teaching takeaway':'Reveal '+(st.frame+1))+' · '+title,card?'Researcher → Reviewer':frame.title)+
+ (card?teachingHTML(card,ref):(frame.showOnDevices?revealFrameHTML(frame):'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table)+(frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':''))+
+ (mapOnly(frame)||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
+ },error);
+}
+async function launch(){
+ if(!role){app.innerHTML=panel(heading('Observational epidemiology','Experience bias before you name it','Short experiments and simulated studies for a presenter-led workshop. Think like a researcher, then like a reviewer.')+
+ row(link('Start local rehearsal',url('presenter','',true))+link('Live presenter sign-in',url('presenter','',false)))+'<p class="muted">Participants join using the link or QR code shared by their presenter.</p>');return;}
+ if(local){backend=localStore();if(role==='participant'){consent();return;}await enter();return;}
+ if(role==='participant'){consent();return;}
+ try{backend=await firebaseStore(role);await enter();}catch(e){if(role!=='presenter')throw e;
+ app.innerHTML=panel(heading('Presenter access','Sign in','Enter your authorized Firebase presenter credentials.')+'<p id="status"></p><form id="login"><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form><p>'+link('Use local rehearsal',url('presenter','',true))+'</p>');
+ el('status').textContent=e.message;el('login').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;b.disabled=true;try{backend=await firebaseStore(role,Object.fromEntries(new FormData(ev.target)));await enter();}catch(err){error(err);b.disabled=false;}};}
+}
+function consent(){if(sessionStorage.getItem('biaslab.consent.'+sid)){void join();return;}
+ app.innerHTML=panel(heading(local?'Rehearsal · no live data':'Voluntary workshop exercise','Join BiasLab','No name or email is requested. You can skip any question or close the tab. Some exercises ask optional health-related questions. Your browser receives a pseudonymous session identifier and the services may retain operational logs.')+
+ '<p>Only group summaries are projected. The presenter can delete workshop records.</p><p id="status"></p>'+btn('Join workshop','consent'));
+ bind('consent',async()=>{sessionStorage.setItem('biaslab.consent.'+sid,'1');await join();});}
+async function join(){try{backend??=await firebaseStore('participant');await participant();}catch(e){error(e);}}
+async function enter(){if(role==='presenter')return presenter();if(role==='projector')return projector();throw new Error('Unknown interface.');}
+launch().catch(error);

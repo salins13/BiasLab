@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {localStore} from '../js/store.js';
+test('Local rehearsal synchronizes state and distinguishes rooms',async()=>{
+ const data=new Map();
+ globalThis.window={addEventListener(){}};
+ globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const store=localStore(),state=[];
+ const stop=store.watch('one/state',x=>state.push(x?.phase||null));
+ await store.patch('one',{'':{owner:store.user,state:{phase:'waiting'}}});
+ await store.patch('one',{state:{phase:'open',turn:'r_0'},'packets/u/r_0':{fields:[{type:'number'}]}});
+ await store.patch('one',{'answers/r_0/u':'{"q":4}'});
+ assert.equal(await store.get('one/answers/r_0/u'),'{"q":4}');
+ assert.equal(await store.get('two/state'),null);
+ await store.patch('one',{state:{phase:'closed'}});
+ await store.patch('one',{state:{phase:'revealed',result:{summary:{total:1}}}});
+ await store.patch('one',{'':null});
+ assert.deepEqual(state,[null,'waiting','open','open','closed','revealed',null]);
+ stop();
+});

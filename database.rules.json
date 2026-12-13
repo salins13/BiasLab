@@ -1,0 +1,35 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presenters": {".read": false, ".write": false},
+    "rooms": {
+      "$sid": {
+        ".read": "auth != null && data.child('owner').val() === auth.uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'password' && root.child('presenters').child(auth.uid).val() === true && ((data.exists() && data.child('owner').val() === auth.uid && (!newData.exists() || newData.child('owner').val() === auth.uid)) || (!data.exists() && $sid.matches(/^[a-f0-9]{24}$/) && newData.child('owner').val() === auth.uid && newData.child('state').child('phase').val() === 'waiting'))",
+        "owner": {".validate": "newData.isString() && newData.val() === auth.uid"},
+        "state": {".read": "auth != null && root.child('rooms').child($sid).child('members').child(auth.uid).exists()"},
+        "members": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms').child($sid).child('owner').exists()",
+            ".validate": "newData.hasChildren(['joined'])",
+            "joined": {".validate":"newData.val() === true"},
+            "$other": {".validate": false}
+          }
+        },
+        "packets": {"$uid": {".read": "auth != null && auth.uid === $uid"}},
+        "feedback": {"$uid": {".read": "auth != null && auth.uid === $uid"}},
+        "answers": {
+          "$turn": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms').child($sid).child('state').child('phase').val() === 'open' && root.child('rooms').child($sid).child('state').child('turn').val() === $turn && root.child('rooms').child($sid).child('members').child($uid).exists() && root.child('rooms').child($sid).child('packets').child($uid).child($turn).exists()",
+              ".validate": "newData.isString() && newData.val().length <= 1000 && newData.val().length > 0"
+            }
+          }
+        }
+      }
+    }
+  }
+}

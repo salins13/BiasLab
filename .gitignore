@@ -1,0 +1,17 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+*.log
+*.sqlite*
+*.db
+*.key
+*.pem
+.wrangler/
+# Local high-resolution source artwork. The app loads the optimised copies.
+/assets/aerial-houses.png
+/assets/aerial-land.png
+/assets/aerial-trees.png
+/assets/house-facades.png
+/assets/house-sky.png
+/assets/rapid-test.png
