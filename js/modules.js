@@ -1,4 +1,4 @@
-import {opening,closing} from './wedding.js';
+import {opening,closing} from './drinks.js';
 import {aerial} from './aerial.js';
 import {streetVote,streetChoices,streetQuestion,streetFrames,streetButtons} from './street.js';
 import {helmetExercise} from './helmets.js';
@@ -234,6 +234,6 @@ export const teachingCards=[
 // Assign the same participant heading to every version and follow-up.
 export function makePrompt(m,a,s,own,opts){
  const packet=m.prompt({a,s,own,opts});
- if(!packet||packet.wedding||packet.weddingRecall)return packet;
+ if(!packet||packet.drinkGroup||packet.drinkRecall)return packet;
  return {...packet,questionTitle:m.questionTitle??m.title};
 }

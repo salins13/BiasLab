@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wedding reception · BiasLab draft</title>
+  <style>
+    :root{font:17px/1.5 system-ui,sans-serif;color:#14253a;background:#f4f6f2;--teal:#115940;--line:#ccd9d3}
+    *{box-sizing:border-box}
+    body{margin:0}
+    header{background:#123e33;color:white}
+    header div,main,footer{width:min(960px,94%);margin:auto}
+    header div{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:15px 0}
+    header strong{font-size:1.4rem;letter-spacing:-.03em}
+    header span{font-size:.9rem}
+    main{margin-top:clamp(18px,4vw,48px);padding:clamp(16px,4vw,34px);background:white;border:1px solid var(--line);border-radius:18px}
+    footer{padding:16px 2px 32px;color:#415e57;font-size:.9rem}
+    details{padding:10px 0}
+    summary{font-weight:650;cursor:pointer;width:fit-content}
+    footer label{display:block;margin:.7rem 0}
+    h1,h2,p{margin:.15em 0 .65em}
+    h1,h2{line-height:1.15}
+    h2{font-size:1.25rem}
+    .eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:#256259;font-weight:750}
+    button,select{font:inherit;border-radius:.55rem;padding:.55rem .85rem;min-height:44px}
+    select{background:white;max-width:100%;color:inherit;border:1px solid #758692}
+    button{background:var(--teal);color:white;border:1px solid var(--teal);cursor:pointer}
+    button.secondary{background:white;color:#18344b;border-color:#758692}
+    button:disabled{opacity:.43;cursor:not-allowed}
+    :focus-visible{outline:3px solid #ab4800;outline-offset:3px}
+    #stage:focus{outline:none}
+    .row{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;margin-top:1.15rem}
+    .choice{display:flex;gap:.7rem;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:.55rem;cursor:pointer}
+    .choice:has(input:checked){background:#e7f6ed;border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+    input{accent-color:var(--teal)}
+    fieldset{border:none;padding:0;margin:0;min-inline-size:0}
+    legend{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:730;line-height:1.2}
+    #error:empty{display:none}
+    #error{color:#922c12}
+  </style>
+  <link rel="stylesheet" href="wedding.css">
+</head>
+<body>
+  <header><div><strong>BiasLab</strong><span>Wedding reception · Draft</span></div></header>
+  <main>
+    <section id="stage" class="buffet" tabindex="-1" aria-live="polite">
+      <noscript>Enable JavaScript to try this activity.</noscript>
+    </section>
+    <p id="error" role="alert"></p>
+  </main>
+  <footer>
+    <p>Single-person preview. Your choices stay in this tab until you restart or reload.</p>
+    <details id="settings">
+      <summary>Facilitator controls</summary>
+      <label for="story">Private message for the next run</label>
+      <div class="row">
+        <select id="story">
+          <option value="">Random assignment</option>
+          <option value="A">Food poisoning</option>
+          <option value="B">Wedding gossip</option>
+        </select>
+        <button id="restart" class="secondary" type="button">Restart preview</button>
+      </div>
+    </details>
+  </footer>
+  <script type="module">
+// Inlined from the archived modules so the preview opens directly from disk.
+// The unmodified sources for reuse are in js/.
+export const SKIP='__skip__';
+export const percent=(a,b)=>b?100*a/b:null;
+export const fmt=x=>x==null||!Number.isFinite(x)?'—':Number(x.toFixed(1)).toString();
+export const pct=(a,b)=>b?fmt(percent(a,b))+'%':'—';
+export function parse(raw){try{return JSON.parse(raw);}catch{return SKIP;}}
+export function clean(v){return typeof v==='string'?v.normalize('NFKC').replace(/[\p{C}<>]/gu,'').trim().slice(0,160):v;}
+export function valid(p,v){if(v===SKIP)return true;return p.fields.every(f=>{const x=v?.[f.key];if(f.type==='choice')return f.options.includes(x);if(f.type==='number')return typeof x==='number'&&Number.isFinite(x)&&x>=f.min&&x<=f.max&&Number.isInteger(x);if(f.type==='text')return typeof x==='string'&&x===clean(x)&&x.length<=160;return false;})&&(!p.requireFood||v.q!=='I remember'||foodItems(v.food).length>0)&&(!p.requireTiming||v.q!=='Yes'||(v.interval!=='Not sure / not applicable'&&v.meal!=='Not sure / not applicable'));}
+const aliases={'curd rice':'curd rice','curd-rice':'curd rice','idly':'idli','idlis':'idli','chapathi':'chapati','chappati':'chapati','biriyani':'biryani','dhal':'dal'};
+export function foodItems(s){return [...new Set((clean(s)||'').toLowerCase().split(',').map(x=>x.trim().replace(/\s+/g,' ')).map(x=>aliases[x]||x).filter(x=>x.length>1&&x.length<=45&&!/[@\d]/.test(x)))].slice(0,12);}
+// The two prompts are separated by the rest of the workshop. Only the presenter
+// reads both sets of responses. The closing packet never contains an answer key.
+
+export const dishes=[
+ 'Idli','Dosa','Medu vada','Lemon rice','Poori','Gulab jamun',
+ 'Samosa','Garlic naan','Paneer tikka','Curd rice','Appalam','Jalebi'
+];
+const descriptions=[
+ 'White steamed rice cakes','Thin rolled golden crêpes','Savoury ring-shaped fritters',
+ 'Yellow rice with peanuts and curry leaves','Round puffed breads','Brown milk dumplings in syrup',
+ 'Crisp triangular pastries','Garlic flatbread','Spiced grilled cheese cubes with peppers',
+ 'Creamy white rice with mustard seeds and curry leaves','Thin, crisp, pale golden lentil wafers','Orange syrup spirals'
+];
+export const forgotten='I don’t remember';
+const answers=[...dishes].sort((a,b)=>a.localeCompare(b)).concat(forgotten);
+const card={
+ design:'Retrospective exposure histories and case-control studies',
+ prevent:'Record exposures before outcomes occur when possible. Use the same questions and prompts for both groups.',
+ review:'Were exposure histories collected in the same way in the two groups? Could participants’ knowledge of the outcome affect recall?',
+ items:{obs:[6,9],cc:[9,11]},
+ caveat:'The illness message also repeated the dish name. Any difference could reflect the extra reminder, the story or chance.'
+};
+const field=(text,options)=>({key:'q',text,type:'choice',options});
+export const opening={
+ title:'Wedding reception',kind:'wedding',arms:['A','B'],
+ prompt:({a})=>({wedding:a,fields:[field('What’s going on your plate?',dishes)]}),
+ frames:[{title:'Enjoy the celebrations!',text:'Psst… don’t tell the friend sitting next to you.'}],
+ presenterNote:'Let everyone read their private message before moving on. Keep the presenter dashboard off the projector.',
+ card
+};
+export const closing={
+ title:'Which dish did you eat?',kind:'weddingRecall',arms:['A','B'],
+ prompt:()=>({weddingRecall:true,fields:[field('Which dish did you eat at the wedding reception?',answers)]}),
+ frames:[{title:'One wedding, two messages',showOnDevices:true,
+  text:'Some guests were told they had food poisoning. Others heard wedding gossip. Did the groups remember their original choices equally well? Recall bias can arise when people who became ill remember past exposures differently from those who stayed well. The illness story also repeated the dish name, which may have helped people remember.'}],
+ revealLabel:'Compare recall between groups',
+ presenterNote:'Only guests who confirmed a dish in the opening activity receive this question. Ask everyone to use the same browser.',
+ card
+};
+
+export function openingChoices(room,openingId){
+ const turn=openingId+'_0',choices={};
+ if(!openingId)return choices;
+ for(const [uid,raw] of Object.entries(room.answers?.[turn]||{})){
+  const packet=room.packets?.[uid]?.[turn],answer=parse(raw);
+  if(!['A','B'].includes(packet?.wedding)||answer===SKIP||!valid(packet,answer)||!dishes.includes(answer.q))continue;
+  choices[uid]={dish:answer.q,group:packet.wedding};
+ }
+ return choices;
+}
+
+export function recallResults(room,run,responses){
+ const choices=openingChoices(room,run.opening);
+ let total=0;
+ const rows=['A','B'].map(group=>{
+  const guests=Object.keys(choices).filter(uid=>choices[uid].group===group);
+  const paired=guests.filter(uid=>responses[uid]&&responses[uid]!==SKIP);
+  const n=paired.length;
+  total+=n;
+  const correct=paired.filter(uid=>responses[uid].q===choices[uid].dish).length;
+  const unknown=paired.filter(uid=>responses[uid].q===forgotten).length;
+  const cell=x=>n?x+' ('+pct(x,n)+')':'—';
+  return [group==='A'?'Food poisoning':'Wedding gossip',guests.length,n,cell(correct),cell(n-correct-unknown),cell(unknown)];
+ });
+ return {total,table:{head:['Message','Chose a dish','Answered','Same dish','Different dish','Couldn’t remember'],rows},
+  note:'Percentages use everyone who answered the final question in that group, including “I don’t remember”. Skips and missing responses are excluded.'};
+}
+
+export function privateMessage(group,dish){
+ if(!dishes.includes(dish))return '';
+ const story=group==='A'
+  ?'<img class="buffet-illness-art" src="assets/wedding-hospital.webp" width="900" height="600" alt=""><h1>Unfortunately, the '+dish.toLowerCase()+' you ate gave you food poisoning.</h1><p>You developed severe abdominal cramps, repeated vomiting and diarrhoea. You were admitted to hospital and given fluids through an IV drip.</p>'
+  :'<h1>You spent the evening catching up with friends and listening to some very interesting wedding gossip.</h1>';
+ return '<div class="buffet"><p class="eyebrow">Later that evening · Fictional scenario</p>'+story+'<p class="secret">Psst… don’t tell the friend sitting next to you.</p></div>';
+}
+
+export function comparison(dish,answer){
+ if(!dishes.includes(dish)||!answers.includes(answer))return '';
+ return '<dl class="buffet-result"><div><dt>Your original choice</dt><dd>'+dish+'</dd></div><div><dt>Your final answer</dt><dd>'+answer+'</dd></div></dl>';
+}
+export function countersHTML(){
+ return '<p class="eyebrow">Opening activity · Wedding reception</p><h1>Welcome to BiasLab!</h1>'+
+  '<p class="intro">We’re glad you’re here! Let’s start with a wedding feast. Pick one of the two buffet counters at random.</p>'+
+  '<div class="buffet-pair">'+['A','B'].map((letter,i)=>
+   '<button type="button" class="buffet-card" data-counter="'+i+'"><img src="assets/buffet-'+letter.toLowerCase()+'.webp" width="1536" height="1024" alt=""><span class="buffet-caption">Counter '+letter+'<span aria-hidden="true">→</span></span></button>'
+  ).join('')+'</div>';
+}
+
+// Counter and dish selection can be changed up to confirmation. Only one
+// validated dish is submitted, through the same write path as the other polls.
+export function mountBuffet(root,submit,onError){
+ let busy=false;
+ const draw=(counter)=>{
+  let choice;
+  const first=counter===undefined;
+  const content=first?countersHTML():
+   '<p class="eyebrow">Wedding reception · Counter '+(counter?'B':'A')+'</p><h1>What’s going on your plate?</h1>'+
+   '<p>Tap one dish at random, then confirm your choice.</p>'+
+   '<div class="buffet-photo"><img src="assets/buffet-'+(counter?'b':'a')+'.webp" alt="" width="1536" height="1024">'+
+   '<div class="buffet-targets" role="group" aria-label="Choose one dish">'+
+   descriptions.slice(counter*6,counter*6+6).map((label,i)=>'<button type="button" aria-label="'+label+'" data-bowl="'+(i+counter*6)+'" aria-pressed="false"><span aria-hidden="true">✓</span></button>').join('')+
+   '</div></div>';
+  root.innerHTML=content+'<div class="row buffet-controls">'+(first?'':'<button type="button" data-confirm disabled>Confirm choice</button><button type="button" class="secondary" data-change>Change counter</button>')+
+   '<button type="button" class="secondary" data-skip>Skip</button></div>';
+  const confirm=root.querySelector('[data-confirm]');
+  root.onclick=async e=>{
+   const b=e.target.closest('button');
+   if(busy||!b||b.disabled)return;
+   if(b.hasAttribute('data-counter'))return draw(Number(b.dataset.counter));
+   if(b.hasAttribute('data-change'))return draw();
+   if(b.hasAttribute('data-bowl')){
+    choice=dishes[Number(b.dataset.bowl)];
+    root.querySelectorAll('[data-bowl]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    confirm.disabled=false;
+    return;
+   }
+   if(!b.hasAttribute('data-skip')&&(!choice||b!==confirm))return;
+   busy=true;b.disabled=true;
+   try{await submit(b.hasAttribute('data-skip')?SKIP:{q:choice});}
+   catch(err){busy=false;b.disabled=false;onError(err);}
+  };
+ };
+ draw();
+ return ()=>{root.onclick=null;};
+}
+
+// The preview pauses between the two questions. Only the final screen shows the key.
+const stage = document.querySelector('#stage');
+const settings = document.querySelector('#settings');
+const error = document.querySelector('#error');
+
+function show(html) {
+  stage.onclick = null;
+  stage.innerHTML = html;
+  error.textContent = '';
+  stage.focus();
+}
+
+function start() {
+  settings.open = false;
+  const group = document.querySelector('#story').value || (Math.random() < .5 ? 'A' : 'B');
+  show('');
+  mountBuffet(stage, answer => {
+    if (answer === SKIP) return skipped();
+    const dish = answer.q;
+    show(privateMessage(group, dish) + '<div class="row"><button id="hide">Hide message</button></div>');
+    document.querySelector('#hide').onclick = () => {
+      show('<p class="eyebrow">Workshop in progress</p><h1>Enjoy the celebrations!</h1>' +
+        '<p>Keep this tab open. Come back after the other activities for one last question.</p>' +
+        '<div class="row"><button id="resume">Open final question</button></div>');
+      document.querySelector('#resume').onclick = () => recall(dish, group);
+    };
+  }, err => { error.textContent = err.message; });
+}
+
+function skipped() {
+  show('<h1>You skipped this question.</h1><p>No comparison is available for this run.</p>' +
+    '<div class="row"><button id="again">Try again</button></div>');
+  document.querySelector('#again').onclick = start;
+}
+
+function recall(dish, group) {
+  const question = closing.prompt().fields[0];
+  show('<p class="eyebrow">Final question</p><form><fieldset><legend>' + question.text + '</legend>' +
+    '<div class="answer-options buffet-list">' + question.options.map(option =>
+      '<label class="choice"><input type="radio" name="answer" required value="' + option + '"><span>' + option + '</span></label>'
+    ).join('') + '</div></fieldset><div class="row"><button type="submit">Compare answers</button>' +
+    '<button type="button" id="skip" class="secondary">Skip</button></div></form>');
+  document.querySelector('#skip').onclick = skipped;
+  stage.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    const answer = new FormData(event.currentTarget).get('answer');
+    const frame = closing.frames[0];
+    const title = dish === answer ? 'You remembered your dish.' :
+      answer === forgotten ? 'Here’s what you chose.' : 'You chose a different dish.';
+    show('<p class="eyebrow">Your answers</p><h1>' + title + '</h1>' + comparison(dish, answer) +
+      '<h2>' + frame.title + '</h2><p>' + frame.text + '</p>' +
+      '<details><summary>Read the other message</summary>' + privateMessage(group === 'A' ? 'B' : 'A', dish) + '</details>' +
+      '<div class="row"><button id="again">Try again</button></div>');
+    document.querySelector('#again').onclick = start;
+  };
+}
+
+document.querySelector('#restart').onclick = start;
+start();
+  </script>
+</body>
+</html>

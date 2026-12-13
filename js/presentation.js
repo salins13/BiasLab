@@ -6,8 +6,8 @@ export const pilotFields={
 export function workshopActions(state={},run,module,hasNext){
  if(!run)return [['start','Start demonstration']];
  if(module.kind==='quiz'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Compare with everyone who started']];
- if(module.kind==='wedding')return state.phase==='open'?[['close','Close dish selection']]:[['next','Start A1 · Geographical sampling']];
- if(module.kind==='weddingRecall'&&state.phase==='revealed')return state.teach?[['back','Back to results']]:[['teach','Teaching takeaway']];
+ if(module.kind==='welcomeDrinks')return state.phase==='open'?[['close','Close drink selection']]:[['next','Start A1 · Geographical sampling']];
+ if(module.kind==='drinkRecall'&&state.phase==='revealed')return state.teach?[['back','Back to results']]:[['teach','Teaching takeaway']];
  if(module.frames?.[0]?.visual?.kind==='medication'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Show why patients stopped']];
  const canAdvance=(run.stage+1)<(module.stages||1);
  if(module.kind==='followup'&&state.phase==='revealed'&&!state.teach&&state.frame<module.frames.length-1){

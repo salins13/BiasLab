@@ -1,4 +1,4 @@
-import {recallResults} from './wedding.js';
+import {recallResults} from './drinks.js';
 import {sleepTimes,firstUse,sleepTables} from './sleep.js';
 import {SKIP,asObj,parse,valid,mean,median,fmt,pct,percent,rng} from './core.js';
 import {makePrompt,choiceLabels} from './modules.js';
@@ -32,8 +32,8 @@ export function quizFrame(frame,summary,i){
 }
 export function summarize(m,room,run,mock=false){
  const data=Array.from({length:m.stages||1},(_,s)=>roundData(room,run,s)), d=data.map(z=>Object.fromEntries(Object.entries(z).filter(([,v])=>v!==SKIP))), rows=(s,g)=>Object.entries(d[s]||{}).filter(([u])=>!g||run.assign?.[u]===g).map(([,v])=>v);
- if(m.kind==='weddingRecall')return recallResults(room,run,d[0]);
- if(m.kind==='wedding')return {total:Object.keys(d[0]).length,note:m.presenterNote};
+ if(m.kind==='drinkRecall')return recallResults(room,run,d[0]);
+ if(m.kind==='welcomeDrinks')return {total:Object.keys(d[0]).length,note:m.presenterNote};
  const groups=m.arms||['All'];let table=null,bars=[],clouds=[],extraTables=[],note='Descriptive classroom results. A difference is not guaranteed.';
  if(m.kind==='nets'){
    const votes=d.slice(0,run.stage===0?1:2).map(v=>Object.values(v));
