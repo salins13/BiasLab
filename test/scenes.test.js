@@ -118,7 +118,7 @@ test('B1 repeats both approaches at the same speed and shows an impact star only
 test('The two painting captions differ, with exactly the same image',()=>{
  const [a,b]=['A','B'].map(group=>makePrompt(modules.B3,group,0,{},defaults));
  assert.match(a.caption,/Ca’ Pesaro/);
- assert.match(b.caption,/computer generated/);
+ assert.equal(b.caption,'This is an AI generated painting');
  assert.equal(renderVisual(a.visual),renderVisual(b.visual));
  assert.match(renderVisual(b.visual),/abstract-painting\.jpg/);
 });
