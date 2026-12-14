@@ -192,7 +192,8 @@ test('A2 shows the nested workshop sample alongside the audience results only on
  const html=screen.html();
  assert.match(html,/Who was available to answer\?.*All researchers.*Did not attend.*Chose to attend this workshop.*Did not answer.*Answered the poll.*Our sample/s);
  assert.equal(html.split('Views unknown').length-1,2);
- assert.match(html,/Group sizes are illustrative.*Audience aggregates.*Yes.*31.*No.*9/s);
+ assert.doesNotMatch(html,/Group sizes are illustrative/);
+ assert.match(html,/Audience aggregates.*Yes.*31.*No.*9/s);
 });
 
 async function neighbourhood(t,{preview=false,hint=false}={}){

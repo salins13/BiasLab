@@ -830,8 +830,7 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .ws-silent{--ws-mark:#295989}
 .ws-respondents{background:var(--teal);color:white;--ws-mark:var(--teal)}
 .workshop-sample .ws-group svg{width:clamp(56px,11cqw,100px);height:auto;border-radius:0;margin:0 0 .15em}
-.ws-group span,.workshop-sample small{font-size:.84em;font-weight:500}
-.workshop-sample small{display:block;margin-top:.4em;font-size:clamp(12px,1.95cqw,16px);color:#516777}
+.ws-group span{font-size:.84em;font-weight:500}
 @container (max-width:520px){
  .ws-population{grid-template-columns:1fr}
  .ws-absent{grid-template-columns:auto auto;justify-content:center;justify-items:start;gap:.1em .75em;padding-block:.1em}

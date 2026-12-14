@@ -59,7 +59,6 @@ function workshopSample(){
     ${group('respondents','Answered the poll','Our sample')}
    </div>
   </div>
-  <small>Group sizes are illustrative</small>
  </div>`;
 }
 
