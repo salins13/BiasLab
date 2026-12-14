@@ -54,13 +54,18 @@ test('B9 changes only the expert reading for one untimed image',()=>{
  assert.deepEqual(m.arms,['A','B']);
  assert.equal(m.stages||1,1);
  const [a,b]=m.arms.map(arm=>makePrompt(m,arm,0,{},defaults));
- assert.match(a.caption,/expert.*one coloured line/i);
- assert.match(b.caption,/expert.*two coloured lines/i);
+ assert.equal(a.caption,'An expert marked this test as negative.');
+ assert.equal(b.caption,'An expert marked this test as positive.');
  assert.deepEqual({...a,caption:b.caption},b);
  assert.equal(a.fields.length,1);
- assert.match(a.fields[0].text,/how many coloured lines/i);
- assert.deepEqual(a.fields[0].options,['One line','Two lines']);
- assert.ok(valid(a,{q:'One line'})&&valid(b,{q:'Two lines'}));
+ assert.equal(a.fields[0].text,'In your opinion, is this test positive or negative?');
+ assert.deepEqual(a.fields[0].options,['Positive','Negative']);
+ for(const prompt of [a,b]){
+  for(const q of ['Positive','Negative'])assert.ok(valid(prompt,{q}));
+  for(const q of ['One line','Two lines'])assert.ok(!valid(prompt,{q}));
+  assert.ok(valid(prompt,SKIP));
+ }
+ assert.equal(makePrompt(m,'A',1,[{q:'Positive'}],defaults),null);
  assert.equal(valid(b,{q:'Red majority'}),false);
  assert.equal(a.duration,undefined);
  assert.equal(a.visual.kind,'rapidTest');

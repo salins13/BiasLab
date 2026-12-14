@@ -39,7 +39,7 @@ test('B10 reports zero changes separately from missing denominators',()=>{
  assert.deepEqual(r.table.rows[1].slice(1),[0,'—','—','—','—']);
  assert.match(report([]).note,/No valid paired responses/);
 });
-test('B9 compares line counts by assigned reading, excluding skips and invalid answers',()=>{
+test('B9 compares positive and negative votes by expert reading, excluding skips and old line counts',()=>{
  const m=modules.B9,run={id:'r',assign:{}},room={answers:{r_0:{}},packets:{}};
  const add=(arm,answers)=>answers.forEach(answer=>{
   const u='u'+Object.keys(run.assign).length;
@@ -47,16 +47,27 @@ test('B9 compares line counts by assigned reading, excluding skips and invalid a
   room.packets[u]={r_0:makePrompt(m,arm,0,{},defaults)};
   room.answers.r_0[u]=JSON.stringify(answer===SKIP?SKIP:{q:answer});
  });
- add('A',['One line','Two lines','One line',SKIP,'invalid']);
- add('B',[SKIP]);
- const sparse=summarize(m,room,run);
- assert.deepEqual(sparse.table.head,['Group','Expert reading','One line','Two lines']);
- assert.deepEqual(sparse.table.rows,[
-  ['Group A','One line','2/3 · 66.7%','1/3 · 33.3%'],
-  ['Group B','Two lines','—','—']
+ const empty=summarize(m,room,run);
+ assert.equal(empty.total,0);
+ assert.deepEqual(empty.table.head,['Group','Expert reading','Positive','Negative']);
+ assert.deepEqual(empty.table.rows,[
+  ['Group A','Negative','—','—'],
+  ['Group B','Positive','—','—']
  ]);
- add('B',['Two lines','Two lines']);
+ add('A',['Negative','Positive','Negative',SKIP,'invalid','One line']);
+ add('B',[SKIP,'Two lines']);
+ // Even a valid response from an older room must not become a test interpretation.
+ run.assign.old='A';
+ room.packets.old={r_0:{fields:[{type:'choice',key:'q',options:['One line','Two lines']}]}};
+ room.answers.r_0.old=JSON.stringify({q:'Two lines'});
+ const sparse=summarize(m,room,run);
+ assert.equal(sparse.total,3);
+ assert.deepEqual(sparse.table.rows,[
+  ['Group A','Negative','1/3 · 33.3%','2/3 · 66.7%'],
+  ['Group B','Positive','—','—']
+ ]);
+ add('B',['Positive','Positive']);
  const r=summarize(m,room,run);
  assert.equal(r.total,5);
- assert.deepEqual(r.table.rows[1],['Group B','Two lines','0/2 · 0%','2/2 · 100%']);
+ assert.deepEqual(r.table.rows[1],['Group B','Positive','2/2 · 100%','0/2 · 0%']);
 });

@@ -16,6 +16,8 @@ const q=(text,options,key='q')=>({key,text,type:'choice',options});
 const num=(text,min,max)=>({key:'q',text,type:'number',min,max});
 const p=(fields,extra={})=>({fields,...extra});
 const yn=['Yes','No'];
+const expertReadings={A:'Negative',B:'Positive'};
+const rapidChoices=['Positive','Negative'];
 const handwashingIntro='Sometimes people forget to wash their hands before a meal.';
 const plus=['Yes','No','Not enough information'];
 // Realtime Database rejects undefined values, including optional fields on a reveal.
@@ -179,15 +181,15 @@ B8:{title:'Headaches in the past month',questionTitle:'Headaches in the Past 30 
  prompt:({a,s,own})=>s===0?p([q('Think back over the past 30 days. Did you have a headache at any point during that time?',yn)],{sensitive:true}):a==='B'&&own[0]?.q==='No'?p([q('In the past 30 days, did you have a headache, even if it lasted only a few minutes?',yn)],{sensitive:true,caption:'It could be something as simple as a mild headache after a long day, travelling or getting too little sleep.'}):null,
  card:card('Interviewer-administered observational studies','Use an identical script and standardized probes across groups.','Check interviewer training, protocol fidelity and comparability across participants.',nh([9,11],[10,11]),'Additional reports can reflect higher sensitivity, different interpretation or false positives.')},
 B9:{title:'Reading a rapid test',questionTitle:'Reading a Rapid Test',arms:arm,kind:'expert',
- readings:{A:'One line',B:'Two lines'},
- prompt:({a,s})=>s?null:p([q('How many coloured lines can you see in the test window?',['One line','Two lines'])],{
-  caption:a==='A'?'An expert marked this test as showing one coloured line.':'An expert marked this test as showing two coloured lines.',
+ readings:expertReadings,options:rapidChoices,
+ prompt:({a,s})=>s?null:p([q('In your opinion, is this test positive or negative?',rapidChoices)],{
+  caption:'An expert marked this test as '+expertReadings[a].toLowerCase()+'.',
   visual:{kind:'rapidTest'}
  }),
- frames:[{title:'One image, two expert readings',visual:{kind:'rapidTest',reveal:true},showOnDashboard:true,
-  text:'Both groups saw the same image. The line under C is dark and the line under T is faint.\n\nGroup A was told an expert saw one line. Group B was told the expert saw two. Both readings were scripted for this exercise.\n\nDid the expert’s reading influence what you saw?'}],
- presenterNote:'Compare the percentage who reported one line in each group. If prior information systematically changes how often observers miss the faint line, this illustrates differential misclassification. Screen brightness and chance can also affect the results. This is a visual exercise using a mock test.',
- card:card('Studies that rely on an observer’s judgement','Ask observers to record an independent reading before sharing anyone else’s assessment.','Check whether assessors knew the group or an earlier reading, and compare their errors against a common reference.',nh([9,11,12],[10]),'One image can illustrate a missed line. Assessing false alarms would also require images with only one line.')},
+ frames:[{title:'One image, two expert opinions',visual:{kind:'rapidTest',reveal:true},showOnDashboard:true,
+  text:'Both groups saw the same image. Group A was told the expert marked it negative. Group B was told the expert marked it positive. Both opinions were scripted for this exercise.\n\nDid the expert’s opinion influence how you interpreted the faint line at T?'}],
+ presenterNote:'Compare the percentage who chose Positive in each group. Ask whether the expert’s opinion affected their judgement. This exercise measures how people interpret the image. A difference could also arise by chance or from differences in screen brightness.',
+ card:card('Studies that rely on an observer’s judgement','Ask observers to record an independent reading before sharing anyone else’s assessment.','Check whether assessors knew the group or an earlier reading, and compare their judgements against a common reference.',nh([9,11,12],[10]),'Knowing an earlier opinion can influence how an observer interprets an ambiguous result. A difference here cannot tell us whether participants saw the image differently or deferred to the expert.')},
 B10:{title:'Dengue hotspots',questionTitle:'Mapping Dengue Cases',arms:arm,stages:2,kind:'hotspot',
  prompt:({a,s,own})=>s&&(!own[0]||own[0]===SKIP)?null:p([q('Looking only at the distribution of this week’s dengue cases, do you see unusual clustering within the outlined ward?',yn)],{
   caption:'Each dot shows one new dengue case reported this week in Kadalpuram. Look at the ward with the dark outline.',

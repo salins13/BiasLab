@@ -261,7 +261,7 @@ async function presenter(){
  if(phase==='revealed'&&!st.teach)mountReveal(el('controls'),st.result?.frame);
  if(phase==='revealed'){const summary=room.exports?.[r.id]?.summary||st.result?.summary;
  const notes=m?.kind==='drinkRecall'?[summary?.note,m.card.caveat].filter(Boolean):facilitatorNotes(summary);
- if(m?.kind==='drinkRecall'&&!st.teach)el('controls').insertAdjacentHTML('beforeend',summaryHTML(summary));
+ if((m?.kind==='drinkRecall'||m?.kind==='expert')&&!st.teach)el('controls').insertAdjacentHTML('beforeend',summaryHTML(summary));
  if(mapOnly(st.result?.frame)&&summary){
   el('controls').insertAdjacentHTML('beforeend','<details><summary>Review paired responses</summary>'+summaryHTML(summary)+'</details>');
  }

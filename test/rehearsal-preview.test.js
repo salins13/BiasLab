@@ -181,6 +181,27 @@ test('A2 asks about willingness to attend before revealing volunteer selection',
  assert.doesNotMatch(phone.html()+fields,/Make your observation|volunteer selection|useful way/i);
 });
 
+test('B9 shows the same unmarked image and one independent interpretation question to both groups',async t=>{
+ const saved=globalThis.FormData;
+ t.after(()=>{globalThis.FormData=saved;});
+ globalThis.FormData=class {constructor(form){this.get=k=>form[k];}};
+ const images=[];
+ for(const [arm,reading,opposite] of [['A','negative','Positive'],['B','positive','Negative']]){
+  const phone=await page('?role=preview&mode=local&exercise=B9&version='+arm);
+  assert.ok(phone.html().includes('An expert marked this test as '+reading+'.'));
+  const fields=phone.node('fields').innerHTML;
+  const image=phone.node('visual').innerHTML;
+  assert.match(image,/rapid-test\.webp/);
+  images.push(image);
+  assert.doesNotMatch(phone.html()+fields+image,/how many|one line|two lines|faint|scripted/i);
+  assert.ok(fields.includes('In your opinion, is this test positive or negative?'));
+  assert.deepEqual([...fields.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(m=>m[1]),['Positive','Negative']);
+  await phone.node('answerForm').onsubmit({target:{q:opposite},preventDefault(){}});
+  assert.match(phone.html(),/Preview complete/);
+ }
+ assert.equal(images[0],images[1]);
+});
+
 test('Contextual headings appear on phones for each group and every assigned round',async()=>{
  const titles={
   A1:'Estimate the disease prevalence',
