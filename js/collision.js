@@ -66,6 +66,21 @@ export function collisionScene(showStar, motion) {
   `;
 }
 
+// One SVG clock keeps both approaches and the impact in sync on each screen.
+export function collisionComparison(motion) {
+  return `<div class="speed-pair">
+    <div class="speed-labels">
+      <div>Group A <strong>“hit”</strong></div>
+      <div>Group B <strong>“smashed into”</strong></div>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1016 230" role="img"
+      aria-label="The cars move at the same speed and meet at the same time. Only Group B, on the right, sees a star at impact.">
+      <g data-version="A">${collisionScene(false,motion)}</g>
+      <g data-version="B" transform="translate(516 0)">${collisionScene(true,motion)}</g>
+    </svg>
+  </div>`;
+}
+
 // Pause the SVG clock in place so playback never rebuilds the answer form.
 export function mountCollision(root) {
   const svg = root?.querySelector?.('svg');

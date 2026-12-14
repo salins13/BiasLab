@@ -115,6 +115,10 @@ function showSharedQuestion(id,step){
 function revealFrameHTML(frame){
  if(frame.handwashing)return handwashingView(frame,escape);
  const kind=frame.visual?.kind;
+ if(kind==='collisionPair'){
+  const motion=frame.visual.playback==='replay'||!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return '<div class="stimulus">'+renderVisual(frame.visual,{motion})+'</div><p>'+escape(frame.text)+'</p>';
+ }
  if(kind==='study')return '<div class="stimulus">'+renderVisual(frame.visual)+'</div><p class="study-explanation">'+escape(studyExplanation(frame))+'</p>';
  if(kind==='helmets'||kind==='rowSample')return renderVisual(frame.visual);
  if(kind==='street'||kind==='followup'){
@@ -331,7 +335,7 @@ async function presenter(){
  }
  if(phase==='revealed'){const summary=room.exports?.[r.id]?.summary||st.result?.summary;
  const notes=m?.kind==='drinkRecall'?[summary?.note,m.card.caveat].filter(Boolean):facilitatorNotes(summary);
- if((m?.kind==='drinkRecall'||m?.kind==='expert')&&!st.teach)el('controls').insertAdjacentHTML('beforeend',summaryHTML(summary));
+ if((m?.kind==='drinkRecall'||m?.kind==='expert'||st.result?.frame?.visual?.kind==='collisionPair')&&!st.teach)el('controls').insertAdjacentHTML('beforeend',summaryHTML(summary));
  if(mapOnly(st.result?.frame)&&summary){
   el('controls').insertAdjacentHTML('beforeend','<details><summary>Review paired responses</summary>'+summaryHTML(summary)+'</details>');
  }
@@ -340,7 +344,7 @@ async function presenter(){
  if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
  el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row(btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
- for(const [id,fn] of Object.entries({start:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),restartHelmets:()=>reveal(0),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
+ for(const [id,fn] of Object.entries({start:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),restartHelmets:()=>reveal(0),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),replayCars:()=>reveal(st.frame,false,'replay'),freezeCars:()=>reveal(st.frame,false,'freeze'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
  if(selfPaced(r)){
   const {inProgress,finished,stopped}=quizCounts(room,r);
   el('stats').textContent=eligible.length+' joined · '+inProgress+' in progress · '+finished+' finished · '+stopped+' stopped or skipped';
@@ -418,6 +422,13 @@ async function presenter(){
   const toggle=sampleAction==='toggleHeads'&&same;
   const equal=same&&!!previous.equal;
   frame=helmetFrame(i+1,toggle?!equal:equal,toggle?(previous.revision||0)+1:0);
+ }
+ if(frame.visual?.kind==='collisionPair'){
+  const previous=live.state.result?.frame?.visual;
+  if(previous?.kind==='collisionPair'){
+   const visual=sampleAction?{...frame.visual,playback:sampleAction,revision:(previous.revision||0)+1}:previous;
+   frame={...frame,visual};
+  }
  }
  if(frame.visual?.kind==='street'&&frame.visual.stage==='change'){
   const prev=live.state.result?.frame?.visual;
@@ -776,7 +787,7 @@ async function projector(){
   return;
  }
  const sample=st?.result?.frame?.visual;
- const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup','study'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+(sample.revision??sample.value):'';
+ const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup','study','collisionPair'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+(sample.revision??sample.value):'';
  if(key&&key===sampleKey)return;
  const sameStudy=key&&sample.kind==='study'&&sampleKey.startsWith(st.turn+'|'+st.frame+'|');
  sampleKey=key;

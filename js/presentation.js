@@ -59,7 +59,8 @@ export function workshopActions(state={},run,module,hasNext){
  if(state.phase==='revealed'){
    if(state.teach)return [...(hasNext?[['next','Start next demonstration']]:[['start','Start selected demonstration']]),['back','Back to results']];
    if(state.frame+1<module.frames.length)return [['revealNext','Next reveal'],['teach','Teaching takeaway']];
-   return [['teach','Teaching takeaway'],...(hasNext?[['next','Start next demonstration']]:[['start','Start selected demonstration']])];
+   const playback=module.frames[state.frame]?.visual?.kind==='collisionPair'?[['freezeCars','Freeze at impact'],['replayCars','Replay both']]:[];
+   return [...playback,['teach','Teaching takeaway'],...(hasNext?[['next','Start next demonstration']]:[['start','Start selected demonstration']])];
  }
  return [['start','Start demonstration']];
 }

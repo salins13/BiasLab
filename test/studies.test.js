@@ -217,4 +217,56 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   assert.match(projector.html(),/Researcher → Reviewer/);
   assert.match(phone.html(),/Please look at the projector/);
  }
+
+ // B1 keeps the star private until the two versions are compared on one clock.
+ host.focus();
+ host.node('module').onchange({target:{value:'B1'}});
+ await click('start');
+ const {state:{turn},run,packets}=room;
+ for(const [uid,arm] of Object.entries(run.assign)){
+  assert.deepEqual(packets[uid][turn].visual,{kind:'cars',showStar:arm==='B'});
+ }
+ assert.equal(phone.node('visual').innerHTML,renderVisual(packets.id0[turn].visual));
+ assert.doesNotMatch(projector.html(),/smashed into|#ffb12f|data-version/);
+ const speeds=Object.fromEntries(Object.keys(members).map((uid,i)=>[uid,JSON.stringify({q:30+i})]));
+ (room.answers??={})[turn]=speeds;
+ await click('close');
+ assert.doesNotMatch(host.html()+projector.html(),/data-version|#ffb12f/);
+ function compareCars(motion){
+  const visual=room.state.result.frame.visual;
+  assert.equal(visual.kind,'collisionPair');
+  const pair=renderVisual(visual,{motion});
+  assert.equal((pair.match(/<svg\b/g)||[]).length,1);
+  assert.match(pair,/Group A .*“hit”.*Group B .*“smashed into”/s);
+  const [a,b]=pair.split('data-version="B"');
+  assert.match(a,/data-version="A"/);
+  assert.doesNotMatch(a,/#ffb12f/);
+  assert.match(b,/fill="#ffb12f"/);
+  if(motion)assert.equal((pair.match(/type="translate"/g)||[]).length,4);
+  else assert.doesNotMatch(pair,/<animate/);
+  for(const pane of [host,projector])assert.ok(pane.html().includes(pair));
+  assert.match(phone.html(),/Please look at the projector/);
+  assert.equal(phoneState(room.state).result,undefined);
+  assert.equal(room.exports[run.id].summary.total,40);
+  assert.deepEqual(room.answers[turn],speeds);
+ }
+ await click('show');
+ compareCars(false); // Reduced motion starts at impact.
+ await click('teach');
+ globalThis.matchMedia=()=>({matches:false});
+ await click('back');
+ compareCars(true);
+ await click('replayCars');
+ const revision=room.state.result.frame.visual.revision;
+ await click('replayCars');
+ assert.ok(room.state.result.frame.visual.revision>revision);
+ compareCars(true);
+ await click('freezeCars');
+ compareCars(false);
+ await click('teach');
+ await click('back');
+ compareCars(false);
+ globalThis.matchMedia=()=>({matches:true});
+ await click('replayCars');
+ compareCars(true);
 });

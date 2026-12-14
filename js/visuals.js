@@ -1,5 +1,5 @@
 import {renderStudy} from './study-charts.js';
-import {collisionScene} from './collision.js';
+import {collisionScene,collisionComparison} from './collision.js';
 import {medicationFlow} from './medication.js';
 import {renderStreet} from './street.js';
 import {renderHelmets} from './helmets.js';
@@ -97,6 +97,7 @@ case 'people':{const fills={good:T,bad:R,unknown:G};
  for(const [j,g] of v.groups.entries()){const x=13+(j%2)*242,y=10+Math.floor(j/2)*125;s+=rounded(x,y,232,117,'#fff')+label(x+10,y+20,g[0]);let i=0;for(const [n,fill] of g[1])for(let k=0;k<n;k++,i++)s+=person(x+13+(i%20)*10.6,y+35+Math.floor(i/20)*15,fills[fill]||K);}
  if(v.legend)for(const [j,[kind,name]] of v.legend.entries()){const x=35+j*140;s+=person(x,271,fills[kind]||K)+label(x+12,277,name);}
  break;}
+case 'collisionPair':return collisionComparison(motion&&v.playback!=='freeze');
 case 'cars':{
  const alt='Two cars approach and make contact.'+(v.showStar?' A star appears at impact.':'');
  return svg(collisionScene(v.showStar,motion), alt, 230);

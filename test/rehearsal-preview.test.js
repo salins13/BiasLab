@@ -135,6 +135,8 @@ test('B1 opens the looping animation above an immediately usable speed question 
    const visual=phone.node('visual').innerHTML,fields=phone.node('fields').innerHTML;
    assert.match(phone.html(),/id="visual"[\s\S]*id="fields"/);
    assert.match(visual,/<animateTransform\b[^>]*repeatCount="indefinite"/);
+   assert.equal(visual.includes('#ffb12f'),version==='B');
+   assert.doesNotMatch(visual,/speed-pair/);
    assert.doesNotMatch(phone.html()+fields,/View image|after it disappears|timedSkip/);
    assert.match(fields,version==='A'?/when they hit each other\?/:/when they smashed into each other\?/);
    assert.match(fields,/kilometres per hour\.[\s\S]*<input[^>]+type="number"/);
