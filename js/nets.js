@@ -12,7 +12,7 @@ const risks={
  rows:rows.map(([label,values])=>[label,...arms.map(g=>values(g).join('/')+' ('+rate(values(g))+')')])
 };
 const visual=view=>({kind:'nets',view});
-const proposal='A researcher suggests, “For a fair comparison, let’s compare children who used nets regularly, then separately compare those who didn’t.”';
+const proposal='A researcher suggests, “Let’s compare the six-month risk of malaria between the free-net group and the usual-practice group. We’ll do this twice — once among children who used nets regularly and once among children who didn’t.”';
 export const netExercise={
  title:'Free mosquito nets and malaria',kind:'nets',stages:2,options:labels,
  prompt:({s})=>({
