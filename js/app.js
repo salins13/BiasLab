@@ -179,11 +179,11 @@ async function presenter(){
   });
  }
  function queue(task){if(automatic)return automatic.then(()=>queue(task));if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;broadcast();syncSoon();});}
- // Never issue new packets or score the old B6 using a different exercise.
+ // Keep previous questions and saved choices separate from the current answer key.
  function previousRun(live){
   const r=live?.run;
   return r&&(!Object.hasOwn(modules,r.module)||
-   (r.module==='A7'&&!r.riskDifference&&Object.values(live.packets||{}).some(x=>x[r.id+'_0']?.quiz&&!x[r.id+'_0'].fields[0].options.includes(modules.A7.key[0])))||
+   (r.module==='A7'&&r.quizVersion!==modules.A7.quizVersion)||
    (r.module==='B6'&&r.id!==live.drinks?.opening)||
    (r.module==='B6Final'&&(r.id!==live.drinks?.closing||r.opening!==live.drinks?.opening)));
  }
@@ -208,7 +208,7 @@ async function presenter(){
   },40);
  }
  async function attach(id){
-  room=null;sid=id;
+  room=null;sid=id;selected='B6';
   history.replaceState(null,'',url('presenter'));
   stopWatching?.();stopFeed();hostShell=false;autoFailed=false;statsKey='';
   let redraw;
@@ -272,7 +272,7 @@ async function presenter(){
    row(participantLink+projectLink)+'<div id="phonePreview"></div>'+roomCode);
   return panel('<p class="eyebrow">Audience access</p><h2>Join & project</h2><div id="qr"></div><p>'+participantLink+'</p>'+row(btn('Copy join link','copy',true)+projectLink)+roomCode);
  }
- function shell(){hostShell=true;selected=room.run?.module||'B6';const grouped=exerciseOptions({showCodes:true});app.innerHTML=
+ function shell(){hostShell=true;selected=room.run?.module||selected;const grouped=exerciseOptions({showCodes:true});app.innerHTML=
  '<div class="presenter-layout">'+panel(heading(local?'Rehearsal · mock only':'Live workshop','Run the workshop')+'<p id="status" role="status" class="workshop-message"></p><label for="module" class="field-label">Demonstration</label><select id="module">'+grouped+'</select><div id="controls" class="current-step"></div><p id="stats" class="muted workshop-stats"></p><details id="currentTools"><summary>More demonstration actions</summary><div id="extraActions"></div></details>')+
  accessPanel()+'</div>'+
  panel('<details><summary>Preview & pilot settings</summary><div id="pilot"></div></details>'
@@ -311,6 +311,16 @@ async function presenter(){
  }}));
  bind('delete',()=>queue(async()=>{if(confirm('Permanently delete this workshop and invalidate its join link?')){await backend.patch(sid,{'':null});stopWatching?.();stopFeed();room=null;sid='';hostShell=false;statsKey='';history.replaceState(null,'',url('presenter'));home();}}));}
  function render(){if(previousRun(room)){
+  if(room.run.module==='A7'){
+   app.innerHTML=panel(heading('Methodology challenge','This challenge used earlier questions','The answers are saved. End this challenge to continue in the same room with the new questions.')+btn('End earlier challenge','endEarlierQuiz')+'<p id="status"></p>');
+   bind('endEarlierQuiz',()=>queue(async()=>{
+    const current=await backend.get(sid);
+    if(current.run?.module!=='A7'||!previousRun(current))return;
+    hostShell=false;statsKey='';selected='A7';
+    await clear(false);
+   }));
+   return;
+  }
   app.innerHTML=panel(heading('Earlier workshop version','This exercise has changed','Your previous responses are preserved. Use a new session for the revised exercises.')+link('Open presenter dashboard',url('presenter','')));
   return;
  }
@@ -401,7 +411,7 @@ async function presenter(){
   if(live.drinks?.closing)throw new Error('This session already has a closing activity.');
   if(!Object.keys(openingChoices(live,live.drinks?.opening)).length)throw new Error('Start Welcome drinks and collect drink choices first.');
  }
- selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts},...(id==='A7'?{riskDifference:true}:{}),...(['A7','B8'].includes(id)?{selfPaced:true}:{})};
+ selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts},...(id==='A7'?{quizVersion:modules.A7.quizVersion}:{}),...(['A7','B8'].includes(id)?{selfPaced:true}:{})};
  const linkChanges={};
  if(id==='B6')linkChanges.drinks={opening:r.id};
  if(id==='B6Final'){

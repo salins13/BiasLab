@@ -34,7 +34,7 @@ test('A7 counts each participant independently, including a first answer pending
  assert.deepEqual(summary.table.rows.map(row=>row[1]),['2/4 · 50%','1/3 · 33.3%','1/1 · 100%']);
  const reveal=quizFrame(m.frames[1],summary,1);
  assert.equal(reveal.table.rows[0][1],'1/1 · 100%');
- assert.doesNotMatch(JSON.stringify(reveal),/score|explanation|outsider|noPacket|5 percentage points/);
+ assert.doesNotMatch(JSON.stringify(reveal),/score|explanation|outsider|noPacket|Odds ratio|25% lower|Modified Poisson/);
  // Acknowledgement moves the choice to history without changing its contribution.
  room.answers.quiz_progress.pending=[wrong];
  delete room.answers.quiz_0.pending;

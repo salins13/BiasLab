@@ -103,7 +103,7 @@ test('A7 participants progress independently after one start, including reload, 
  assert.match(stopped.screen(),/Level 1 of 3/);
  await phones[0].click('quizNext');
  assert.match(phones[0].screen(),/Level 2 of 3/);
- await stopped.answer('25 percentage points');
+ await stopped.answer('Risk difference');
  await skipped.click('pass');
  await sync();
  assert.equal(host.node('stats').textContent,'3 joined · 2 in progress · 0 finished · 1 stopped or skipped');
@@ -114,6 +114,7 @@ test('A7 participants progress independently after one start, including reload, 
  assert.match(skipped.screen(),/Final score · 3 points.*0 of 3 answered/);
  assert.match(phones[0].screen(),/Level 2 of 3/);
 
+ assert.match(phones[0].node('fields').innerHTML,/0\.75.*0\.55.*1\.02/);
  await phones[0].answer(modules.A7.key[1]);
  await sync();
  assert.match(phones[0].screen(),/Your score is 5 points/);
@@ -125,12 +126,14 @@ test('A7 participants progress independently after one start, including reload, 
  await sync();
  assert.match(stopped.screen(),/Final score · 1 point.*1 of 3 answered/);
  assert.match(stopped.screen(),/Incorrect \(−2\)/);
- assert.doesNotMatch(stopped.screen(),/quizNext|Odds ratio|Modified Poisson/);
+ assert.match(stopped.screen(),/Your answer was Risk difference.*case-control/s);
+ assert.doesNotMatch(stopped.screen(),/quizNext|25% lower|Modified Poisson/);
  await phones[0].answer(modules.A7.key[2]);
  await sync();
  assert.equal(host.node('stats').textContent,'3 joined · 0 in progress · 1 finished · 2 stopped or skipped');
  assert.match(phones[0].screen(),/Final score · 6 points.*3 of 3 answered/);
- assert.doesNotMatch(phones[0].screen(),/25 percentage points/);
+ assert.match(phones[0].screen(),/Your answer was Odds ratio.*25% lower.*Modified Poisson/s);
+ assert.doesNotMatch(phones[0].screen(),/Your answer was Risk difference/);
  assert.match(stopped.screen(),/Final score · 1 point</);
 
  await host.click('close');
@@ -142,7 +145,7 @@ test('A7 participants progress independently after one start, including reload, 
  await host.click('revealNext');
  projector.refresh();
  assert.match(projector.screen(),/All initial respondents/);
- assert.doesNotMatch(projector.screen(),/Final score|Your answer was|Odds ratio|Modified Poisson/);
+ assert.doesNotMatch(projector.screen(),/Final score|Your answer was|Odds ratio|25% lower|Modified Poisson/);
  const summary=room().exports[run].summary;
  assert.deepEqual(summary.table.rows.map(row=>row[1]),['1/2 · 50%','0/1 · 0%','1/1 · 100%']);
  for(const phone of phones){

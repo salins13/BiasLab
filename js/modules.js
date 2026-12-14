@@ -37,14 +37,20 @@ function fabricSpots(count){
 }
 const quizStart=3;
 export const quizReward=1,quizPenalty=2;
+const riskInterpretation='The estimated risk was 25% lower, but the interval includes no difference.';
 const quiz=[
- q('What is the risk difference (Block A − Block B)?',['5 percentage points','15 percentage points','25 percentage points','35 percentage points']),
  q('Researchers select people with and without a disease, then ask about past exposure. Which measure would they usually report for the link between exposure and disease?',['Risk difference','Incidence proportion','Odds ratio','Prevalence ratio']),
+ q('A cohort study reports an adjusted risk ratio of 0.75 (95% CI 0.55–1.02) for illness in the exposed group compared with the unexposed group. Which interpretation is most accurate?',[
+  'The estimated risk was 25% lower, and the interval rules out equal risks.',
+  riskInterpretation,
+  'The estimated risk was 75% lower, but the interval includes no difference.',
+  'The interval shows that the two groups had equal risks.'
+ ]),
  q('A cohort study records whether each person became ill. Which method directly estimates a risk ratio while accounting for differences such as age?',['Modified Poisson with robust standard errors','Ordinary logistic regression by exponentiating the exposure coefficient','Cox regression without time data','Multinomial logistic regression'])
-], key=['5 percentage points','Odds ratio','Modified Poisson with robust standard errors'];
+], key=['Odds ratio',riskInterpretation,'Modified Poisson with robust standard errors'];
 const quizExplanations=[
- 'Subtract the risk in Block B from the risk in Block A. The risk difference is 20% − 15% = 5 percentage points. That means 5 more students fell ill per 100 in Block A than in Block B.',
  'This is a case-control study. Researchers compare the odds of past exposure in cases with the odds in controls. The measure is the odds ratio.',
+ 'An adjusted risk ratio of 0.75 suggests a 25% lower risk. The 95% confidence interval includes 1, so the data are also compatible with no difference in risk.',
  'Modified Poisson regression uses a log link to estimate adjusted risk ratios. Robust standard errors account for the binary outcome.'
 ];
 export const quizPoints=n=>(n<0?'−':'')+Math.abs(n)+(Math.abs(n)===1?' point':' points');
@@ -83,8 +89,7 @@ function quizPrompt({s,own}){
   score=previous.score;
  }
  return p([quiz[s]],{
-  quiz:{level:s+1,score,...(previous?{previous,history}:{})},
-  caption:s?'':'During a diarrhoeal outbreak in a hostel, 20% of students in Block A and 15% in Block B fell ill.'
+  quiz:{level:s+1,score,...(previous?{previous,history}:{})}
  });
 }
 export const choiceLabels={A:'Group A',B:'Group B',C:'Group C',D:'Group D',All:'All respondents'};
@@ -136,11 +141,11 @@ A6:{title:'Medication tolerance',questionTitle:'Five Years After Starting Treatm
  {...frame('Why did patients stop?','Of the 40 patients who stopped, 30 did so because of side effects. The survey missed all 30, so the three reports at the five-year visit give an incomplete picture of how patients tolerated the medicine.',{kind:'medication',stage:'reasons'}),showOnDashboard:true}],
  prompt:()=>p([q('What can you say about the medicine side effects?', ['Most tolerated it well','Most had side effects','Too little information to tell'])],{caption:'A clinic surveyed 60 patients about side effects five years after they started a medicine.',visual:{kind:'medication',stage:'visit'}}),
  card:card('Observational pharmacoepidemiology','Use an appropriate new-user design with a defined time zero and follow adverse effects after discontinuation as appropriate to the estimand.','Look for inclusion of incident versus prevalent users and reasons for stopping.',nh([2,4,6,13]),'Discontinuation may depend on other factors, not just adverse effects.')},
-A7:{title:'The methodology challenge',startingScore:quizStart,stages:3,kind:'quiz',key,revealLabel:'Show first answers from finishers',frames:[
+A7:{title:'The methodology challenge',quizVersion:'case-control-ci',startingScore:quizStart,stages:3,kind:'quiz',key,revealLabel:'Show first answers from finishers',frames:[
  frame('How did the finishers do at the start?','These are the first answers from people who completed all three levels. How well do they represent everyone who started?'),
  frame('Who stayed in the challenge?','Look back at the first question. How often did people who finished all three questions get it right, compared with those who stopped earlier? A difference would suggest that those who finished were already different at the start.')],
  prompt:quizPrompt,
- presenterNote:'Participants see their own scores. Only group results appear on the projector. Participants move through the levels at their own pace. Keep this dashboard open and connected until everyone has finished or stopped. Compare Level 1 accuracy across groups. Confidence and willingness to risk points may both affect who stays.',
+ presenterNote:'Participants see their own scores. Only group results appear on the projector. Participants move through the levels at their own pace. Keep this dashboard open and connected until everyone has finished or stopped. Compare Level 1 accuracy across groups. Confidence and willingness to risk points may both affect who stays. If the percentages are similar, ask whether losing participants always biases the estimate. A8 shows how missing outcomes can reverse a comparison.',
  card:card('Cohorts and longitudinal surveys','Preserve follow-up and compare baseline predictors in retained and lost participants.','Inspect missingness by group and baseline prognosis, and assess sensitivity analyses.',nh([13]),'A small live sample cannot establish a population retention effect.')},
 A8:{...followupExercise,
  card:card('Longitudinal cohorts','Follow up all participants and prespecify analysis and sensitivity analyses for missing outcomes.','Check proportions and reasons for loss by group, outcome tracing and missing-data assumptions.',nh([11,13]),'Do not assume missing outcomes are all unfavourable in real studies.')},

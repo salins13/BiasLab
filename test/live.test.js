@@ -109,7 +109,7 @@ test('90 live assignments, private scores, presenter reconnect and delayed recal
  await patch({state:{...room.state,teach:true,result:{...result,card:modules.A1.card}}});
  assert.equal(at('state/result'),null);
  assert.deepEqual(at('control/projection/result/card'),modules.A1.card);
- const quiz={module:'A7',id:'quiz',assign:each(()=>'All'),opts:defaults,riskDifference:true};
+ const quiz={module:'A7',id:'quiz',assign:each(()=>'All'),opts:defaults,quizVersion:modules.A7.quizVersion};
  await open({...quiz,stage:0});
  listening('answers/welcome_0','answers/quiz_0');
  const wrong=room.packets.member0.quiz_0.fields[0].options.find(q=>q!==modules.A7.key[0]);
@@ -233,7 +233,7 @@ test('an older workshop preserves original answers and shows results only to the
 
 test('self-paced A7 keeps one live turn and saves the first two levels per phone',async()=>{
  const db=database(),host=livePresenter(db),m=modules.A7;
- const run={id:'pace',stage:0,module:'A7',opts:defaults,assign:{a:'All',b:'All'},selfPaced:true,riskDifference:true};
+ const run={id:'pace',stage:0,module:'A7',opts:defaults,assign:{a:'All',b:'All'},selfPaced:true,quizVersion:modules.A7.quizVersion};
  const state={turn:'pace_0',phase:'open',step:1,activity:'A7',selfPaced:true};
  const packet=makePrompt(m,'All',0,{},defaults);
  await host.patch(sid,{'':{owner:host.user,state:waiting}});

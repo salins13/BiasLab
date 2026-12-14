@@ -13,6 +13,7 @@ async function page(href,rooms=new Map(),session,{reducedMotion=true,svg}={}){
  function node(id){
   if(!nodes.has(id))nodes.set(id,{innerHTML:'',isConnected:true,
    addEventListener(event,handler){this[event]=handler;},
+   insertAdjacentHTML(_,html){this.innerHTML+=html;},
    querySelector(){return null;},querySelectorAll(){return [];}});
   return nodes.get(id);
  }
@@ -70,6 +71,33 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  }
  assert.equal(phone.rooms.size,0);
  assert.deepEqual(JSON.parse(host.rooms.get(key)),room);
+});
+
+test('The presenter can end an earlier A7 without losing responses and restart in the same room',async()=>{
+ const room={owner:'rehearsal-owner',members:{guest:{joined:true}},
+  run:{id:'old',module:'A7',stage:0,selfPaced:true,riskDifference:true,assign:{guest:'All'},opts:defaults},
+  state:{phase:'open',turn:'old_0',activity:'A7',selfPaced:true,step:1,poll:'A7'},
+  answers:{old_progress:{guest:JSON.stringify(['5 percentage points'])},old_0:{guest:JSON.stringify({level:2,q:'Odds ratio'})}}};
+ const rooms=new Map([[key,JSON.stringify(room)]]),read=()=>JSON.parse(rooms.get(key));
+ const host=await page('?role=presenter&mode=local&room='+sid,rooms);
+ const click=id=>host.node(id).click({currentTarget:host.node(id)});
+ assert.match(host.html(),/End earlier challenge/);
+ assert.deepEqual(read(),room);
+ await click('endEarlierQuiz');
+ assert.match(host.html(),/Run the workshop/);
+ assert.equal(read().state.phase,'waiting');
+ assert.deepEqual(read().answers,room.answers);
+ assert.equal(host.node('module').value,'A7');
+ await click('start');
+ const {run,state,packets,answers}=read();
+ assert.equal(run.module,'A7');
+ assert.notEqual(run.id,'old');
+ assert.ok(run.quizVersion);
+ assert.equal(run.quizVersion,modules.A7.quizVersion);
+ assert.equal(state.phase,'open');
+ assert.equal(state.turn,run.id+'_0');
+ assert.deepEqual(packets.guest[state.turn],makePrompt(modules.A7,'All',0,{},defaults));
+ assert.deepEqual(answers,room.answers);
 });
 
 test('Resuming a retired A10 session preserves its answers without starting A10B',async()=>{
@@ -385,6 +413,7 @@ test('A7 introduces scoring, harder questions, stopping and privacy before the f
  const projector=await page('?role=projector&mode=local&room='+sid,rooms);
  for(const screen of [hostPreview,phone]){
   assert.match(screen.html(),/Level 1 of 3/);
+  assert.match(screen.node('fields').innerHTML,/select people with and without a disease.*Odds ratio/s);
   assert.doesNotMatch(screen.html(),/\bQuestion\s+\d+\b/i);
  }
  for(const screen of [hostPreview,phone,projector]){
@@ -395,8 +424,8 @@ test('A7 introduces scoring, harder questions, stopping and privacy before the f
   assert.match(html,/Skip +at any level to end the challenge and keep your current score/);
   assert.match(html,/Your individual score won’t be shown to the group/);
  }
- assert.ok(phone.html().indexOf('You start with')<phone.html().indexOf('During a diarrhoeal outbreak'));
- assert.doesNotMatch(projector.html(),/Block A|Block B|Final score|Your score ·|class="choice"/);
+ assert.match(phone.html(),/You start with.*id="fields"/s);
+ assert.doesNotMatch(projector.html(),/past exposure|Odds ratio|Final score|Your score ·|class="choice"/);
  assert.match(phone.node('fields').innerHTML,/>Skip<\/button>/);
  await hostPreview.node('pass').click({currentTarget:hostPreview.node('pass')});
  assert.match(hostPreview.html(),/Final score · 3 points/);
