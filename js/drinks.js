@@ -13,7 +13,7 @@ const card={
  prevent:'Record exposures before outcomes occur where possible. Use the same questions and prompts for both groups.',
  review:'Did cases and controls report past exposures in the same way? Could knowing the outcome affect how accurately they remembered?',
  items:{obs:[6,9],cc:[9,11]},
- caveat:'Only the illness message repeated the drink name. This reminder may have helped recall, so a difference cannot be attributed to the illness story alone.'
+ caveat:'Only the illness message repeated the drink name. The other message asked participants to picture a place. Both prompts could have affected recall, so we cannot isolate the effect of the illness story.'
 };
 const field=(text,options)=>({key:'q',text,type:'choice',options});
 const question='Which drink would you like?';
@@ -29,7 +29,7 @@ export const closing={
  title:'Which welcome drink did you choose?',kind:'drinkRecall',arms:['A','B'],
  prompt:()=>({drinkRecall:true,fields:[field('Which welcome drink did you choose at the beginning of today’s workshop?',answers)]}),
  frames:[{title:'One workshop, two messages',showOnDashboard:true,
-  text:'Some of you imagined falling ill. Others imagined meeting colleagues and enjoying the workshop. Only the illness message repeated your drink’s name. Did that reminder help? Compare how often each group recalled its choice. Recall bias can arise when people who become ill remember an earlier exposure differently from those who stay well.'}],
+  text:'One group imagined falling ill. The other planned an evening in Pondicherry. If you chose a place to visit, can you still picture it? Only the illness message repeated the name of the drink. How might these two messages have affected recall? Recall bias can arise when people who become ill remember an earlier exposure differently from those who stay well.'}],
  revealLabel:'Compare recall between groups',
  presenterNote:'Only participants who confirmed a welcome drink receive this question. Ask them to use the same phone and browser.',
  card
@@ -57,7 +57,7 @@ export function recallResults(room,run,responses){
   const correct=paired.filter(uid=>responses[uid].q===choices[uid].drink).length;
   const unknown=paired.filter(uid=>responses[uid].q===forgotten).length;
   const cell=x=>n?x+' ('+pct(x,n)+')':'—';
-  return [group==='A'?'Suspected food poisoning':'Meeting colleagues',members.length,n,cell(correct),cell(n-correct-unknown),cell(unknown)];
+  return [group==='A'?'Suspected food poisoning':'Evening in Pondicherry',members.length,n,cell(correct),cell(n-correct-unknown),cell(unknown)];
  });
  return {total,table:{head:['Message','Chose a drink','Answered','Same drink','Different drink','Couldn’t remember'],rows},
   note:'Percentages use everyone who answered the final question in each group, including “I don’t remember”. Skips and missing answers are excluded.'};
@@ -67,11 +67,15 @@ export function recallResults(room,run,responses){
 export function privateMessage(group,drink){
  if(!['A','B'].includes(group)||!drinks.includes(drink))return '';
  const story=group==='A'
-  ?'<h1>Oops!! You began to feel unwell.</h1>'+
+  ?'<p class="eyebrow">A few hours later</p><h1>Oops!! You began to feel unwell.</h1>'+
    '<img class="drinks-illness-art" src="assets/drinks-hospital.webp" width="900" height="600" alt="A patient with stomach pain resting in a hospital bed with an IV drip.">'+
    '<p>After having your <strong>'+drink+'</strong>, you developed severe abdominal cramps, vomiting and diarrhoea. You were admitted to hospital with suspected food poisoning.</p>'
-  :'<h1>You enjoyed the workshop.</h1><p>You caught up with colleagues, met some new people and spent the break exchanging stories about your work.</p>';
- return '<div class="drinks"><p class="eyebrow">A few hours later</p>'+story+'<p class="secret">Psst… keep this message to yourself!</p></div>';
+  :'<p class="eyebrow">Day 2</p><h1>An evening in Pondicherry</h1>'+
+   '<p>As you collect your drink, you start thinking about your plans for the evening after the workshop.</p>'+
+   '<p><strong>If you could visit just one place in Pondicherry this evening, where would you go?</strong></p>'+
+   '<p>Take a moment to think about the last time you were there. If you haven’t been there before, imagine your first visit.</p>'+
+   '<p><em>Hold on to that thought. We’ll come back to it later in the session.</em></p>';
+ return '<div class="drinks">'+story+'<p class="secret">Psst… keep this message to yourself!</p></div>';
 }
 
 export function comparison(drink,answer){

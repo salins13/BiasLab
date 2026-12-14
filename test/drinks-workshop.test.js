@@ -57,14 +57,14 @@ test('B6 keeps the private cue on the right phone and releases paired choices on
  assert.match(phoneA.html(),/Rose Milk.*suspected food poisoning/);
  assert.match(phoneA.html(),/Oops!! You began to feel unwell.*drinks-hospital\.webp/);
  assert.doesNotMatch(phoneB.html()+projector.html(),/drinks-hospital|Oops!!/);
- assert.doesNotMatch(phoneA.html(),/Lime Soda/);
- assert.match(phoneB.html(),/colleagues/);
+ assert.doesNotMatch(phoneA.html(),/Lime Soda|Pondicherry/);
+ assert.match(phoneB.html(),/An evening in Pondicherry/);
  assert.doesNotMatch(phoneB.html(),/Rose Milk|Lime Soda|poisoning/);
  assert.match(projector.html(),/Welcome to BiasLab!/);
- assert.doesNotMatch(projector.html(),/poisoning|colleagues/);
+ assert.doesNotMatch(projector.html(),/poisoning|Pondicherry/);
  await host.click('close');
  projector.refresh();
- assert.doesNotMatch(projector.html(),/<img/);
+ assert.doesNotMatch(projector.html(),/<img|poisoning|Pondicherry/);
  await host.click('next');
  assert.equal(read().run.module,'A1');
  await host.click('close');
@@ -84,15 +84,16 @@ test('B6 keeps the private cue on the right phone and releases paired choices on
  state=JSON.stringify(end);
  await host.click('close');refresh();
  assert.equal(read().feedback,undefined);
+ assert.doesNotMatch(projector.html(),/poisoning|Pondicherry/);
  await host.click('show');refresh();
  assert.match(phoneA.html(),/Your original choice.*Rose Milk.*Your final answer.*Rose Milk/);
  assert.match(phoneB.html(),/Your original choice.*Lime Soda.*Your final answer.*I don’t remember/);
  for(const phone of [phoneA,phoneB]){
   assert.match(phone.html(),/Please look at the projector\./);
-  assert.doesNotMatch(phone.html(),/One workshop, two messages|Meeting colleagues|<table|class="released-map"/);
+  assert.doesNotMatch(phone.html(),/One workshop, two messages|Pondicherry|<table|class="released-map"/);
  }
  assert.doesNotMatch(phoneB.html(),/Rose Milk/);
- assert.match(projector.html(),/Suspected food poisoning.*Meeting colleagues/);
+ assert.match(projector.html(),/Suspected food poisoning.*Evening in Pondicherry/);
  assert.doesNotMatch(projector.html()+host.node('controls').innerHTML,/Rose Milk|Lime Soda/);
  assert.equal(read().state.result.summary.table.rows[0][3],'1 (100%)');
  assert.equal(read().state.result.summary.table.rows[1][5],'1 (100%)');

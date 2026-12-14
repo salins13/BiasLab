@@ -37,7 +37,7 @@ test('Counters have the twelve drinks in photo order. The two groups get identic
   assert.match(countersHTML(projecting),/Before we begin, have something sweet… Don’t tell anyone what you chose\. 😉/);
   assert.doesNotMatch(countersHTML(projecting),/drinks-hospital|feel unwell/);
  }
- assert.doesNotMatch(countersHTML(true),/button|poisoning|colleagues|recall/i);
+ assert.doesNotMatch(countersHTML(true),/button|poisoning|Pondicherry|recall/i);
  for(const counter of [0,1]){
   const grid=drinkGrid(counter);
   const targets=[...grid.matchAll(/data-drink="(\d+)" aria-label="([^"]+)"/g)];
@@ -57,12 +57,16 @@ test('Counters have the twelve drinks in photo order. The two groups get identic
 test('Only the private illness message reinforces the chosen drink, once, for all 12 choices',()=>{
  for(const drink of drinks){
   const illness=privateMessage('A',drink), control=privateMessage('B',drink);
-  for(const message of [illness,control])assert.ok(message.includes('<p class="eyebrow">A few hours later</p>'));
+  assert.ok(illness.includes('<p class="eyebrow">A few hours later</p>'));
   assert.match(illness,/<h1>Oops!! You began to feel unwell\.<\/h1>/);
   assert.match(illness,/<img [^>]*src="assets\/drinks-hospital\.webp"/);
-  assert.doesNotMatch(control,/<img|Oops!!|hospital/);
+  assert.doesNotMatch(control,/<img|Oops!!|hospital|A few hours later|colleagues|<input|<textarea/);
   assert.ok(illness.includes('suspected food poisoning'));
-  assert.ok(control.includes('colleagues'));
+  assert.ok(control.includes('<h1>An evening in Pondicherry</h1>'));
+  assert.ok(control.includes('As you collect your drink, you start thinking about your plans for the evening after the workshop.'));
+  assert.ok(control.includes('<strong>If you could visit just one place in Pondicherry this evening, where would you go?</strong>'));
+  assert.match(control,/last time you were there.*imagine your first visit/);
+  assert.ok(control.includes('<em>Hold on to that thought. We’ll come back to it later in the session.</em>'));
   assert.equal(illness.split(drink).length,2);
   assert.deepEqual(drinks.filter(name=>illness.includes(name)),[drink]);
   assert.deepEqual(drinks.filter(name=>control.includes(name)),[]);
@@ -95,7 +99,7 @@ test('Recall matches by session and guest, excludes missing and skipped response
  assert.equal(summary.total,3);
  assert.deepEqual(summary.table.rows,[
   ['Suspected food poisoning',3,2,'1 (50%)','1 (50%)','0 (0%)'],
-  ['Meeting colleagues',2,1,'0 (0%)','0 (0%)','1 (100%)']
+  ['Evening in Pondicherry',2,1,'0 (0%)','0 (0%)','1 (100%)']
  ]);
  assert.deepEqual(projectorSummary(summary),{table:summary.table});
  assert.doesNotMatch(JSON.stringify(summary),/guest\d|Watermelon Juice|Mango Shake|Strawberry Shake|Lime Soda|Rose Milk/);
