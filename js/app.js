@@ -450,7 +450,7 @@ async function presenter(){
 const readOnce=p=>p?.visual?.kind==='study'&&p.visual.name==='kiosk';
 function accountHTML(p,allowSkip=false){
  return '<p class="question-context">'+questionCaption(p)+'</p><div class="stimulus">'+renderVisual(p.visual)+'</div>'+
-  '<p class="muted">Read the account carefully. It will disappear when you tap <strong>Show question</strong>.</p>'+
+  '<p class="muted">Read the account carefully.</p>'+
   row(btn('Show question','showQuestion')+(allowSkip?btn('Skip','skipAccount',true):''));
 }
 function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');}

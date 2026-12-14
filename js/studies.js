@@ -57,7 +57,7 @@ export const kioskInterview={
  arms:['A','B'],readings:statuses,options:kioskAnswers,
  prompt:({a})=>poll('kiosk',
   'During an outbreak investigation, a student who '+statuses[a].toLowerCase()+' gave this account.',
-  'Based on this statement, did the student drink water from the kiosk?',kioskAnswers),
+  'Did the student drink water from the kiosk?',kioskAnswers),
  revealLabel:'Compare both interview notes',advanceLabels:['Show how coding changes the result'],
  frames:[
   reveal('What did the student actually say?',
@@ -80,19 +80,19 @@ export const kioskInterview={
 export const coffeeStudy={
  ...common,title:'Coffee and lung cancer',questionTitle:'Coffee and Lung Cancer',
  prompt:()=>poll('coffee',
-  'Researchers followed 1,000 coffee drinkers and 1,000 non-drinkers for the same period. In each group, 50% smoked. The analysis adjusted for smoking as yes or no.',
+  'Researchers followed 1,000 coffee drinkers and 1,000 non-drinkers for the same period. In each group, 50% smoked. The analysis adjusted for smoking status.',
   'Has this adjustment fully accounted for smoking?',
   ['Yes, the same proportion smoked in both groups','We need to know how much people smoked','Yes, both groups were the same size']),
- revealLabel:'Compare smoking intensity',advanceLabels:['Use the same smoking mix'],
+ revealLabel:'Compare smoking intensity',advanceLabels:['Adjust for smoking intensity'],
  frames:[
   reveal('Who smoked more heavily?',
    'Four times as many coffee drinkers smoked heavily. Within each smoking category, both groups had the same risk of lung cancer. What would happen if the two groups had the same mix of smokers?',
    visual('coffee',1)),
-  reveal('What if both groups had the same mix?',
-   'After standardising for smoking intensity, each group has 35 expected cases per 1,000. Adjusting for smoking as yes or no left residual confounding.',
+  reveal('What is the risk ratio after adjusting for smoking intensity?',
+   'Adjusting for smoking status alone left the risk ratio at 2.04. When we gave both groups the same distribution of smoking intensity, the risk ratio fell to 1.00. This illustrates residual confounding.',
    visual('coffee',2))
  ],
- presenterNote:'Ask why the same percentage of smokers can conceal a difference. Standardisation uses the combined distribution of smoking intensity across both groups.',
+ presenterNote:'Compare coffee drinkers with non-drinkers. Both groups have 50% smokers. Apply the pooled smoking distribution to each group and add the expected cases. Ask participants to divide the two risks.',
  card:review('Observational cohort and case-control studies',
   'Measure important confounders in enough detail and model their relationships with the outcome appropriately.',
   'Which smoking variables were measured and how were they included in the analysis?',[14],[12],

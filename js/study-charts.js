@@ -96,7 +96,8 @@ function coffee({stage}){
  const values=standard?[pooled,pooled]:mix;
  const cases=values.map(group=>group.map((n,i)=>risks[i]*n/100));
  const totals=cases.map(counts=>counts.reduce((a,b)=>a+b,0));
- const rr=result(ratio(...totals),standard?'Risk ratio after standardisation':'Crude risk ratio');
+ const rates=totals.map((total,i)=>100*total/values[i].reduce((a,b)=>a+b,0));
+ const rr=result(ratio(...rates),standard?'RR adjusted for smoking intensity = '+rates.map(p=>p.toFixed(1)+'%').join(' ÷ '):'Crude risk ratio');
  if(!stage)return title('New lung cancer diagnoses')+two(...names.map((name,i)=>
   tile(i?'person':'cup',name,totals[i]+' / 1,000','50% smoked')))+rr;
  const segment=(n,i)=>`<span class="${['grey','blue','amber'][i]}" style="width:${n/10}%">${n}</span>`;
@@ -106,7 +107,7 @@ function coffee({stage}){
  return title(icon('cup')+(standard?'Standardised':'Observed')+' number of people by smoking intensity')+
   bars+legend(key('grey','Never'),key('blue','Lighter'),key('amber','Heavier'))+
   `<table class="study-table"><caption>${standard?'Expected':'Observed'} cases / people in each category</caption><thead><tr><th>Smoking</th><th>Coffee</th><th>No coffee</th><th>Risk in both</th></tr></thead><tbody>${rows}</tbody></table>`+
-  (standard?result(ratio(...totals),'Standardised risk ratio · '+totals[0]+' cases per 1,000 in each group'):rr);
+  (standard?legend('<strong>'+cases[0].join(' + ')+' = '+totals[0]+' expected cases per 1,000 in each group</strong>'):'')+rr;
 }
 
 const times=['6 months','5 years','10 years','20 years'];

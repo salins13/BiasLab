@@ -381,11 +381,13 @@ test('B15 shows the account first and removes both the statement and the illness
   const fields=phone.node('fields');
   assert.ok(fields.innerHTML.includes(cue));
   assert.match(fields.innerHTML,/I filled my bottle.*Show question/s);
-  assert.doesNotMatch(fields.innerHTML,/did the student drink|type="radio"|Cannot determine/);
+  assert.match(fields.innerHTML,/Read the account carefully\.<\/p>/);
+  assert.doesNotMatch(fields.innerHTML,/did the student drink|type="radio"|Cannot determine|will disappear/i);
   const next=phone.node('showQuestion');
   await next.click({currentTarget:next});
   assert.doesNotMatch(phone.html()+fields.innerHTML,/I filled|diarrhoea|remained well|Interview record|Show question/i);
-  assert.match(fields.innerHTML,/did the student drink water from the kiosk\?/);
+  assert.match(fields.innerHTML,/Did the student drink water from the kiosk\?/);
+  assert.doesNotMatch(fields.innerHTML,/Based on this statement/i);
   assert.deepEqual([...fields.innerHTML.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(x=>x[1]),['Yes','No','Cannot determine']);
   await phone.node('pass').click({currentTarget:phone.node('pass')});
   assert.match(phone.html(),/Preview complete/);
@@ -406,7 +408,7 @@ test('B15 survives a participant refresh, resets for a new turn and ignores an o
  assert.equal(JSON.parse(rooms.get(key)).answers,undefined);
  const phone=await page(link,rooms,session);
  const fields=phone.node('fields');
- assert.match(fields.innerHTML,/did the student drink.*Submit answer/s);
+ assert.match(fields.innerHTML,/Did the student drink.*Submit answer/s);
  assert.doesNotMatch(phone.html()+fields.innerHTML,/bottle|remained well|Show question/);
  room.state.turn='next_0';
  rooms.set(key,JSON.stringify(room));phone.events.storage();

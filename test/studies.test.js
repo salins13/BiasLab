@@ -82,7 +82,10 @@ test('B15 keeps the statement identical and excludes skips and invalid answers f
 test('C2 uses a common distribution and D2 reveals no future event counts during voting',()=>{
  assert.match(renderVisual(prompt('C2').visual),/47 \/ 1,000.*23 \/ 1,000.*2\.04/);
  assert.match(chart('C2'),/40 \/ 400.*10 \/ 100.*10%/);
- assert.match(chart('C2',1),/25 \/ 250.*25 \/ 250.*1\.00.*35 cases per 1,000/);
+ assert.match(prompt('C2').caption,/The analysis adjusted for smoking status\.$/);
+ assert.doesNotMatch(renderVisual(prompt('C2').visual),/intensity|3\.5%|1\.00/);
+ assert.match(chart('C2',1),/25 \/ 250.*25 \/ 250.*5 \+ 5 \+ 25 = 35 expected cases per 1,000/);
+ assert.match(chart('C2',1),/1\.00.*RR adjusted for smoking intensity = 3\.5% ÷ 3\.5%/);
  assert.doesNotMatch(renderVisual(prompt('D2').visual),/120|20 years/);
  for(const [i,[a,b]] of [[2,2],[12,12],[44,22],[120,60]].entries()){
   const html=chart('D2',0,i);
