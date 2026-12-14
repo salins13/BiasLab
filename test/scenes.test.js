@@ -71,17 +71,33 @@ test('The medication survey shows current users before disclosing the reasons fo
  assert.match(last,/30 cited side effects/);
  assert.ok(m.frames.every(f=>f.showOnDashboard));
 });
-test('Both speed questions use the same approach and duration. Only B adds an impact star',()=>{
+test('B1 repeats both approaches at the same speed and shows an impact star only in B',()=>{
  const [a,b]=['A','B'].map(group=>makePrompt(modules.B1,group,0,{},defaults));
- assert.equal(a.duration,3200);
- assert.equal(b.duration,a.duration);
  assert.match(a.fields[0].text,/hit/);
  assert.match(b.fields[0].text,/smashed into/);
- const scene=p=>renderVisual(p.visual,{motion:true});
- for(const p of [a,b])assert.equal((scene(p).match(/dur="1.2s"/g)||[]).length,2);
- assert.doesNotMatch(scene(a),/begin="1.2s"/);
- assert.match(scene(b),/begin="1.2s"/);
- assert.doesNotMatch(renderVisual(b.visual,{motion:false}),/<animate/);
+ const tracks=p=>[...renderVisual(p.visual).matchAll(/<animate(?:Transform)?\b[^>]+>/g)].map(m=>m[0]);
+ for(const p of [a,b]){
+  assert.equal(p.duration,undefined);
+  const animations=tracks(p);
+  assert.equal(animations.length,p===a?2:4);
+  for(const t of animations){
+   assert.match(t,/dur="3.2s"/);
+   assert.match(t,/repeatCount="indefinite"/);
+   const times=t.match(/keyTimes="([^"]+)"/)[1].split(';').map(Number);
+   const values=t.match(/values="([^"]+)"/)[1].split(';');
+   assert.equal(values.length,times.length);
+   assert.equal(times[0],0);
+   assert.equal(times.at(-1),1);
+   assert.ok(times.slice(1).every((time,i)=>time>times[i]));
+   if(t.includes('type="translate"')){
+    assert.ok(Math.abs(times[1]*3.2-1.2)<1e-6);
+    assert.deepEqual(values,['12 121','178 121','178 121']);
+   }else assert.match(t,/begin="1.2s"/);
+  }
+  assert.doesNotMatch(renderVisual(p.visual,{motion:false}),/<animate/);
+ }
+ assert.deepEqual(tracks(a),tracks(b).slice(0,2));
+ assert.match(tracks(b)[2],/values="1;1;0;0"/);
 });
 test('The two painting captions differ, with exactly the same image',()=>{
  const [a,b]=['A','B'].map(group=>makePrompt(modules.B3,group,0,{},defaults));

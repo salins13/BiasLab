@@ -1,5 +1,6 @@
 import {openingChoices,mountDrinks,privateMessage,comparison,countersHTML} from './drinks.js';
 import {helmetFrame} from './helmets.js';
+import {mountCollision} from './collision.js';
 import {mountStreet} from './street.js';
 import {mountFollowup} from './followup.js';
 import {drawRows} from './sampling.js';
@@ -181,7 +182,9 @@ async function presenter(){
     el('previewBox').innerHTML='<fieldset class="preview-fields drinks" disabled>'+countersHTML()+'</fieldset>'+privateMessage(a,p.fields[0].options[0]);
     return;
    }
-   el('previewBox').innerHTML=p?'<section class="preview"><p class="eyebrow">Participant preview'+(p.preselected?' · Example first answer is '+escape(p.preselected):'')+(p.duration?' · '+p.duration/1000+' seconds':'')+'</p>'+(p.questionTitle?'<h2>'+escape(p.questionTitle)+'</h2>':'')+(p.quiz?.previous?quizDecision(p.quiz,true):'')+(p.quiz?scorePanel(p.quiz):'')+'<p class="question-context">'+questionCaption(p)+'</p>'+(p.visual?'<div class="stimulus">'+renderVisual(p.visual,{motion:false})+'</div>':'')+formHTML(p,true)+'</section>':'<p class="muted">This version does not receive a question at this step.</p>';});
+   el('previewBox').innerHTML=p?'<section class="preview"><p class="eyebrow">Participant preview'+(p.preselected?' · Example first answer is '+escape(p.preselected):'')+(p.duration?' · '+p.duration/1000+' seconds':'')+'</p>'+(p.questionTitle?'<h2>'+escape(p.questionTitle)+'</h2>':'')+(p.quiz?.previous?quizDecision(p.quiz,true):'')+(p.quiz?scorePanel(p.quiz):'')+'<p class="question-context">'+questionCaption(p)+'</p>'+(p.visual?'<div class="stimulus">'+renderVisual(p.visual,{motion:p.visual.kind==='cars'})+'</div>':'')+formHTML(p,true)+'</section>':'<p class="muted">This version does not receive a question at this step.</p>';
+   if(p?.visual?.kind==='cars')mountCollision(el('previewBox').querySelector('.stimulus'));
+  });
  }
  function updatePreview(){
   const dest=previewUrl(selected);
@@ -541,7 +544,7 @@ async function participant(){
 // Both paths use the same questions, including validation, timers and skip controls.
 // Only a workshop supplies a persistent viewing key and a submission callback that writes data.
 function showQuestion(p,step,send,status,viewKey){
- const preview=!viewKey,isTimed=p.duration>0,viewed=viewKey&&sessionStorage.getItem(viewKey)==='1';
+ const preview=!viewKey,isTimed=p.duration>0&&p.visual?.kind!=='cars',viewed=isTimed&&viewKey&&sessionStorage.getItem(viewKey)==='1';
  let active=true,timer;
  if(p.drinkGroup){
   app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+'<div id="drinks" class="drinks"></div>'+status);
@@ -568,7 +571,7 @@ function showQuestion(p,step,send,status,viewKey){
  let prepared;
  const prepare=()=>{if(active&&prepared===undefined)prepared=renderVisual(p.visual,{motion:!reduced});};
  if(typeof requestIdleCallback==='function')requestIdleCallback(prepare);
- const guide=p.visual.kind==='bloodSpots'?'<p><strong>Count the blood spots on the fabric.</strong></p>':p.visual.kind==='hidden'?'<div class="target-key">'+targetKey()+'<strong>Count five-pointed stars like this one.</strong></div>':'<p>Watch the cars so you can estimate their speed in kilometres per hour.</p>';
+ const guide=p.visual.kind==='bloodSpots'?'<p><strong>Count the blood spots on the fabric.</strong></p>':p.visual.kind==='hidden'?'<div class="target-key">'+targetKey()+'<strong>Count five-pointed stars like this one.</strong></div>':'';
  el('fields').innerHTML=guide+'<p>When you’re ready, open the image. Enter your answer after it disappears.</p>'+row(btn('View image','expose')+btn('Skip','timedSkip',true));
  bind('timedSkip',()=>send(SKIP));bind('expose',()=>{
  if(viewKey)sessionStorage.setItem(viewKey,'1');
@@ -578,7 +581,12 @@ function showQuestion(p,step,send,status,viewKey){
  }else{
   function display(){
    if(!active)return;
-   if(p.visual&&!isTimed){el('visual').innerHTML=renderVisual(p.visual);if(hospital)mountHospitalMotion(el('visual'));}
+   if(p.visual&&!isTimed){
+    const visual=el('visual');
+    visual.innerHTML=renderVisual(p.visual);
+    if(hospital)mountHospitalMotion(visual);
+    if(p.visual.kind==='cars')mountCollision(visual);
+   }
    if(isTimed&&viewed)el('visual')?.remove();
    showFields();
   }

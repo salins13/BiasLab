@@ -7,7 +7,7 @@ const base='https://demo.example/BiasLab/';
 const sid='a'.repeat(24),key='biaslab.rehearsal.'+sid;
 let serial=0;
 const flush=()=>new Promise(done=>setImmediate(done));
-async function page(href,rooms=new Map(),session){
+async function page(href,rooms=new Map(),session,{reducedMotion=true,svg}={}){
  const nodes=new Map(),codes=[];
  function node(id){
   if(!nodes.has(id))nodes.set(id,{innerHTML:'',isConnected:true,
@@ -23,9 +23,14 @@ async function page(href,rooms=new Map(),session){
  }};
  globalThis.document={getElementById:node,querySelector:q=>node(q.slice(1)),body:{classList:{add(){}}},
   createElement:()=>({}),head:{append(script){script.onload();}}};
+ if(svg){
+  node('visual').querySelector=q=>q==='svg'?svg:null;
+  node('visual').append=control=>nodes.set('playback',control);
+  document.createElement=()=>({setAttribute(k,v){this[k]=v;},addEventListener(event,fn){this[event]=fn;}});
+ }
  globalThis.localStorage={getItem:k=>rooms.get(k),setItem:(k,v)=>rooms.set(k,v)};
  globalThis.sessionStorage=session??{getItem(){throw new Error('Unexpected session storage access');}};
- globalThis.matchMedia=()=>({matches:true});
+ globalThis.matchMedia=()=>({matches:reducedMotion});
  await import('../js/app.js?previewTest='+ ++serial);
  await flush();
  return {node,codes,rooms,html:()=>node('app').innerHTML};
@@ -66,6 +71,54 @@ test('Standalone timed exercise honors the alternative version and allows skippi
  assert.match(phone.html(),/Try version A/);
  assert.equal(phone.rooms.size,0);
 });
+
+test('B1 opens the looping animation above an immediately usable speed question on both phone paths',async()=>{
+ const motion={reducedMotion:false};
+ const session={getItem:k=>k.includes('participant')?'guest':k.includes('consent')?'1':null,setItem(){}};
+ for(const version of ['A','B']){
+  const packet=makePrompt(modules.B1,version,0,{},defaults);
+  const room={members:{guest:{joined:true}},packets:{guest:{speed_0:packet}},
+   state:{phase:'open',turn:'speed_0',step:1,activity:'B1'}};
+  const preview=await page('?role=preview&mode=local&exercise=B1&version='+version,undefined,undefined,motion);
+  const assigned=await page('?role=participant&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]),session,motion);
+  for(const phone of [preview,assigned]){
+   const visual=phone.node('visual').innerHTML,fields=phone.node('fields').innerHTML;
+   assert.match(phone.html(),/id="visual"[\s\S]*id="fields"/);
+   assert.match(visual,/<animateTransform\b[^>]*repeatCount="indefinite"/);
+   assert.doesNotMatch(phone.html()+fields,/View image|after it disappears|timedSkip/);
+   assert.match(fields,version==='A'?/when they hit each other\?/:/when they smashed into each other\?/);
+   assert.match(fields,/kilometres per hour\.[\s\S]*<input[^>]+type="number"/);
+   assert.match(fields,phone===preview?/>Continue<\//:/>Submit answer<\//);
+   assert.equal(typeof phone.node('answerForm').onsubmit,'function');
+  }
+ }
+});
+
+test('B1 pause and play keep the typed estimate, including on a phone set to reduce motion',async t=>{
+ const saved=globalThis.FormData;
+ t.after(()=>{globalThis.FormData=saved;});
+ globalThis.FormData=class {constructor(form){this.get=k=>form[k];}};
+ for(const reducedMotion of [false,true]){
+  const svg={paused:false,pauseAnimations(){this.paused=true;},unpauseAnimations(){this.paused=false;},setCurrentTime(s){this.time=s;}};
+  const packet=makePrompt(modules.B1,'B',0,{},defaults);
+  const room={members:{guest:{joined:true}},packets:{guest:{speed_0:packet}},state:{phase:'open',turn:'speed_0',step:1,activity:'B1'}};
+  const session={getItem:k=>k.includes('participant')?'guest':'1',setItem(){}};
+  const phone=await page('?role=participant&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]),session,{reducedMotion,svg});
+  const form=phone.node('answerForm'),button=phone.node('playback');
+  assert.equal(svg.paused,reducedMotion);
+  if(reducedMotion)assert.ok(svg.time>1.2&&svg.time<1.75);
+  form.q='67';
+  for(const paused of [!reducedMotion,reducedMotion]){
+   assert.equal(button.textContent,paused?'Pause':'Play');
+   button.click();
+   assert.equal(svg.paused,paused);
+   assert.equal(phone.node('answerForm'),form);
+  }
+  await form.onsubmit({target:form,preventDefault(){}});
+  assert.equal(JSON.parse(phone.rooms.get(key)).answers.speed_0.guest,JSON.stringify({q:67}));
+ }
+});
+
 test('A1 asks both groups to estimate area prevalence before revealing the sampling location',async()=>{
  for(const version of ['A','B']){
   const phone=await page('?role=preview&mode=local&exercise=A1&version='+version);

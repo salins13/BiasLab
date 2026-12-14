@@ -1,14 +1,22 @@
 // Both cars use the same path, mirrored around the centre of the road.
 const approachSeconds = 1.2;
+const cycleSeconds = 3.2;
+const burstSeconds = 0.55;
 const startX = 12;
 const contactX = 178;
 const roadY = 121;
 
+// All tracks repeat on one clock. Hold at impact until the next approach.
+function loopTiming(...seconds) {
+  const times = [0, ...seconds.map(s => Number((s / cycleSeconds).toFixed(8))), 1].join(';');
+  return `dur="${cycleSeconds}s" keyTimes="${times}" calcMode="linear" repeatCount="indefinite"`;
+}
+
 function car(colour, motion) {
   const travel = motion ?
     `<animateTransform attributeName="transform" type="translate"
-      from="${startX} ${roadY}" to="${contactX} ${roadY}"
-      dur="${approachSeconds}s" calcMode="linear" fill="freeze"/>` : '';
+      values="${startX} ${roadY};${contactX} ${roadY};${contactX} ${roadY}"
+      ${loopTiming(approachSeconds)}/>` : '';
   return `<g transform="translate(${motion ? startX : contactX} ${roadY})">
     ${travel}
     <ellipse cx="36" cy="34" rx="36" ry="3.6" fill="#203444" opacity=".42"/>
@@ -30,10 +38,10 @@ function car(colour, motion) {
 
 function crashStar(motion) {
   const burst = motion ? `
-    <animate attributeName="opacity" begin="${approachSeconds}s" dur="0.55s"
-      values="1;1;0" keyTimes="0;0.68;1" fill="freeze"/>
+    <animate attributeName="opacity" begin="${approachSeconds}s"
+      values="1;1;0;0" ${loopTiming(burstSeconds * 0.68, burstSeconds)}/>
     <animateTransform attributeName="transform" type="scale" begin="${approachSeconds}s"
-      dur="0.55s" values=".48;1.12;1;1" keyTimes="0;0.18;0.35;1" fill="freeze"/>` : '';
+      values=".48;1.12;1;1" ${loopTiming(burstSeconds * 0.18, burstSeconds * 0.35)}/>` : '';
   return `<g transform="translate(250 142)">
     <g opacity="${motion ? 0 : 1}">
       ${burst}
@@ -56,4 +64,30 @@ export function collisionScene(showStar, motion) {
     <g transform="translate(500 0) scale(-1 1)">${car('#6cc1ea', motion)}</g>
     ${showStar ? crashStar(motion) : ''}
   `;
+}
+
+// Pause the SVG clock in place so playback never rebuilds the answer form.
+export function mountCollision(root) {
+  const svg = root?.querySelector?.('svg');
+  if (!svg?.pauseAnimations || !svg.unpauseAnimations) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'speed-playback';
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (paused) {
+    svg.pauseAnimations();
+    svg.setCurrentTime(approachSeconds + 0.1);
+  }
+  function label() {
+    button.textContent = paused ? 'Play' : 'Pause';
+    button.setAttribute('aria-label', button.textContent + ' animation');
+  }
+  button.addEventListener('click', () => {
+    if (paused) svg.unpauseAnimations();
+    else svg.pauseAnimations();
+    paused = !paused;
+    label();
+  });
+  label();
+  root.append(button);
 }
