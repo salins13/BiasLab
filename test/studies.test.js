@@ -133,6 +133,36 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   assert.notEqual(host.node('status').className,'notice',host.node('status').textContent);
   projector.refresh();phone.refresh();
  }
+ // A2 first releases the aggregate vote, then the presenter reveals selection.
+ for(const [yes,no] of [[30,9],[40,0],[0,0]]){
+  room={owner:'rehearsal-owner',members,state:{phase:'waiting',turn:'none'}};
+  host.refresh();
+  host.node('module').onchange({target:{value:'A2'}});
+  await click('start');
+  const {turn}=room.state;
+  assert.match(host.html(),/Close voting and show results/);
+  assert.doesNotMatch(host.html()+projector.html(),/Audience results|workshop-sample/);
+  (room.answers??={})[turn]=Object.fromEntries(Object.keys(members).map((uid,i)=>
+   [uid,JSON.stringify(i<yes?{q:'Yes'}:i<yes+no?{q:'No'}:SKIP)]));
+  await click('close');
+  assert.equal(room.exports[room.run.id].summary.total,yes+no);
+  assert.equal(phoneState(room.state).votes,undefined);
+  assert.match(host.html(),/Reveal infographic/);
+  for(const pane of [host,projector]){
+   assert.match(pane.html(),/Audience results.*Would you attend/);
+   assert.doesNotMatch(pane.html(),/Who was available|workshop-sample|Views unknown|NaN/);
+   if(!yes)assert.match(pane.html(),/No responses to show/);
+   else if(no)assert.match(pane.html(),/Yes.*30 \(76\.9%\).*No.*9 \(23\.1%\).*39 responses/);
+   else assert.match(pane.html(),/Yes.*40 \(100%\).*No.*0 \(0%\)/);
+  }
+  assert.doesNotMatch(phone.html(),/Audience results|workshop-sample/);
+  await click('show');
+  for(const pane of [host,projector]){
+   assert.match(pane.html(),/Who was available to answer\?.*workshop-sample.*Our sample/s);
+   assert.doesNotMatch(pane.html(),/ws-results|<details open><summary>Audience aggregates/);
+  }
+  assert.doesNotMatch(phone.html(),/Audience results|workshop-sample/);
+ }
  for(const id of studies){
   host.focus();
   host.node('module').onchange({target:{value:id}});

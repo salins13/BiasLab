@@ -53,7 +53,7 @@ export function workshopActions(state={},run,module,hasNext){
   if(state.phase==='closed')return canAdvance?[['stage','Show severity and reopen voting']]:[['show','Explain the reversal']];
   if(state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Compare the same patient mix']];
  }
- if(state.phase==='open')return [['close','Close responses']];
+ if(state.phase==='open')return [['close',module.showVotesOnClose?'Close voting and show results':'Close responses']];
  if(module.kind==='reverse'){
   if(state.phase==='closed')return canAdvance?[['stage','Ask phone users']]:[['show','Show 2×2 table']];
   if(state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Show which came first']];

@@ -11,7 +11,7 @@ import {mountHospitalMotion} from './hospital.js';
 import {targetKey} from './scenes.js';
 import {topics,pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes,handwashingView} from './presentation.js';
 import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints,quizReview} from './modules.js';
-import {asObj,SKIP,allocate,parse,valid,clean,fmt} from './core.js';
+import {asObj,SKIP,allocate,parse,valid,clean,fmt,pct,percent} from './core.js';
 import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
 import {consent} from './entry.js';
@@ -59,6 +59,21 @@ function missingRehearsal(){
  row(link('Try a sample on this device',previewUrl('A1'))+link('Start a new rehearsal',url('presenter','',true))));
 }
 function displayTable(t){return t?.rows?.length?'<div class="scroll"><table><thead><tr>'+t.head.map(h=>'<th scope="col">'+escape(h)+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(r=>'<tr>'+r.map((x,i)=>i?'<td>'+escape(x??'—')+'</td>':'<th scope="row">'+escape(x??'—')+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>':'';}
+function closedVotes(st){
+ if(!st?.votes)return '';
+ if(st.activity!=='A2')return hospitalVotes(st);
+ const field=makePrompt(modules.A2,'All',0,{},defaults).fields[0];
+ const rows=Object.values(asObj(st.votes.table?.rows));
+ const counts=field.options.map(option=>Number(rows.find(r=>r[1]===option)?.[2])||0);
+ const total=counts.reduce((n,x)=>n+x,0);
+ const bars=total?field.options.map((option,i)=>{
+  const count=counts[i];
+  return '<div class="ws-vote"><strong>'+escape(option)+'</strong><span>'+count+' ('+pct(count,total)+')</span>'+
+   '<div aria-hidden="true"><div class="bar" style="width:'+percent(count,total)+'%"></div></div></div>';
+ }).join(''):'';
+ return '<section class="ws-results"><h2>Audience results</h2><p>'+escape(field.text)+'</p>'+
+  (total?bars+'<p class="muted">'+total+(total===1?' response':' responses')+' · Skips excluded</p>':'<p>No responses to show.</p>')+'</section>';
+}
 function hospitalVotes(st){
  if(!st?.votes)return '';
  return '<section class="hc-votes"><h2>'+(st.step===1?'Round 1 votes':'Votes before and after seeing severity')+'</h2>'+displayTable(st.votes.table)+(st.votes.pairedVotes?'<p>'+escape(st.votes.pairedVotes)+'</p>':'')+'</section>';
@@ -299,7 +314,7 @@ async function presenter(){
   actions.splice(0,actions.length,['start','Start '+modules[selected].title],...other);
  }
  const stageLabel={waiting:'Ready',open:'Accepting responses',closed:'Responses closed',revealed:st.teach?'Teaching takeaway':'Results on projector'}[phase];
- el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+dashboardReveal(st)+hospitalVotes(st);
+ el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+dashboardReveal(st)+closedVotes(st);
  if(m?.presenterNote&&phase!=='revealed')el('controls').insertAdjacentHTML('beforeend','<p class="muted">'+escape(m.presenterNote)+'</p>');
  if(phase==='revealed'&&!st.teach){
   const frame=st.result?.frame,scene=el('controls').querySelector?.('#dashboardScene');
@@ -380,12 +395,13 @@ async function presenter(){
  async function close(){
  const live=await backend.get(sid);
  await backend.patch(sid,{state:{...live.state,phase:'closed'}});
- if(live.state.poll==='C1'){
+ const id=live.run?.module;
+ if(live.state.poll==='C1'||modules[id]?.showVotesOnClose){
   // Freeze submissions before counting so a vote arriving at close is included.
   const final=await backend.get(sid);
   if(final.state.phase!=='closed'||final.state.turn!==live.state.turn)return;
-  const summary=summarize(modules.C1,final,final.run,local);
-  await backend.patch(sid,{'state/votes':projectorSummary(summary),['exports/'+final.run.id]:{module:'C1',title:modules.C1.title,summary}});
+  const summary=summarize(modules[id],final,final.run,local);
+  await backend.patch(sid,{'state/votes':projectorSummary(summary),['exports/'+final.run.id]:{module:id,title:modules[id].title,summary}});
  }
  }
  async function stage(){const live=await backend.get(sid),r={...live.run,stage:live.run.stage+1},m=modules[r.module];
@@ -771,7 +787,7 @@ async function projector(){
    return;
  }
  pollKey='';
- if(st?.phase==='closed'&&st.votes){app.innerHTML=panel(hospitalVotes(st));return;}
+ if(st?.phase==='closed'&&st.votes){app.innerHTML=panel(closedVotes(st));return;}
  if(!st||st.phase!=='revealed'||!st.result){app.innerHTML=panel(heading(local?'Rehearsal · no live data':'Workshop','BiasLab','Follow the current question on your device.'));return;}
  const {title,frame,summary,card,ref}=st.result;
  if(frame?.visual?.kind==='study'&&!card){
@@ -808,7 +824,7 @@ async function projector(){
  }
  app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+(card?'Teaching takeaway · ':'')+title,card?'Researcher → Reviewer':frame.title)+
  (card?teachingHTML(card,ref):(dashboardFrame(frame)?revealFrameHTML(frame):'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table)+(frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':''))+
- (mapOnly(frame)||!summary||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
+ (mapOnly(frame)||!summary||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0&&frame.visual?.kind!=='workshopSample'?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
  }
  if(local)backend.watch(sid+'/state',project,error);
  else watchProjection(backend,sid,project,error);

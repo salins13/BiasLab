@@ -111,7 +111,7 @@ A1:{title:'Geographical sampling',questionTitle:'Estimate the disease prevalence
   visual:map(sample(a==='A'?0:3))
  }),
  card:card('Cross-sectional prevalence surveys','Define the target population and use a sampling frame covering all regions.','Compare the frame with the target. Look for cluster selection, weights and geographical exclusions.',nh([2,4],[2,4,7]),'Transportability and sampling bias are not the same as inaccurate measurement.')},
-A2:{title:'Learning Systematic Reviews',frames:[
+A2:{title:'Learning Systematic Reviews',showVotesOnClose:true,revealLabel:'Reveal infographic',frames:[
  {...frame('Who was available to answer?','The people who answered chose to attend this workshop. How might researchers who did not attend have answered the same question?',{kind:'workshopSample'}),showOnDashboard:true}],
  prompt:()=>p([q('Would you attend a workshop to learn how to conduct a systematic review?',yn)]),
  card:card('Cross-sectional surveys and volunteer cohorts','Sample the target community and report uptake.','Look for the recruitment channel, denominator and evidence that volunteers differ from nonvolunteers.',nh([2,3,4]),'Volunteer selection need not bias every estimand.')},

@@ -819,6 +819,13 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
  .hw-discussion{padding:.65em;font-size:1em}
 }
 
+.ws-results{max-width:850px;margin:1em auto;font-variant-numeric:tabular-nums}
+.ws-vote{display:grid;grid-template-columns:1fr auto;gap:.35em;margin:1em 0;color:var(--teal);font-weight:650}
+.ws-vote+.ws-vote{color:#295989}
+.ws-vote>div{grid-column:1/-1;background:#e6eef1;border-radius:5px}
+.ws-vote .bar{height:.8em;background:currentColor}
+.ws-results .muted{font-size:.85em}
+
 /* A2 · Researchers, workshop attendees and respondents */
 .workshop-sample{text-align:center;--ws-bubble:#fff;--ws-mark:#455d70}
 .ws-population,.ws-attendees{display:grid;align-items:center;gap:.45em;border:1px solid;border-radius:.75em;padding:.6em;font-size:clamp(14px,2.65cqw,22px);line-height:1.2}
