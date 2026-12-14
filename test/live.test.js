@@ -6,7 +6,7 @@ import {defaults,makePrompt,modules} from '../js/modules.js';
 import {decodePrompt} from '../js/packets.js';
 import {drinks,forgotten,openingChoices} from '../js/drinks.js';
 import {SKIP} from '../js/core.js';
-import {roundData,summarize} from '../js/results.js';
+import {probeAdvances,roundData,summarize} from '../js/results.js';
 import {projectorSummary} from '../js/presentation.js';
 
 const sid='a'.repeat(24),waiting={phase:'waiting',turn:'none'};
@@ -270,5 +270,61 @@ test('self-paced A7 keeps one live turn and saves the first two levels per phone
  await host.patch(sid,{run:null,state:waiting});
  await host.get(sid);
  assert.ok(db.active().every(key=>!key.includes('answers/pace')));
+ resume();
+});
+
+test('B8 privately advances only Group B initial No responses within one live turn',async()=>{
+ const db=database(),host=livePresenter(db),m=modules.B8;
+ const assign={a:'A',yes:'B',skip:'B',changed:'B',same:'B',later:'B'};
+ const run={id:'probe',stage:0,module:'B8',opts:defaults,assign,selfPaced:true};
+ const state={turn:'probe_0',phase:'open',step:1,activity:'B8',selfPaced:true};
+ const snapshot=key=>db.snapshot(sid+'/'+key);
+ await host.patch(sid,{'':{owner:host.user,state:waiting}});
+ const stop=host.watch(sid,()=>{},assert.fail);
+ await host.get(sid);
+ const fields={run,state};
+ for(const [uid,arm] of Object.entries(assign)){
+  fields['members/'+uid]={joined:true};
+  fields['packets/'+uid+'/probe_0']=makePrompt(m,arm,0,{},defaults);
+ }
+ await host.patch(sid,fields);
+ for(const uid of Object.keys(assign)){
+  const wire=snapshot('packets/'+uid+'/probe_0');
+  assert.equal(wire.v,2);
+  assert.deepEqual(decodePrompt(wire),fields['packets/'+uid+'/probe_0']);
+ }
+ const no={q:'No'},yes={q:'Yes'};
+ const initial={a:no,yes,skip:SKIP,changed:no,same:no};
+ await db.patch(sid,Object.fromEntries(Object.entries(initial).map(([uid,v])=>['answers/probe_0/'+uid,quizSubmission(1,v)])));
+ const pending=await host.get(sid);
+ assert.deepEqual(roundData(pending,run,0),initial);
+ assert.deepEqual(roundData(pending,run,1),{});
+ const patch=probeAdvances(pending);
+ assert.deepEqual(Object.keys(patch).sort(),['answers/probe_0/changed','answers/probe_0/same','answers/probe_progress/changed','answers/probe_progress/same']);
+ for(const uid of ['changed','same']){
+  assert.equal(patch['answers/probe_0/'+uid],null);
+  assert.equal(typeof patch['answers/probe_progress/'+uid],'string');
+ }
+ await host.patch(sid,patch);
+ const saved=await host.get(sid);
+ assert.deepEqual(roundData(saved,run,0),initial);
+ assert.deepEqual(roundData(saved,run,1),{});
+ assert.deepEqual(summarize(m,saved,run,true),summarize(m,pending,run,true));
+ stop();
+ const resume=host.watch(sid,()=>{},assert.fail);
+ assert.deepEqual(roundData(await host.get(sid),run,0),initial);
+ await db.patch(sid,{'answers/probe_0/changed':quizSubmission(2,yes),'answers/probe_0/same':quizSubmission(2,no)});
+ const answered=await host.get(sid);
+ assert.deepEqual(roundData(answered,run,0),initial);
+ assert.deepEqual(roundData(answered,run,1),{changed:yes,same:no});
+ assert.deepEqual(probeAdvances(answered),{});
+ assert.deepEqual(snapshot('state'),state);
+ assert.deepEqual(snapshot('control/projection'),state);
+ // An initial No arriving just before close still counts as unresolved.
+ await db.patch(sid,{'answers/probe_0/later':quizSubmission(1,no)});
+ await host.patch(sid,{state:{...state,phase:'closed'}});
+ const closed=await host.get(sid);
+ assert.deepEqual(probeAdvances(closed),{});
+ assert.deepEqual(summarize(m,closed,run,true).table.rows[1].slice(1),['1/4 · 25%','2/3 · 66.7%','1/2 · 50%',1]);
  resume();
 });

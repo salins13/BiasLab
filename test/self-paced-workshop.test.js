@@ -6,8 +6,7 @@ import {modules} from '../js/modules.js';
 const sid='7'.repeat(24),roomKey='biaslab.rehearsal.'+sid;
 let serial=0;
 
-test('A7 participants progress independently after one start, including reload, stop and skip',async t=>{
- const users=['finisher','stopped','skipped'];
+async function startWorkshop(t,exercise,users){
  let saved=JSON.stringify({owner:'rehearsal-owner',state:{phase:'waiting',turn:'none'},
   members:Object.fromEntries(users.map(id=>[id,{joined:true}]))});
  const room=()=>JSON.parse(saved);
@@ -71,25 +70,32 @@ test('A7 participants progress independently after one start, including reload, 
   };
  }
  const host=await tab('presenter'),projector=await tab('projector');
- host.select('A7');
+ host.select(exercise);
  await host.click('start');
- const run=room().run.id;
+ const run=room().run.id,turn=room().state.turn;
  const phones=[]; // Load sequentially since tabs switch the global document.
  for(const uid of users)phones.push(await tab('participant',uid));
- const [,stopped,skipped]=phones;
 
  // Deliver cross-tab storage events and let the presenter's automatic sync
- // settle. No presenter button or manual opening of a level occurs here.
+ // settle. The presenter never advances the question here.
  async function sync(){
   host.refresh();
   await delay(90);
   for(const page of [...phones,projector])page.refresh();
   assert.equal(room().state.phase,'open');
+  assert.equal(room().state.turn,turn);
   assert.equal(room().run.id,run);
   assert.doesNotMatch(host.screen(),/id="stage"/);
   assert.doesNotMatch(projector.screen(),/Your score is|Final score|Your answer was|Level [12] result|percentage points|<table/);
  }
  await sync();
+ return {host,projector,phones,run,room,sync,tab};
+}
+
+test('A7 participants progress independently after one start, including reload, stop and skip',async t=>{
+ const users=['finisher','stopped','skipped'];
+ const {host,projector,phones,run,room,sync,tab}=await startWorkshop(t,'A7',users);
+ const [,stopped,skipped]=phones;
  for(const phone of phones)assert.match(phone.screen(),/Level 1 of 3/);
  await phones[0].answer(modules.A7.key[0]);
  await sync();
@@ -143,5 +149,57 @@ test('A7 participants progress independently after one start, including reload, 
   phone.refresh();
   assert.match(phone.screen(),/Please look at the projector\./);
   assert.doesNotMatch(phone.screen(),/Final completers|All initial respondents|<table/);
+ }
+});
+
+test('B8 automatically probes only Group B initial No answers on the same open turn',async t=>{
+ const users=Array.from({length:12},(_,i)=>'user'+i);
+ const {host,projector,phones,run,room,sync,tab}=await startWorkshop(t,'B8',users);
+ const {assign}=room().run;
+ const group=g=>phones.filter((_,i)=>assign[users[i]]===g);
+ const [first,second,third,pending,yes,skip]=group('B');
+ const probe=/lasted only a few minutes/;
+ for(const phone of phones)assert.doesNotMatch(phone.node('fields').innerHTML,probe);
+
+ // One person can reach the probe while everyone else is still on question one.
+ await first.answer('No');
+ await sync();
+ assert.match(first.node('fields').innerHTML,probe);
+ assert.match(second.node('fields').innerHTML,/Think back over the past 30 days/);
+ const i=phones.indexOf(first);
+ phones[i]=await tab('participant',users[i]);
+ assert.match(phones[i].node('fields').innerHTML,probe);
+ await phones[i].answer('Yes');
+ for(const phone of [...group('A'),second,third,pending])await phone.answer('No');
+ await yes.answer('Yes');
+ await skip.click('pass');
+ await sync();
+ for(const phone of [second,third,pending])assert.match(phone.node('fields').innerHTML,probe);
+ for(const phone of [...group('A'),yes,skip,phones[i]])assert.doesNotMatch(phone.screen(),/id="fields"/);
+ assert.doesNotMatch(projector.screen(),/lasted only a few minutes|mild headache/);
+
+ await second.answer('No');
+ await third.click('pass');
+ await sync();
+ for(const phone of [second,third])assert.doesNotMatch(phone.screen(),/id="fields"/);
+ assert.match(pending.screen(),/id="fields"/);
+ await host.click('close');
+ assert.doesNotMatch(host.screen(),/id="stage"/);
+ pending.refresh();
+ assert.doesNotMatch(pending.screen(),/id="fields"/);
+ await host.click('show');
+ projector.refresh();
+ assert.match(projector.screen(),/Initial Yes.*Final Yes/s);
+ // Both a skipped probe and one left open are unresolved, never counted as No.
+ const summary=room().exports[run].summary;
+ assert.equal(summary.total,11);
+ assert.deepEqual(summary.table.rows,[
+  ['Group A','0/6 · 0%','0/6 · 0%','Not probed',0],
+  ['Group B','1/5 · 20%','2/3 · 66.7%','1/2 · 50%',2]
+ ]);
+ for(const phone of phones){
+  phone.refresh();
+  assert.match(phone.screen(),/Please look at the projector\./);
+  assert.doesNotMatch(phone.screen(),/Initial Yes|Final Yes|<table/);
  }
 });

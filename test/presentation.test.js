@@ -6,7 +6,8 @@ test('Presenter actions follow the current workshop step',()=>{
  const m=modules.B8,r={stage:0},first=(s,run=r)=>workshopActions(s,run,m,true)[0][0];
  assert.equal(workshopActions({},null,null,true)[0][0],'start');
  assert.equal(first({phase:'open'}),'close');
- assert.equal(first({phase:'closed'}),'stage');
+ assert.equal(first({phase:'closed'},{stage:0,selfPaced:true}),'show');
+ assert.equal(first({phase:'closed'}),'stage'); // Earlier workshops retain their two rounds.
  assert.equal(first({phase:'closed'},{stage:1}),'show');
  assert.equal(first({phase:'revealed',frame:0}),'teach');
  assert.equal(first({phase:'revealed',frame:0,teach:true}),'next');

@@ -1,9 +1,7 @@
 import {defaults,makePrompt,modules} from './modules.js';
-import {SKIP} from './core.js';
+import {selfPaced,progressKey} from './progress.js';
+export {stepSubmission as quizSubmission} from './progress.js';
 
-export const selfPaced=run=>run?.module==='A7'&&run.selfPaced===true;
-export const progressKey=id=>id+'_progress';
-export const progressForTurn=turn=>progressKey(turn.slice(0,-2));
 const m=modules.A7;
 
 export function quizPromptFor(choices){
@@ -39,16 +37,12 @@ export function quizPath(history,raw){
  return {choices,stopped,finished,invalid,advance:accepted&&!finished};
 }
 
-export function quizSubmission(level,value){
- return JSON.stringify(value===SKIP?{level,skip:true}:{level,q:value.q});
-}
-
 // With the existing write-once Firebase rules the dashboard automatically
 // saves the current choice and reopens just this participant's input together.
 // A final answer or skip stays locked. A pending answer still counts at close.
 export function quizAdvances(room){
  const run=room?.run;
- if(!selfPaced(run)||room.state?.phase!=='open')return {};
+ if(!selfPaced(run)||run.module!=='A7'||room.state?.phase!=='open')return {};
  const turn=run.id+'_0',prior=progressKey(run.id);
  const updates={};
  for(const [uid,raw] of Object.entries(room.answers?.[turn]||{})){

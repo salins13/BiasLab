@@ -3,7 +3,7 @@
 import {modules,makePrompt} from './modules.js';
 import {encodePrompt,phoneState} from './packets.js';
 import {roundData} from './results.js';
-import {selfPaced,progressKey} from './challenge.js';
+import {selfPaced,progressKey} from './progress.js';
 
 export {phoneState};
 

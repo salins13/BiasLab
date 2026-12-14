@@ -16,12 +16,13 @@ import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
 import {consent} from './entry.js';
 import {decodePrompt,phoneState} from './packets.js';
-import {selfPaced,quizPath,quizAdvances,quizSubmission,quizPromptFor,progressKey,progressForTurn} from './challenge.js';
+import {quizPath,quizAdvances,quizPromptFor} from './challenge.js';
+import {selfPaced,progressKey,progressForTurn,stepSubmission,probeHistory} from './progress.js';
 import {isNeighbourhood,prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
 // Phones and projectors do not load the presenter’s analysis or room controls.
-const {summarize,simulate,roundData,quizFrame,quizCounts,simulateChallenge,handwashingFrame}=role==='presenter'?await import('./results.js'):{};
+const {summarize,simulate,roundData,quizFrame,quizCounts,simulateChallenge,probeAdvances,probeCounts,simulateProbe,handwashingFrame}=role==='presenter'?await import('./results.js'):{};
 const {shareProjection,watchProjection}=!local&&['presenter','projector'].includes(role)?await import('./projection.js'):{};
 let sid=query.get('room')||'', backend, connected=true;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,6 +116,9 @@ function showSharedQuestion(id,step){
 function revealFrameHTML(frame){
  if(frame.handwashing)return handwashingView(frame,escape);
  const kind=frame.visual?.kind;
+ if(kind==='bloodSpots'){
+  return '<div class="stimulus">'+renderVisual(frame.visual)+'</div>'+frame.text.split('\n\n').map(text=>'<p>'+escape(text)+'</p>').join('');
+ }
  if(kind==='collisionPair'){
   const motion=frame.visual.playback==='replay'||!matchMedia('(prefers-reduced-motion: reduce)').matches;
   return '<div class="stimulus">'+renderVisual(frame.visual,{motion})+'</div><p>'+escape(frame.text)+'</p>';
@@ -183,13 +187,16 @@ async function presenter(){
    (r.module==='B6'&&r.id!==live.drinks?.opening)||
    (r.module==='B6Final'&&(r.id!==live.drinks?.closing||r.opening!==live.drinks?.opening)));
  }
+ function automaticAdvances(live){
+  return live.run.module==='B8'?probeAdvances(live):quizAdvances(live);
+ }
  function syncSoon(){
   if(queued||busy||autoFailed||!room?.run||previousRun(room)||!['open','closed'].includes(room?.state?.phase))return;
-  // A7 also advances individual phones without changing the room-wide turn.
+  // A7 and B8 advance individual phones without changing the room-wide turn.
   if(room.format===2||selfPaced(room.run)){
    if(room.state.phase!=='open'||room.run.stage!==0||room.run.module==='B6Final')return;
    const joined=Object.keys(asObj(room.members)).some(uid=>!Object.hasOwn(room.run.assign||{},uid));
-   if(!joined&&!Object.keys(quizAdvances(room)).length)return;
+   if(!joined&&!Object.keys(automaticAdvances(room)).length)return;
   }
   queued=true;
   setTimeout(async()=>{
@@ -289,7 +296,8 @@ async function presenter(){
   }};pilot();
  bind('mock',()=>queue(async()=>{const changes={};for(let i=0;i<40;i++)changes['members/mock_'+code()]={joined:true,mock:true};await backend.patch(sid,changes);}));
  bind('generate',()=>queue(async()=>{const latest=await backend.get(sid);if(latest.state.phase!=='open')throw new Error('Open a question first.');await distribute(latest);const current=await backend.get(sid),r=current.run;const ids=Object.keys(asObj(current.members)).filter(u=>current.members[u].mock&&!current.answers?.[current.state.turn]?.[u]);if(selfPaced(r)){
-  const writes=simulateChallenge(r,ids.filter(uid=>!current.answers?.[progressKey(r.id)]?.[uid]),el('mockMode').value);
+  const fresh=ids.filter(uid=>!current.answers?.[progressKey(r.id)]?.[uid]),mode=el('mockMode').value;
+  const writes=r.module==='B8'?simulateProbe(r,fresh,current,mode):simulateChallenge(r,fresh,mode);
   if(Object.keys(writes).length)await backend.patch(sid,writes);
   else el('status').textContent='No eligible mock answers generated.';
   return;
@@ -346,6 +354,11 @@ async function presenter(){
  el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row(btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
  for(const [id,fn] of Object.entries({start:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),restartHelmets:()=>reveal(0),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),replayCars:()=>reveal(st.frame,false,'replay'),freezeCars:()=>reveal(st.frame,false,'freeze'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
  if(selfPaced(r)){
+  if(r.module==='B8'){
+   const {complete,pending}=probeCounts(room,r);
+   el('stats').textContent=eligible.length+' joined · '+complete+' complete (includes skips) · '+pending+(phase==='open'?' answering follow-up':' incomplete follow-ups');
+   return;
+  }
   const {inProgress,finished,stopped}=quizCounts(room,r);
   el('stats').textContent=eligible.length+' joined · '+inProgress+' in progress · '+finished+' finished · '+stopped+' stopped or skipped';
   return;
@@ -372,7 +385,7 @@ async function presenter(){
  }
  async function distribute(live=room){if(!live?.run||previousRun(live))return;const r=live.run,m=modules[r.module],st=live.state;if(!st)return;
  const changes=st.phase==='open'?build(live,r,{late:true}):{};
- if(selfPaced(r))Object.assign(changes,quizAdvances(live));
+ if(selfPaced(r))Object.assign(changes,automaticAdvances(live));
  else if(m.kind==='quiz'&&live.format!==2){
   for(const [u,v] of Object.entries(roundData(live,r,r.stage))){
    const packet=live.packets[u][st.turn];
@@ -388,7 +401,7 @@ async function presenter(){
   if(live.drinks?.closing)throw new Error('This session already has a closing activity.');
   if(!Object.keys(openingChoices(live,live.drinks?.opening)).length)throw new Error('Start Welcome drinks and collect drink choices first.');
  }
- selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts},...(id==='A7'?{riskDifference:true,selfPaced:true}:{})};
+ selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts},...(id==='A7'?{riskDifference:true}:{}),...(['A7','B8'].includes(id)?{selfPaced:true}:{})};
  const linkChanges={};
  if(id==='B6')linkChanges.drinks={opening:r.id};
  if(id==='B6Final'){
@@ -448,8 +461,8 @@ async function presenter(){
  if(m.kind==='reverse')frame=sleepFrame(frame,i,summ);
  if(i===0&&['B4','B5'].includes(r.module)){
   const v=makePrompt(m,'A',0,{},r.opts).visual;
-  const count=r.module==='B4'?r.opts.stars+' stars.':v.points.length+' blood spots.';
-  frame={...frame,text:'The scene contained '+count+' '+frame.text,visual:{...v,reveal:true}};
+  const intro=r.module==='B4'?'The scene contained '+r.opts.stars+' stars.':'Both groups had '+r.opts.spotTime+' seconds to find the same '+v.points.length+' blood spots.';
+  frame={...frame,text:intro+' '+frame.text,visual:{...v,reveal:true}};
  }
  const result={title:m.title,frame,...(mapOnly(frame)||frame.handwashing||m.kind==='quiz'||m.kind==='reverse'||m.kind==='followup'?{}:{summary:projectorSummary(summ)}),...(teach?{card:m.card,ref:m.ref||''}:{})};
  // The answer key goes to each participant’s private path only once the poll is closed.
@@ -480,7 +493,11 @@ function accountHTML(p,allowSkip=false){
   '<p class="muted">Read the account carefully.</p>'+
   row(btn('Show question','showQuestion')+(allowSkip?btn('Skip','skipAccount',true):''));
 }
-function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');}
+function questionCaption(p){
+ const caption=escape(p.caption);
+ if(p.visual?.kind==='rapidTest')return caption.replace(/\b(positive|negative)\.$/,'<strong>$1</strong>.');
+ return caption+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');
+}
 function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.hint?'<p class="muted" id="hint-'+i+'" style="margin:0 0 .5rem">'+escape(f.hint)+'</p>':'')+(f.type==='choice'?'<div class="answer-options '+(p.drinkRecall?'drinks-list':f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" '+(f.hint?'aria-describedby="hint-'+i+'" ':'')+'required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">'+escape(submitLabel)+'</button>'+btn('Skip','pass',true))+'</form>');}
 function quizIntro(){
  return '<div class="a7-score a7-intro">'+
@@ -607,8 +624,25 @@ async function participant(){
   }else cancelQuestion=showQuestion(next,submitLevel,status,'biaslab.viewed.'+sid+'.'+t+'.'+level);
   async function submitLevel(value){
    if(quizPath(priorChoices,null).choices.length!==level-1)throw new Error('This level has already been answered.');
-   await sendRaw(quizSubmission(level,value));
+   await sendRaw(stepSubmission(level,value));
   }
+  return;
+ }
+ if(state.selfPaced&&state.activity==='B8'&&phase==='open'&&p){
+  const level=priorChoices===probeHistory?2:1;
+  if(answer){
+   const item=parse(answer);
+   // The saved No and the cleared answer slot can arrive in either order.
+   if(item?.level!==level||(level===1&&item.q==='No'&&packets[t].a===1)){
+    app.innerHTML=panel('<p role="status">Saving your answer…</p>'+status);
+   }else app.innerHTML=waiting('Response recorded',item.skip?'You skipped this question.':'Your answer was submitted.');
+   return;
+  }
+  const prompt=level===2?makePrompt(modules.B8,'B',1,[{q:'No'}],defaults):p;
+  cancelQuestion=showQuestion(prompt,value=>{
+   if((priorChoices===probeHistory)!==(level===2))throw new Error('This question has already been answered.');
+   return sendRaw(stepSubmission(level,value));
+  },status,'biaslab.viewed.'+sid+'.'+t+'.'+level);
   return;
  }
  if(p?.quiz&&answer&&valid(p,parse(answer))){

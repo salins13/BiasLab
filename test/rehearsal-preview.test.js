@@ -300,7 +300,7 @@ test('B9 shows the same unmarked image and one independent interpretation questi
  const images=[];
  for(const [arm,reading,opposite] of [['A','negative','Positive'],['B','positive','Negative']]){
   const phone=await page('?role=preview&mode=local&exercise=B9&version='+arm);
-  assert.ok(phone.html().includes('An expert marked this test as '+reading+'.'));
+  assert.ok(phone.html().includes('An expert marked this test as <strong>'+reading+'</strong>.'));
   const fields=phone.node('fields').innerHTML;
   const image=phone.node('visual').innerHTML;
   assert.match(image,/rapid-test\.webp/);

@@ -18,7 +18,7 @@ export function workshopActions(state={},run,module,hasNext){
  if(module.kind==='welcomeDrinks')return state.phase==='open'?[['close','Close drink selection']]:[['next','Start Geographical sampling']];
  if(module.kind==='drinkRecall'&&state.phase==='revealed')return state.teach?[['back','Back to results']]:[['teach','Teaching takeaway']];
  if(module.frames?.[0]?.visual?.kind==='medication'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Show why patients stopped']];
- const canAdvance=(run.stage+1)<(module.stages||1);
+ const canAdvance=!run.selfPaced&&(run.stage+1)<(module.stages||1);
  if((module.kind==='followup'||module.kind==='study')&&state.phase==='revealed'&&!state.teach&&state.frame<module.frames.length-1){
   return [['revealNext',module.advanceLabels[state.frame]]];
  }

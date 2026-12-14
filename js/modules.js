@@ -166,12 +166,12 @@ B4:{title:'Hidden stars',questionTitle:'Count the Stars',arms:arm,kind:'numeric'
  card:card('Observational cohorts and surveillance studies','Use comparable testing schedules and definitions or account for ascertainment.','Check diagnostic intensity, frequency and whether it differs by exposure.',nh([11,12],[5,10]),'More recorded disease need not mean more underlying disease.')},
 B5:{title:'Finding blood spots',questionTitle:'Count the Blood Spots',arms:arm,kind:'numeric',
  presenterNote:'The images simulate normal and UV light by changing the contrast. Both groups see the same spots for the same length of time.',
- frames:[{...frame('Same fabric, different lighting','Group A used normal light. Group B used UV light. Both groups had the same viewing time. The circles mark the spots in normal light. Under UV light, the fabric glows and the spots stay dark.\n\nDid one group count more? When a study uses different methods to detect the same outcome, a difference in detection can look like a difference in risk. This is detection bias.'),showOnDashboard:true}],
+ frames:[{...frame('Same fabric, different lighting','Group A examined the fabric under normal light. Group B used UV light, which made the dark spots stand out.\n\nIf researchers use a more sensitive test in one group, how might that affect the comparison of disease risk?'),showOnDashboard:true}],
  prompt:({a,opts})=>p([num('How many blood spots did you see on the fabric?',0,108)],{
   caption:a==='A'?'Examine the fabric under normal light.':'Examine the fabric under UV light.',
   visual:{kind:'bloodSpots',ultraviolet:a==='B',points:fabricSpots(opts.spots)},
   duration:opts.spotTime*1000}),
- card:card('Studies using different outcome detection methods across groups','Use the same assessment method, timing and thresholds in both groups.','Check whether one group received more sensitive testing. Look for validation against a common reference standard.',nh([11,12],[5,6]),'Counts alone cannot tell us which spots were missed or counted twice.')},
+ card:card('Studies using different outcome detection methods across groups','Use the same assessment method, timing and thresholds in both groups.','Check whether one group received more sensitive testing. Look for validation against a common reference standard.',nh([11,12],[5,6]),'Detection bias can arise when a more sensitive test picks up more cases in one group, even if the true risk is the same in both groups. Counts alone cannot tell us which spots were missed or counted twice.')},
 B7:{title:'Handwashing before meals',questionTitle:'Handwashing Before Meals',arms:arm,kind:'handwashing',sensitive:true,
  frames:[
   {title:'How many admitted skipping handwashing?',text:'Did we change their behaviour, or did we change their willingness to admit it?',intro:handwashingIntro,showOnDashboard:true},
