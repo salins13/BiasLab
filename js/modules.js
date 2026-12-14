@@ -16,6 +16,7 @@ const q=(text,options,key='q')=>({key,text,type:'choice',options});
 const num=(text,min,max)=>({key:'q',text,type:'number',min,max});
 const p=(fields,extra={})=>({fields,...extra});
 const yn=['Yes','No'];
+const handwashingIntro='Sometimes people forget to wash their hands before a meal.';
 const plus=['Yes','No','Not enough information'];
 // Realtime Database rejects undefined values, including optional fields on a reveal.
 const frame=(title,text,visual,table)=>({title,text,...(visual?{visual}:{}),...(table?{table}:{})});
@@ -167,9 +168,12 @@ B5:{title:'Finding blood spots',questionTitle:'Count the Blood Spots',arms:arm,k
   visual:{kind:'bloodSpots',ultraviolet:a==='B',points:fabricSpots(opts.spots)},
   duration:opts.spotTime*1000}),
  card:card('Studies using different outcome detection methods across groups','Use the same assessment method, timing and thresholds in both groups.','Check whether one group received more sensitive testing. Look for validation against a common reference standard.',nh([11,12],[5,6]),'Counts alone cannot tell us which spots were missed or counted twice.')},
-B7:{title:'Handwashing before meals',questionTitle:'Handwashing Before Meals',arms:arm,sensitive:true,
- frames:[frame('Would the introduction change your answer?','Both groups answered the same question. Only Group B first read, “Sometimes people forget to wash their hands before a meal.”\n\nDid that make it easier to say “Yes”? Someone who feels pressure to give a socially acceptable answer may say “No” despite having skipped handwashing. This is social desirability bias. The answers alone cannot tell us which group reported its behaviour more accurately.')],
- prompt:({a})=>p([q('In the past month, did you ever eat a meal without washing your hands first?',yn)],{sensitive:true,showPrivacyNotice:false,caption:a==='B'?'Sometimes people forget to wash their hands before a meal.':''}),
+B7:{title:'Handwashing before meals',questionTitle:'Handwashing Before Meals',arms:arm,kind:'handwashing',sensitive:true,
+ frames:[
+  {title:'How many admitted skipping handwashing?',text:'Did we change their behaviour, or did we change their willingness to admit it?',intro:handwashingIntro,showOnDashboard:true},
+  {title:'Social Desirability Bias',text:'Someone who skipped handwashing may still answer “No” because it sounds more socially acceptable. Hearing that others sometimes forget may make it easier to answer “Yes”. We cannot tell from these answers alone which group reported more accurately.',showOnDashboard:true}
+ ],
+ prompt:({a})=>p([q('In the past month, did you ever eat a meal without washing your hands first?',yn)],{sensitive:true,showPrivacyNotice:false,caption:a==='B'?handwashingIntro:''}),
  card:card('Self-reported behaviour surveys','Use neutral wording, voluntary private answers and validated measures.','Look for privacy, framing and comparison with a relevant reference measure.',nh([9,11],[10]),'Recall and social desirability can coexist.')},
 B8:{title:'Headaches in the past month',questionTitle:'Headaches in the Past 30 Days',arms:arm,stages:2,kind:'probe',frames:[frame('Who got a second question?','Only people in Group B who first answered “No” were asked about mild or brief headaches. How could that extra reminder change the percentage reporting headaches?')],
  prompt:({a,s,own})=>s===0?p([q('Think back over the past 30 days. Did you have a headache at any point during that time?',yn)],{sensitive:true}):a==='B'&&own[0]?.q==='No'?p([q('In the past 30 days, did you have a headache, even if it lasted only a few minutes?',yn)],{sensitive:true,caption:'It could be something as simple as a mild headache after a long day, travelling or getting too little sleep.'}):null,

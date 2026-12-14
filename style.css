@@ -786,3 +786,35 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 /* B1 playback control stays in the sky above the cars. */
 .stimulus .speed-playback{position:absolute;top:6px;right:6px;min-height:36px;min-width:64px;padding:5px 10px;font:600 14px/1.25 system-ui,sans-serif;background:#ffffffed;border:1px solid #92acb3;border-radius:8px;color:#163849}
 .stimulus .speed-playback:hover,.stimulus .speed-playback:focus-visible{background:#fff;border-color:#07665e}
+
+/* Handwashing before meals. The same horizontal scale is used for both groups. */
+.hw-results{container-type:inline-size;line-height:1.35}
+.hw-intro{color:#284458;margin:.4em 0 .8em}
+.hw-chart{list-style:none;padding:0;margin:0;font-variant-numeric:tabular-nums}
+.hw-group{--ink:#295989;display:grid;grid-template-columns:10.4em minmax(0,1fr) 8.8em;gap:1.1em;align-items:center;padding:.8em 0;border-top:1px solid #cbd9de}
+.hw-B{--ink:#07685f;border-bottom:1px solid #cbd9de}
+.hw-name strong,.hw-rate strong{display:block;color:var(--ink);line-height:1.1}
+.hw-name strong{font-size:1.15em}
+.hw-name span,.hw-rate span{display:block;font-size:.82em;color:#344d5c;margin-top:.25em}
+.hw-track{background:#e3ecee;border-radius:.2em;overflow:hidden;height:1.45em}
+.hw-fill{background:var(--ink);height:100%}
+.hw-rate{text-align:right}
+.hw-rate strong{font-size:1.7em;font-weight:800}
+.hw-unavailable{grid-column:2/-1;color:#455b68;font-weight:600;text-align:right}
+.hw-note{font-size:.76em;color:#435e6a;margin:.5em 0 1em}
+.hw-discussion{background:#e9f5f1;border-left:5px solid #08796a;border-radius:.3em;padding:.75em 1em;margin:0;color:#154a44}
+.hw-question{font-size:1.1em;font-weight:700}
+.projector main:has(.hw-results){padding-block:clamp(12px,2.7vh,35px)}
+.projector .panel:has(.hw-results){padding-block:clamp(16px,3vh,36px);font-size:clamp(17px,min(1.95vw,3.14vh),29px)}
+.projector .panel:has(.hw-results) h1{margin:.13em 0 .4em;font-size:1.73em;line-height:1.12}
+.projector .panel:has(.hw-results) .eyebrow{margin:0 0 .5em;font-size:.7em}
+@container (max-width: 680px){
+ .hw-group{grid-template-columns:1fr auto;gap:.6em}
+ .hw-track{grid-column:1/-1;grid-row:2;height:1em}
+ .hw-rate strong{font-size:1.4em}
+ .hw-unavailable{max-width:9em;font-size:.9em}
+}
+@container (max-width: 355px){
+ .hw-group{font-size:.88em;grid-template-columns:1fr 7.5em}
+ .hw-discussion{padding:.65em;font-size:1em}
+}

@@ -8,7 +8,7 @@ import {netReveal} from './nets.js';
 import {sleepFrame,sleepView} from './sleep.js';
 import {mountHospitalMotion} from './hospital.js';
 import {targetKey} from './scenes.js';
-import {topics,pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes} from './presentation.js';
+import {topics,pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes,handwashingView} from './presentation.js';
 import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints,quizReview} from './modules.js';
 import {asObj,SKIP,allocate,parse,valid,clean,fmt} from './core.js';
 import {renderVisual} from './visuals.js';
@@ -20,7 +20,7 @@ import {prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
 // Phones and projectors do not load the presenter’s analysis or room controls.
-const {summarize,simulate,roundData,quizFrame,quizCounts,simulateChallenge}=role==='presenter'?await import('./results.js'):{};
+const {summarize,simulate,roundData,quizFrame,quizCounts,simulateChallenge,handwashingFrame}=role==='presenter'?await import('./results.js'):{};
 const {shareProjection,watchProjection}=!local&&['presenter','projector'].includes(role)?await import('./projection.js'):{};
 let sid=query.get('room')||'', backend, connected=true;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,6 +75,7 @@ function sharedQuestion(id,step){
  return '<div class="'+prefix+'-poll">'+title+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>';
 }
 function revealFrameHTML(frame){
+ if(frame.handwashing)return handwashingView(frame,escape);
  const kind=frame.visual?.kind;
  if(kind==='helmets'||kind==='rowSample')return renderVisual(frame.visual);
  if(kind==='street'||kind==='followup'){
@@ -356,6 +357,7 @@ async function presenter(){
   const revision=prior?prior.revision+(sampleAction?1:0):1;
   frame={...frame,visual:{...frame.visual,rows,revision}};
  }
+ if(m.kind==='handwashing')frame=handwashingFrame(frame,summ);
  if(m.kind==='quiz')frame=quizFrame(frame,summ,i);
  if(m.kind==='reverse')frame=sleepFrame(frame,i,summ);
  if(i===0&&['B4','B5'].includes(r.module)){
@@ -363,7 +365,7 @@ async function presenter(){
   const count=r.module==='B4'?r.opts.stars+' stars.':v.points.length+' blood spots.';
   frame={...frame,text:'The scene contained '+count+' '+frame.text,visual:{...v,reveal:true}};
  }
- const result={title:m.title,frame,...(mapOnly(frame)||m.kind==='quiz'||m.kind==='reverse'||m.kind==='followup'?{}:{summary:projectorSummary(summ)}),...(teach?{card:m.card,ref:m.ref||''}:{})};
+ const result={title:m.title,frame,...(mapOnly(frame)||frame.handwashing||m.kind==='quiz'||m.kind==='reverse'||m.kind==='followup'?{}:{summary:projectorSummary(summ)}),...(teach?{card:m.card,ref:m.ref||''}:{})};
  // The answer key goes to each participant’s private path only once the poll is closed.
  const privateResults={};
  if(m.kind==='drinkRecall'&&!teach){
@@ -692,6 +694,10 @@ async function projector(){
  }
  if(frame?.netFrame&&!card){
   app.innerHTML=panel('<div class="mn-results">'+heading((local?'Mock rehearsal · ':'')+title,frame.title)+netReveal(frame)+'<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details></div>');
+  return;
+ }
+ if(frame?.handwashing&&!card){
+  app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+title,frame.title)+handwashingView(frame,escape));
   return;
  }
  if(frame?.sleepResult&&!card){

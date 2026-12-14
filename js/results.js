@@ -59,6 +59,19 @@ export function quizFrame(frame,summary,i){
   'Using only finishers would put first-question accuracy '+fmt(Math.abs(gap))+' percentage points '+(gap>0?'higher':'lower')+' than the figure for everyone who started.';
  return {...frame,text:contrast+' '+frame.text,table:{head:summary.table.head,rows:[finished,stopped,all]}};
 }
+// Build the comparison from the same privacy-filtered counts used for export.
+// Do not send a denominator or bar width for a suppressed arm.
+export function handwashingFrame(frame,summary){
+ const handwashing={};
+ for(const arm of modules.B7.arms){
+  const rows=summary.table.rows.filter(([group])=>group===groupName(arm));
+  const total=rows.reduce((sum,[,,count])=>sum+count,0);
+  if(!total)handwashing[arm]={empty:true};
+  else if(rows.some(([,answer])=>answer==='Suppressed'))handwashing[arm]={suppressed:true};
+  else handwashing[arm]={yes:rows.find(([,answer])=>answer==='Yes')?.[2]??0,total};
+ }
+ return {...frame,handwashing};
+}
 export function summarize(m,room,run,mock=false){
  const data=selfPaced(run)?challengeRounds(room,run):Array.from({length:m.stages||1},(_,s)=>roundData(room,run,s));
  const d=data.map(z=>Object.fromEntries(Object.entries(z).filter(([,v])=>v!==SKIP))), rows=(s,g)=>Object.entries(d[s]||{}).filter(([u])=>!g||run.assign?.[u]===g).map(([,v])=>v);

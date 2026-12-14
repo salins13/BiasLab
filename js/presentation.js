@@ -1,3 +1,5 @@
+import {pct,percent} from './core.js';
+
 export const topics={A:'Selection & sampling',B:'Measurement & recall',C:'Confounding',D:'Timing',E:'Adjustment'};
 export const pilotFields={
  B4:[['stars','Number of stars',4,45]],
@@ -10,6 +12,9 @@ export function workshopActions(state={},run,module,hasNext){
   if(state.phase==='closed')return [['show',module.revealLabel]];
  }
  if(module.kind==='quiz'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Compare with everyone who started']];
+ if(module.kind==='handwashing'&&state.phase==='revealed'&&!state.teach&&state.frame===0){
+  return [['revealNext','Explain the bias']];
+ }
  if(module.kind==='welcomeDrinks')return state.phase==='open'?[['close','Close drink selection']]:[['next','Start Geographical sampling']];
  if(module.kind==='drinkRecall'&&state.phase==='revealed')return state.teach?[['back','Back to results']]:[['teach','Teaching takeaway']];
  if(module.frames?.[0]?.visual?.kind==='medication'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Show why patients stopped']];
@@ -74,4 +79,28 @@ export function projectorSummary(summary){
 export function facilitatorNotes(summary){
  if(!summary)return [];
  return ['First-round valid responses: '+(summary.total??'suppressed')+'.',summary.note].filter(Boolean);
+}
+
+// Both screens use the same scale and the same counts. Keep the values in
+// text as well so the comparison works without colour or a visible chart.
+export function handwashingView(frame,escape){
+ function group(arm,label){
+  const result=frame.handwashing[arm];
+  const name='<div class="hw-name"><strong>Group '+arm+'</strong><span>'+label+'</span></div>';
+  const {yes,total}=result;
+  const show=Number.isInteger(yes)&&Number.isInteger(total)&&total>0&&yes>=0&&yes<=total;
+  const values=show?
+   '<div class="hw-track" aria-hidden="true"><div class="hw-fill" style="width:'+percent(yes,total)+'%"></div></div>'+
+   '<div class="hw-rate"><strong>'+pct(yes,total)+'</strong><span>'+yes+'/'+total+' answered Yes</span></div>':
+   '<div class="hw-unavailable">'+(result.empty?'No responses':'Too few responses to display')+'</div>';
+  return '<li class="hw-group hw-'+arm+'">'+name+values+'</li>';
+ }
+ const prompt=frame.intro?'Only Group B saw the sentence “'+escape(frame.intro)+'”':
+  'The introduction could change what people reported. It could not change what they did last month.';
+ return '<section class="hw-results" aria-label="Handwashing before meals">'+
+  '<p class="hw-intro">'+prompt+'</p>'+
+  '<ul class="hw-chart" aria-label="Percentage who answered Yes in each group">'+
+  group('A','Without the introduction')+group('B','With the introduction')+'</ul>'+
+  '<p class="hw-note">Percentages include only people who answered.</p>'+
+  '<p class="hw-discussion'+(frame.intro?' hw-question':'')+'">'+escape(frame.text)+'</p></section>';
 }
