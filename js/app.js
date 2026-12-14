@@ -707,7 +707,7 @@ async function projector(){
   app.innerHTML=panel('<div class="hc-poll">'+heading((local?'Mock rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+'<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details></div>');
   return;
  }
- app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+(card?'Teaching takeaway':'Reveal '+(st.frame+1))+' · '+title,card?'Researcher → Reviewer':frame.title)+
+ app.innerHTML=panel(heading((local?'Mock rehearsal · ':'')+(card?'Teaching takeaway · ':'')+title,card?'Researcher → Reviewer':frame.title)+
  (card?teachingHTML(card,ref):(dashboardFrame(frame)?revealFrameHTML(frame):'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table)+(frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':''))+
  (mapOnly(frame)||!summary||frame.visual?.kind==='followup'?'':'<details '+(st.frame===0?'open':'')+'><summary>Audience aggregates</summary>'+summaryHTML(summary)+'</details>')));
  }

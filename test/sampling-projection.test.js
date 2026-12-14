@@ -40,6 +40,11 @@ test('A1 preserves each draw on the dashboard and projector without sending the 
   await button.click({currentTarget:button});
   projector.refresh();phone.refresh();
   const state=read().state;
+  if(state.phase==='revealed'){
+   const prefix=state.teach?'Teaching takeaway · ':'';
+   assert.ok(projector.screen.innerHTML.includes('>Mock rehearsal · '+prefix+'Geographical sampling</p>'));
+   assert.doesNotMatch(projector.screen.innerHTML,/Reveal \d+/i);
+  }
   if(state.phase==='closed'||state.phase==='revealed'){
    const text=phone.screen.innerHTML;
    assert.match(text,/Please look at the projector\./);
