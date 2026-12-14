@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {quizAdvances,quizSubmission} from '../js/challenge.js';
 import {livePresenter,liveUpdate} from '../js/live.js';
 import {defaults,makePrompt,modules} from '../js/modules.js';
 import {decodePrompt} from '../js/packets.js';
@@ -220,4 +221,46 @@ test('an older workshop preserves original answers and shows results only to the
  assert.deepEqual(resumed.answers,answers);
  assert.deepEqual(resumed.control.format,1);
  stop();
+});
+
+test('self-paced A7 keeps one live turn and saves the first two levels per phone',async()=>{
+ const db=database(),host=livePresenter(db),m=modules.A7;
+ const run={id:'pace',stage:0,module:'A7',opts:defaults,assign:{a:'All',b:'All'},selfPaced:true,riskDifference:true};
+ const state={turn:'pace_0',phase:'open',step:1,activity:'A7',selfPaced:true};
+ const packet=makePrompt(m,'All',0,{},defaults);
+ await host.patch(sid,{'':{owner:host.user,state:waiting}});
+ const stop=host.watch(sid,()=>{},assert.fail);
+ await host.get(sid);
+ await host.patch(sid,{run,state,members:{a:{joined:true},b:{joined:true}},
+  'packets/a/pace_0':packet,'packets/b/pace_0':packet});
+ const snapshot=key=>db.snapshot(sid+'/'+key);
+ const wire=snapshot('packets/a/pace_0');
+ assert.equal(wire.v,2);
+ assert.deepEqual(decodePrompt(wire),packet);
+ await db.patch(sid,{'answers/pace_0/b':quizSubmission(1,SKIP)});
+ for(let i=0;i<3;i++){
+  await db.patch(sid,{'answers/pace_0/a':quizSubmission(i+1,{q:m.key[i]})});
+  const before=await host.get(sid);
+  const update=quizAdvances(before);
+  if(i<2){
+   assert.deepEqual(update,{'answers/pace_progress/a':JSON.stringify(m.key.slice(0,i+1)),'answers/pace_0/a':null});
+   assert.ok(Object.values(update).every(v=>v===null||typeof v==='string'&&v.length<=1000));
+   await host.patch(sid,update);
+  }else assert.deepEqual(update,{});
+  const saved=await host.get(sid);
+  assert.deepEqual(roundData(saved,run,i).a,{q:m.key[i]});
+  assert.equal(roundData(saved,run,0).b,SKIP);
+  assert.deepEqual(quizAdvances(saved),{});
+  assert.equal(snapshot('answers/pace_progress/b'),null);
+  assert.deepEqual(snapshot('state'),state);
+  assert.deepEqual(snapshot('control/projection'),state);
+ }
+ stop();
+ const resume=host.watch(sid,()=>{},assert.fail);
+ const restored=await host.get(sid);
+ assert.equal(summarize(m,restored,run).table.rows[2][1],'1/1 · 100%');
+ await host.patch(sid,{run:null,state:waiting});
+ await host.get(sid);
+ assert.ok(db.active().every(key=>!key.includes('answers/pace')));
+ resume();
 });

@@ -66,7 +66,7 @@ export function quizFeedback(packet,answer,standalone=false){
  const mark=quizMark(level-1,score,answer);
  return (mark.correct?'Correct! ':'Incorrect. ')+(level===quiz.length
   ?'You finished with '+quizPoints(mark.score)+'. '+mark.explanation
-  :'You have '+quizPoints(mark.score)+'. When the presenter opens Level '+(level+1)+', you can continue or stop and review the explanation.');
+  :'You have '+quizPoints(mark.score)+'. You can continue to Level '+(level+1)+' or stop and review the explanation.');
 }
 function quizPrompt({s,own}){
  const history=[];
@@ -116,7 +116,7 @@ A3:{title:'Returned aircraft',questionTitle:'Assessing Aircraft Damage',frames:[
  prompt:()=>p([q('If you could reinforce just one zone before the next flight, which would you choose?',aircraftChoices)],{caption:'As planes return to the airfield from a mission over a war zone, inspectors check each one for damage. They plot their findings on a single diagram, using one red dot for each mark. The rectangles outline the three zones.',visual:{kind:'aircraft'}}),
  card:card('Prevalent cohorts and other studies restricted to survivors','Define time zero and include eligible units regardless of later survival.','Look for who had to survive to be observed and whether that affects the estimate.',nh([2,4,13]),'The diagram alone does not establish hit probabilities or optimal armour placement.')},
 A4:{title:'Motorcycle lifespan',questionTitle:'Which Motorcycle Will Last Longer?',frames:[frame('The scrapyard is missing','This 1980 cruiser is still on the road. The cruisers that wore out and went to the scrapyard are missing from the picture. To compare lifespans fairly, we would need to follow both groups from when they were new and include the bikes that wore out early.',{kind:'motor',reveal:true})],
- prompt:()=>p([q('Imagine you could buy either motorcycle brand new. Which would you expect to last longer if you rode it every day?',['1980 cruiser','2025 sports bike'])],{visual:{kind:'motor'}}),
+ prompt:()=>p([q('If both motorcycles were brand new, which would you expect to last longer with daily use?',['1980 cruiser','2025 sports bike'])],{visual:{kind:'motor'}}),
  card:card('Retrospective cohorts','Track all models from a common starting point.','Ask whether the cohort includes discarded or failed units and whether follow-up is comparable.',nh([2,4,13]),'Typical lifespan depends on how long motorcycles across each generation stayed in use.')},
 A5:{title:'House lifespan',questionTitle:'Built to Last?',kind:'street',frames:streetFrames,revealLabel:streetButtons[0],
  prompt:()=>p([q(streetVote,[...streetChoices,'Cannot tell from these examples'])],{caption:streetQuestion,visual:{kind:'street',stage:'today'}}),
@@ -133,7 +133,7 @@ A7:{title:'The methodology challenge',startingScore:quizStart,stages:3,kind:'qui
  frame('How did the finishers do at the start?','These are the first answers from people who completed all three levels. How well do they represent everyone who started?'),
  frame('Who stayed in the challenge?','Look back at the first question. How often did people who finished all three questions get it right, compared with those who stopped earlier? A difference would suggest that those who finished were already different at the start.')],
  prompt:quizPrompt,
- presenterNote:'Participants see their own scores. Only group results appear on the projector. Open the next level to offer a choice before the question appears. Compare Level 1 accuracy across groups. Confidence and willingness to risk points may both affect who stays.',
+ presenterNote:'Participants see their own scores. Only group results appear on the projector. Participants move through the levels at their own pace. Keep this dashboard open and connected until everyone has finished or stopped. Compare Level 1 accuracy across groups. Confidence and willingness to risk points may both affect who stays.',
  card:card('Cohorts and longitudinal surveys','Preserve follow-up and compare baseline predictors in retained and lost participants.','Inspect missingness by group and baseline prognosis, and assess sensitivity analyses.',nh([13]),'A small live sample cannot establish a population retention effect.')},
 A8:{...followupExercise,
  card:card('Longitudinal cohorts','Follow up all participants and prespecify analysis and sensitivity analyses for missing outcomes.','Check proportions and reasons for loss by group, outcome tracing and missing-data assumptions.',nh([11,13]),'Do not assume missing outcomes are all unfavourable in real studies.')},

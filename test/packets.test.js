@@ -69,3 +69,20 @@ test('stale versions, mismatched content and unavailable variants cannot display
   assert.throws(()=>decodePrompt({...wire,...update}),{code:'prompt-version'});
  }
 });
+
+test('case prompts and map labels read naturally after the workshop introduction',async()=>{
+ const {renderVisual}=await import('../js/visuals.js');
+ for(const [id,m] of Object.entries(modules)){
+  for(const group of m.arms||['All']){
+   for(let stage=0;stage<(m.stages||1);stage++){
+    const {restored:p}=roundTrip(id,group,stage);
+    if(!p)continue;
+    const visual=p.visual?renderVisual(p.visual,{motion:false}):'';
+    const text=[p.caption,p.questionTitle,JSON.stringify(p.fields),visual].join(' ');
+    assert.doesNotMatch(text,/\b(simulat(?:ed|ion)|fictional|synthetic|fictitious|hypothetical)\b/i,id+' '+group+' '+stage);
+    if(id==='A10')assert.match(p.caption,/outbreak at a college hostel in Chennai, 12 students from the same wing/);
+    if(id==='B10')assert.match(visual,/WARD MAP/);
+   }
+  }
+ }
+});

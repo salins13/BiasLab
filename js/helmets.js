@@ -17,7 +17,7 @@ export function legStats(helmet,admittedOnly,equal=false){
 
 const revealSteps=[
  {title:'The same number of leg injuries',text:'The hospital records alone cannot answer the question. The full crash register shows 12 leg injuries in each group of 40 riders. Eight were serious and four were minor.',focus:'Which group will have more admissions? Look at the serious head injuries.',next:'Admit serious leg injuries'},
- {title:'Which leg injuries lead to admission?',text:'In this simulation, the hospital admits eight riders in each group for serious leg injuries. The four with minor leg injuries in each group receive outpatient care.',focus:'Watch the riders with serious head injuries. They enter hospital next.',next:'Admit serious head injuries'},
+ {title:'Which leg injuries lead to admission?',text:'The hospital admits eight riders in each group for serious leg injuries. The four with minor leg injuries in each group receive outpatient care.',focus:'Watch the riders with serious head injuries. They enter hospital next.',next:'Admit serious head injuries'},
  {title:'More head injuries, more admissions',text:'Serious head injuries bring in 2 more riders with helmets and 12 more without helmets. Each group still has eight admissions for leg injuries.',focus:'Twice as many riders without helmets are admitted. Serious head injuries account for all 10 extra admissions.',next:'Compare the hospital records'},
  {title:'What do the hospital records show?',text:'Among all riders, 30% in each group had a leg injury. In hospital, the same eight leg injuries account for 80% of one group and 40% of the other because more riders without helmets were admitted for head injuries.',focus:'This is Berkson’s bias. Selecting only admitted riders created an apparent link between helmet use and leg injuries.'}
 ];
@@ -31,7 +31,7 @@ export function helmetFrame(stage,equal=false,revision=0){
 export const helmetExercise={
  title:'Helmets and leg injuries',kind:'helmets',revealLabel:'Who was admitted?',
  prompt:()=>({
-  caption:'A Chennai hospital admitted 30 two-wheeler riders after road crashes. These records are simulated.',
+  caption:'A hospital in Chennai admitted 30 two-wheeler riders injured in road crashes.',
   visual:{kind:'helmets',stage:0},
   fields:[{key:'q',type:'choice',text:'Across all riders in these crashes, were leg injuries more common among those wearing helmets?',options:['Yes','No','Cannot tell from hospital records alone']}]
  }),

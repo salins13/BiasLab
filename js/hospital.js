@@ -15,7 +15,7 @@ export const hospitalExercise={
  kind:'hospital',stages:2,options,
  prompt:({s})=>({
   fields:[{key:'q',type:'choice',text:s?'With this information, which hospital would you recommend now?':'Which hospital would you recommend for the emergency care award?',options}],
-  caption:s?'Here are the same 200 patients, grouped by severity at admission. Hospital B is a referral centre. It received 80 critically ill patients, compared with 20 at Hospital A.':'You’re on an awards committee. In this fictional example, each hospital treated 100 emergency patients last month. These are their 30-day survival rates.',
+  caption:s?'Here are the same 200 patients, grouped by severity at admission. Hospital B is a referral centre. It received 80 critically ill patients, compared with 20 at Hospital A.':'You’re on the selection committee for an emergency care award. The chart shows 30-day survival among 100 emergency patients at each hospital.',
   visual:visual(s?'split':'overall')
  }),
  frames:[

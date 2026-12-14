@@ -5,7 +5,7 @@ export function consent(app,sid,local,join){
  if(sessionStorage.getItem(key)){void join();return;}
  app.innerHTML='<section class="panel"><p class="eyebrow">'+(local?'Rehearsal · no live data':'Voluntary workshop exercise')+
   '</p><h1>Join BiasLab</h1><p>No name or email is requested. You can skip any question or close the tab. Some exercises ask optional health-related questions. Your browser receives a pseudonymous session identifier and the services may retain operational logs.</p>'+
-  '<p>Only group summaries are projected. The presenter can delete workshop records.</p><p id="status" role="status"></p><button id="consent">Join workshop</button></section>';
+  '<p>The case studies in this workshop are fictional. Only group summaries are projected. The presenter can delete workshop records.</p><p id="status" role="status"></p><button id="consent">Join workshop</button></section>';
  const button=document.getElementById('consent');
  button.addEventListener('click',async()=>{
   if(button.disabled)return;

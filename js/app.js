@@ -14,11 +14,12 @@ import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
 import {consent} from './entry.js';
 import {decodePrompt,phoneState} from './packets.js';
+import {selfPaced,quizPath,quizAdvances,quizSubmission,quizPromptFor,progressKey,progressForTurn} from './challenge.js';
 import {prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
 // Phones and projectors do not load the presenter’s analysis or room controls.
-const {summarize,simulate,roundData,quizFrame}=role==='presenter'?await import('./results.js'):{};
+const {summarize,simulate,roundData,quizFrame,quizCounts,simulateChallenge}=role==='presenter'?await import('./results.js'):{};
 const {shareProjection,watchProjection}=!local&&['presenter','projector'].includes(role)?await import('./projection.js'):{};
 let sid=query.get('room')||'', backend, connected=true;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -102,7 +103,7 @@ function teachingHTML(card,ref){if(!card)return '';return '<p><strong>Designs</s
 async function presenter(){
  roleText.textContent=local?'Presenter · Rehearsal':'Presenter · Live';
  let room,hintTimer,selected='B6',opts={...defaults},queued=false,busy=false,notice='',stopWatching,statsKey='',hostShell=false,autoFailed=false;
- let feed,projected,online=false;
+ let feed,projected,online=false,automatic;
  function broadcast(){
   if(!room?.state||!online||busy||previousRun(room))return;
   const version=JSON.stringify(room.state);
@@ -118,7 +119,7 @@ async function presenter(){
    else if(sid&&room){feed??=shareProjection(sid,backend.user);broadcast();}
   });
  }
- function queue(task){if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;broadcast();syncSoon();});}
+ function queue(task){if(automatic)return automatic.then(()=>queue(task));if(busy)throw new Error('Another presenter action is in progress.');busy=true;return Promise.resolve().then(task).finally(()=>{busy=false;broadcast();syncSoon();});}
  // Never issue new packets or score the old B6 using a different exercise.
  function previousRun(live){
   const r=live?.run;
@@ -129,15 +130,19 @@ async function presenter(){
  }
  function syncSoon(){
   if(queued||busy||autoFailed||!room?.run||previousRun(room)||!['open','closed'].includes(room?.state?.phase))return;
-  // New live rooms only need distribution when a new participant can join.
-  if(room.format===2&&(room.state.phase!=='open'||room.run.stage!==0||room.run.module==='B6Final'||
-   Object.keys(asObj(room.members)).every(uid=>Object.hasOwn(room.run.assign||{},uid))))return;
+  // A7 also advances individual phones without changing the room-wide turn.
+  if(room.format===2||selfPaced(room.run)){
+   if(room.state.phase!=='open'||room.run.stage!==0||room.run.module==='B6Final')return;
+   const joined=Object.keys(asObj(room.members)).some(uid=>!Object.hasOwn(room.run.assign||{},uid));
+   if(!joined&&!Object.keys(quizAdvances(room)).length)return;
+  }
   queued=true;
   setTimeout(async()=>{
    queued=false;if(busy)return;
    busy=true;const before=room;
-   try{await distribute();}catch(e){autoFailed=true;error(e);}
-   finally{busy=false;broadcast();if(room!==before)syncSoon();}
+   automatic=distribute().catch(e=>{autoFailed=true;error(e);});
+   try{await automatic;}
+   finally{automatic=null;busy=false;broadcast();if(room!==before)syncSoon();}
   },40);
  }
  async function attach(id){
@@ -217,7 +222,13 @@ async function presenter(){
    },250);
   }};pilot();
  bind('mock',()=>queue(async()=>{const changes={};for(let i=0;i<40;i++)changes['members/mock_'+code()]={joined:true,mock:true};await backend.patch(sid,changes);}));
- bind('generate',()=>queue(async()=>{const latest=await backend.get(sid);if(latest.state.phase!=='open')throw new Error('Open a question first.');await distribute(latest);const current=await backend.get(sid),r=current.run;const ids=Object.keys(asObj(current.members)).filter(u=>current.members[u].mock&&!current.answers?.[current.state.turn]?.[u]);const v=simulate(modules[r.module],r,ids,r.stage,current,el('mockMode').value);
+ bind('generate',()=>queue(async()=>{const latest=await backend.get(sid);if(latest.state.phase!=='open')throw new Error('Open a question first.');await distribute(latest);const current=await backend.get(sid),r=current.run;const ids=Object.keys(asObj(current.members)).filter(u=>current.members[u].mock&&!current.answers?.[current.state.turn]?.[u]);if(selfPaced(r)){
+  const writes=simulateChallenge(r,ids.filter(uid=>!current.answers?.[progressKey(r.id)]?.[uid]),el('mockMode').value);
+  if(Object.keys(writes).length)await backend.patch(sid,writes);
+  else el('status').textContent='No eligible mock answers generated.';
+  return;
+ }
+ const v=simulate(modules[r.module],r,ids,r.stage,current,el('mockMode').value);
  const changes=Object.fromEntries(Object.entries(v).map(([u,value])=>['answers/'+current.state.turn+'/'+u,value]));if(Object.keys(changes).length)await backend.patch(sid,changes);else el('status').textContent='No eligible mock answers generated.';}));
  bind('export',async()=>{const saved=await backend.get(sid+'/exports');const data=Object.values(asObj(saved)).map(({module,title,summary})=>({module,title,summary}));const a=document.createElement('a');a.download='biaslab-'+(local?'mock-':'')+'aggregates.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({mode:local?'mock rehearsal':'live',data},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
  bind('reset',()=>queue(async()=>{if(confirm('Clear responses, prompts and results for this workshop? The join link and members will remain.')){
@@ -229,7 +240,7 @@ async function presenter(){
   app.innerHTML=panel(heading('Earlier workshop version','This exercise has changed','Your previous responses are preserved. Use a new session for the revised exercises.')+link('Open presenter dashboard',url('presenter','')));
   return;
  }
- if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));let title=r?(exerciseLabel(r.module)+' · '+m.title+' · question '+(r.stage+1)): 'No active demonstration';
+ if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));let title=r?(exerciseLabel(r.module)+' · '+m.title+(selfPaced(r)?' · Self-paced':(' · question '+(r.stage+1)))): 'No active demonstration';
  const mark=[phase,r?.id,r?.stage,st.frame,st.teach,st.result?.frame?.visual?.revision,selected,Boolean(st.votes)].join('|');
  if(mark!==statsKey){statsKey=mark;const ids=Object.keys(modules),i=ids.indexOf(r?.module||selected);const next=ids[i+1];
  const canFinish=next==='B6Final'&&room.drinks?.opening&&!room.drinks.closing&&Object.keys(openingChoices(room,room.drinks.opening)).length>0;
@@ -254,6 +265,11 @@ async function presenter(){
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
  el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row(btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
  for(const [id,fn] of Object.entries({start:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
+ if(selfPaced(r)){
+  const {inProgress,finished,stopped}=quizCounts(room,r);
+  el('stats').textContent=eligible.length+' joined · '+inProgress+' in progress · '+finished+' finished · '+stopped+' stopped or skipped';
+  return;
+ }
  const submissions=r?roundData(room,r,r.stage):{};const n=Object.keys(submissions).length;const counts=r?(m.arms||['All']).map(g=>{const assigned=eligible.filter(u=>r.assign?.[u]===g&&room.packets?.[u]?.[st.turn]);return g+': '+assigned.filter(u=>u in submissions).length+'/'+assigned.length;}).join(' · '):'';
  el('stats').textContent=eligible.length+' joined · '+n+' submitted (includes skips)'+(counts?' · '+counts:'')+(notice?' · '+notice:'');}
  function build(room,r,{late=false}={}){
@@ -276,7 +292,8 @@ async function presenter(){
  }
  async function distribute(live=room){if(!live?.run||previousRun(live))return;const r=live.run,m=modules[r.module],st=live.state;if(!st)return;
  const changes=st.phase==='open'?build(live,r,{late:true}):{};
- if(m.kind==='quiz'&&live.format!==2){
+ if(selfPaced(r))Object.assign(changes,quizAdvances(live));
+ else if(m.kind==='quiz'&&live.format!==2){
   for(const [u,v] of Object.entries(roundData(live,r,r.stage))){
    const packet=live.packets[u][st.turn];
    if(packet.quiz&&!live.feedback?.[u]?.[st.turn])changes['feedback/'+u+'/'+st.turn]=quizFeedback(packet,v);
@@ -291,14 +308,14 @@ async function presenter(){
   if(live.drinks?.closing)throw new Error('This session already has a closing activity.');
   if(!Object.keys(openingChoices(live,live.drinks?.opening)).length)throw new Error('Start Welcome drinks and collect drink choices first.');
  }
- selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts},...(id==='A7'?{riskDifference:true}:{})};
+ selected=id;el('module').value=id;pilot();notice='';const r={id:code(),module:id,stage:0,opts:{...opts},...(id==='A7'?{riskDifference:true,selfPaced:true}:{})};
  const linkChanges={};
  if(id==='B6')linkChanges.drinks={opening:r.id};
  if(id==='B6Final'){
   r.opening=live.drinks.opening;
   linkChanges['drinks/closing']=r.id;
  }
- await backend.patch(sid,{...build(live,r),...linkChanges,state:{phase:'open',turn:stageKey(r,0),step:1,activity:id,...(id==='B6'?{welcomeDrinks:true}:{}),...(sharedPolls.includes(id)?{poll:id}:{})}});}
+ await backend.patch(sid,{...build(live,r),...linkChanges,state:{phase:'open',turn:stageKey(r,0),step:1,activity:id,...(selfPaced(r)?{selfPaced:true}:{}),...(id==='B6'?{welcomeDrinks:true}:{}),...(sharedPolls.includes(id)?{poll:id}:{})}});}
  async function close(){
  const live=await backend.get(sid);
  await backend.patch(sid,{state:{...live.state,phase:'closed'}});
@@ -311,7 +328,7 @@ async function presenter(){
  }
  }
  async function stage(){const live=await backend.get(sid),r={...live.run,stage:live.run.stage+1},m=modules[r.module];
- if(live.state.phase!=='closed'||r.stage>=(m.stages||1))throw new Error('Close the current question first.');
+ if(selfPaced(r)||live.state.phase!=='closed'||r.stage>=(m.stages||1))throw new Error('Close the current question first.');
  if(m.kind==='reverse'&&!Object.values(roundData(live,r,0)).some(v=>v?.q==='Yes'))return reveal(0);
  await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,activity:r.module,...(['C1','E1'].includes(r.module)?{poll:r.module}:{})}});}
  async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r,local);let frame=m.frames[i];
@@ -355,6 +372,7 @@ async function presenter(){
  async function clear(purge){const live=await backend.get(sid),r=live.run;if(!r)return;notice='';const changes={run:null,state:empty()};if(purge){
  if(r.module==='B6')changes.drinks=null;
  if(r.module==='B6Final')changes['drinks/closing']=null;
+ if(selfPaced(r))changes['answers/'+progressKey(r.id)]=null;
  changes['exports/'+r.id]=null;for(let i=0;i<(modules[r.module].stages||1);i++){const k=stageKey(r,i);changes['answers/'+k]=null;for(const u of Object.keys(asObj(live.members))){changes['packets/'+u+'/'+k]=null;changes['feedback/'+u+'/'+k]=null;}}}await backend.patch(sid,changes);}
  if(sid)await attach(sid);else home();
 }
@@ -364,7 +382,7 @@ function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'
 function quizIntro(){
  return '<div class="a7-score a7-intro">'+
   '<p>You start with <strong>'+quizPoints(modules.A7.startingScore)+'</strong>. You gain 1 point for each correct answer and lose 1 point for each wrong answer.</p>'+
-  '<p>If you continue, the next question will be harder. Tap <strong>Skip</strong> at any level to end the challenge and keep your current score.</p>'+
+  '<p>Work through all three levels at your own pace. If you continue, the next question will be harder. Tap <strong>Skip</strong> at any level to end the challenge and keep your current score.</p>'+
   '<p>Your individual score won’t be shown to the group.</p></div>';
 }
 function scorePanel({level,score}){
@@ -393,7 +411,15 @@ async function participant(){
  if(!/^[a-f0-9]{24}$/.test(sid))throw new Error('Use a valid workshop join link.');
  if(local&&!await backend.get(sid+'/state'))return missingRehearsal();
  const joined=await backend.get(sid+'/members/'+uid);if(!joined)await backend.patch(sid,{['members/'+uid]:local?{joined:true,mock:false}:{joined:true}});
+ let historyReady=true,priorChoices=null,stopProgress=()=>{};
  function attachTurn(turn){
+  stopProgress();priorChoices=null;historyReady=!state?.selfPaced;
+  if(!historyReady){
+   stopProgress=backend.watch(sid+'/answers/'+progressForTurn(turn)+'/'+uid,v=>{
+    if(turn!==currentTurn)return;
+    priorChoices=v;historyReady=true;render();
+   },error);
+  }
   stopAnswer();answer=null;answerReady=!turn||turn==='none';
   if(!answerReady)stopAnswer=backend.watch(sid+'/answers/'+turn+'/'+uid,v=>{
    if(turn!==currentTurn)return;
@@ -418,7 +444,7 @@ async function participant(){
  function render(){
  if(!ready)return;
  const t=state?.turn,phase=state?.phase;
- if(!answerReady&&phase==='open'){
+ if((!answerReady||!historyReady)&&phase==='open'){
   if(last!=='loading|'+t){cancelQuestion();last='loading|'+t;app.innerHTML=panel('<p role="status">Loading question…</p>');}
   return;
  }
@@ -433,7 +459,7 @@ async function participant(){
   (p.quiz.history?.length&&!makePrompt(modules.A7,'All',0,{},defaults).fields[0].options.includes(p.quiz.history[0])))){
   cancelQuestion();app.innerHTML=panel(heading('Earlier workshop version','This challenge has changed','Please ask the presenter to open a new challenge.'));return;
  }
- const mark=[t,phase,Boolean(p),answer,feedback[t]].join('|');if(mark===last)return;last=mark;cancelQuestion();
+ const mark=[t,phase,Boolean(p),answer,feedback[t],JSON.stringify(priorChoices)].join('|');if(mark===last)return;last=mark;cancelQuestion();
  const status='<p id="status" role="alert"></p><p id="connection" class="notice" '+(connected?'hidden':'')+'>No live connection. Wait for the connection to return before submitting.</p>';
  const waiting=(title,desc)=>panel(heading(local?'Rehearsal · sample only':'Workshop',title,desc)+status);
  if(!state&&local)return missingRehearsal();
@@ -443,6 +469,43 @@ async function participant(){
  if(phase==='revealed'){
   const pair=p?.drinkRecall&&feedback[t]?comparison(feedback[t],parse(answer)?.q):'';
   app.innerHTML=panel(projectorPrompt+pair+status);
+  return;
+ }
+ if(state.selfPaced&&p?.quiz){
+  if(!answerReady||!historyReady)return;
+  const path=quizPath(priorChoices,answer);
+  if(path.invalid){
+   // The history and the submission are separate listeners on one atomic write.
+   // Their first callbacks can arrive in either order.
+   app.innerHTML=panel('<p role="status">Updating your progress…</p>'+status);
+   return;
+  }
+  if(path.finished||path.stopped){
+   const before=path.finished?path.choices.slice(0,-1):path.choices;
+   const value=path.stopped?SKIP:{q:path.choices.at(-1)};
+   app.innerHTML=panel(privateQuizReview(quizPromptFor(before),value)+status);
+   return;
+  }
+  const next=quizPromptFor(path.choices);
+  if(phase!=='open'){
+   app.innerHTML=panel(projectorPrompt+(path.choices.length?'<p>Your score · '+quizPoints(next.quiz.score)+'</p>':'')+status);
+   return;
+  }
+  if(path.advance){
+   app.innerHTML=panel('<p role="status">Saving your answer…</p>'+status);
+   return;
+  }
+  const level=next.quiz.level;
+  const decisionKey='biaslab.continue.'+sid+'.'+t+'.'+uid+'.'+level;
+  if(level>1&&!sessionStorage.getItem(decisionKey)){
+   app.innerHTML=panel(quizDecision(next.quiz)+status);
+   bind('quizNext',()=>{sessionStorage.setItem(decisionKey,'1');last='';render();});
+   bind('quizStop',()=>submitLevel(SKIP));
+  }else cancelQuestion=showQuestion(next,level,submitLevel,status,'biaslab.viewed.'+sid+'.'+t+'.'+level);
+  async function submitLevel(value){
+   if(quizPath(priorChoices,null).choices.length!==level-1)throw new Error('This level has already been answered.');
+   await sendRaw(quizSubmission(level,value));
+  }
   return;
  }
  if(p?.quiz&&answer&&valid(p,parse(answer))){
@@ -470,7 +533,8 @@ async function participant(){
    return;
   }
  }
- async function send(value){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');const raw=JSON.stringify(value);if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
+ function send(value){return sendRaw(JSON.stringify(value));}
+ async function sendRaw(raw){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
  cancelQuestion=showQuestion(p,state.step,send,status,'biaslab.viewed.'+sid+'.'+t);
  }
 }

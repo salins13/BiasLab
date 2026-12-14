@@ -3,6 +3,7 @@
 import {modules,makePrompt} from './modules.js';
 import {encodePrompt,phoneState} from './packets.js';
 import {roundData} from './results.js';
+import {selfPaced,progressKey} from './challenge.js';
 
 export {phoneState};
 
@@ -25,7 +26,7 @@ export function liveUpdate(fields,legacy=false){
    patch['control/'+path]=value;
   }else if(path.startsWith('packets/')&&value){
    const [,uid,turn]=path.split('/');
-   patch['packets/'+uid]={[turn]:encodePrompt(value,modules[run.module],run.assign[uid],run.stage,run.opts)};
+   patch['packets/'+uid]={[turn]:encodePrompt(value,modules[run.module],run.assign[uid],run.stage,run.opts,selfPaced(run))};
   }else patch[path]=value;
  }
  if(!legacy&&run?.module==='B6'){
@@ -119,6 +120,7 @@ function observe(raw,sid,notify,onError){
   if(drinks?.opening)keys.add('answers/'+drinks.opening+'_0');
   if(run){
    for(let i=0;i<=run.stage;i++)keys.add('answers/'+run.id+'_'+i);
+   if(selfPaced(run))keys.add('answers/'+progressKey(run.id));
    if(projection.phase==='revealed')keys.add('exports/'+run.id);
   }
   for(const [key,cancel] of subscriptions){
@@ -134,7 +136,7 @@ function observe(raw,sid,notify,onError){
   }
   // Incoming answers in the current round cannot change its own prompt.
   // Reuse prompts until the allocation or an earlier round changes.
-  const signature=JSON.stringify([run,drinks,...Object.entries(room.answers).filter(([k])=>k!==projection.turn)]);
+  const signature=JSON.stringify([run,drinks,...Object.entries(room.answers).filter(([k])=>k!==projection.turn&&!selfPaced(run))]);
   if(signature===lastSignature&&current)room.packets=current.packets;
   else materialize(room);
   lastSignature=signature;

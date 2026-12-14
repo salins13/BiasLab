@@ -43,7 +43,7 @@ export function hotspotMap(arm,stage=0){
 }
 function mapAlt(map){
  const context=map.lastYear?' The outlined ward is shaded '+(map.lastYear[focus]===38?'deep red for a higher':'pale yellow for a lower')+' total last year.':'';
- return 'Fictional Kadalpuram. Each dot is one new dengue case this week. Ninety small dots are spread across ten wards. Twelve are in the outlined central ward, several close together. Other wards have between seven and ten dots.'+context;
+ return 'Dengue cases in Kadalpuram. Each dot is one new dengue case this week. Ninety small dots are spread across ten wards. Twelve are in the outlined central ward, several close together. Other wards have between seven and ten dots.'+context;
 }
 const coast='M510,-5 508,12 505,27 509,39 521,58 527,59 525,70 522,75 526,84 521,95 517,110 525,133 531,146 531,160 526,172 522,187 521,205 525,214 531,219 532,225 531,232 532,242 538,255 537,272 543,294 551,320 554,335 567,357 580,382 584,405 660,410 660,-5Z';
 const river='M-12,197 10,196 25,190 40,192 56,205 80,212 93,213 116,204 131,206 146,216 170,219 185,217 204,224 222,224 245,211 267,212 290,215 305,211 326,202 346,205 365,218 379,221 390,221 407,218 417,222 424,230 441,234 464,224 478,226 496,235 506,235 521,228 536,227 550,229';
@@ -92,7 +92,7 @@ function atlas(map,reveal=false){
  }
  s+='<g font-family="Arial, sans-serif" fill="#24434b">';
  s+='<rect x="12" y="11" width="178" height="47" rx="4" fill="#fffef9" opacity=".96" stroke="#bccac4"/>';
- s+=label(23,33,'Kadalpuram','font-weight="bold" font-size="21"')+label(24,49,'FICTIONAL CITY','letter-spacing="2" font-weight="bold" font-size="11.8"');
+ s+=label(23,33,'Kadalpuram','font-weight="bold" font-size="21"')+label(24,49,'WARD MAP','letter-spacing="2" font-weight="bold" font-size="11.8"');
  s+=label(593,91,'Bay of Bengal','font-family="Georgia,serif" font-style="italic" letter-spacing="2.2" font-size="19" fill="#345f72" transform="rotate(79 593 91)"');
  s+=label(588,31,'N','text-anchor="middle" font-weight="bold" font-size="18"')+path('M588 38L577 69L588 63L599 69Z','#234854')+path('M588 42V61L595 65Z','white');
  s+='<g transform="translate(20 364)"><rect x="-8" y="-23" width="130" height="43" rx="3" fill="#fffefa" opacity=".9"/><rect width="100" height="6" fill="#274352"/><rect x="50" y="1" width="49" height="4" fill="#fff"/>'+label(0,-5,'0','font-size="14"')+label(50,-5,'1','font-size="14" text-anchor="middle"')+label(100,-5,'2 km','font-size="14" text-anchor="middle"')+'</g>';

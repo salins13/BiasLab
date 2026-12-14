@@ -16,7 +16,7 @@ const proposal='A researcher suggests, “For a fair comparison, let’s compare
 export const netExercise={
  title:'Free mosquito nets and malaria',kind:'nets',stages:2,options:labels,
  prompt:({s})=>({
-  caption:s?'After distribution, researchers checked net use before the six-month follow-up began. Some families already owned nets.':'In a simulated study, researchers randomly assigned 200 households to receive free mosquito nets or continue as usual. They followed one child per household for six months.',
+  caption:s?'After distribution, researchers checked net use before the six-month follow-up began. Some families already owned nets.':'Researchers randomly assigned 200 households to receive free mosquito nets or continue as usual. They followed one child per household for six months.',
   visual:visual(s?'use':'malaria'),
   fields:[{type:'choice',key:'q',options:labels,text:s?'Should we adjust for net use this way to measure the overall effect of distributing free nets?':'Do these results suggest that distributing free nets reduced malaria in children?'}]
  }),

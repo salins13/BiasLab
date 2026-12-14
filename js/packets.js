@@ -1,6 +1,6 @@
 import {defaults,makePrompt,modules} from './modules.js';
 
-const version=1;
+const version=1,challengeVersion=2;
 const ids=new Map(Object.entries(modules).map(([id,m])=>[m,id]));
 const templates=new Map();
 
@@ -33,7 +33,7 @@ function template(id,a,s,opts){
  return entry;
 }
 
-export function encodePrompt(packet,m,group,stage=0,opts=defaults){
+export function encodePrompt(packet,m,group,stage=0,opts=defaults,selfPaced=false){
  const id=ids.get(m);
  // The closing drink list uses the presenter's locale-specific sort order.
  if(!packet||!id||packet.drinkRecall)return packet;
@@ -42,6 +42,8 @@ export function encodePrompt(packet,m,group,stage=0,opts=defaults){
  const t=template(id,arm,stage,opts);
  // Personalised follow-ups, scores and unexpected variants travel in full.
  if(!t?.prompt||t.json!==JSON.stringify(packet))return packet;
+ // Older phones must refresh before they can submit a level-tagged answer.
+ if(selfPaced&&id==='A7'&&stage===0)return {...t.wire,v:challengeVersion};
  // Identical prompts share the same reference, even across different arms.
  const first=arm&&template(id,0,stage,opts);
  return first?.json===t.json?first.wire:t.wire;
@@ -50,7 +52,8 @@ export function encodePrompt(packet,m,group,stage=0,opts=defaults){
 export function decodePrompt(packet){
  if(packet==null)return null;
  if(packet.v===undefined)return packet;
- const t=packet.v===version&&template(packet.id,packet.a??0,packet.s??0,packet.o??defaults);
+ const supported=packet.v===version||(packet.v===challengeVersion&&packet.id==='A7'&&!packet.s);
+ const t=supported&&template(packet.id,packet.a??0,packet.s??0,packet.o??defaults);
  if(!t?.prompt||t.wire.h!==packet.h){
   const error=new Error('This activity uses a different version of BiasLab. Refresh this page to continue.');
   error.code='prompt-version';
@@ -64,6 +67,7 @@ export function decodePrompt(packet){
 export function phoneState(value){
  if(!value)return null;
  const state={phase:value.phase,turn:value.turn};
+ if(value.selfPaced===true)state.selfPaced=true;
  if(value.phase==='open'){
   if(value.step!=null)state.step=value.step;
   if(value.activity)state.activity=value.activity;

@@ -149,6 +149,7 @@ function startup(search,{saved=false,saveData=false}={}){
 test('a live room shows consent before starting the app or Firebase',async()=>{
  const {app,storage,consent,imported,preloads}=startup(join);
  assert.match(app.innerHTML,/Join workshop/);
+ assert.match(app.innerHTML,/case studies in this workshop are fictional/i);
  assert.equal(storage.size,0);
  assert.deepEqual(imported,[]);
  assert.ok(preloads.includes(imports['./js/app.js']));

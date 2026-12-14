@@ -1,12 +1,41 @@
 import {recallResults} from './drinks.js';
 import {sleepTimes,firstUse,sleepTables} from './sleep.js';
 import {SKIP,asObj,parse,valid,mean,median,fmt,pct,percent,rng} from './core.js';
-import {makePrompt,choiceLabels} from './modules.js';
+import {choiceLabels,modules} from './modules.js';
+import {selfPaced,progressKey,quizPath,quizPromptFor,quizSubmission} from './challenge.js';
 const spec=(head,rows)=>({head,rows});
 const ratio=(n,d)=>d?n+'/'+d+' · '+pct(n,d):'—';
 const groupName=a=>choiceLabels[a]||a;
 const privateRatio=(n,d,mock)=>!mock&&(d<5||n<3||d-n<3)?'Suppressed':ratio(n,d);
-export function roundData(room,run,s){const k=run.id+'_'+s, out={};
+// The latest submitted choice can still be awaiting acknowledgement when
+// the presenter closes the challenge. Count it together with saved choices.
+function* challengeEntries(room,run){
+ const turn=run.id+'_0',history=room.answers?.[progressKey(run.id)],pending=room.answers?.[turn];
+ for(const uid of Object.keys(asObj(run.assign))){
+  if(room.packets?.[uid]?.[turn]?.quiz?.level!==1)continue;
+  yield [uid,quizPath(history?.[uid],pending?.[uid])];
+ }
+}
+function challengeRounds(room,run){
+ const rounds=Array.from({length:modules.A7.stages},()=>({}));
+ for(const [uid,{choices,stopped}] of challengeEntries(room,run)){
+  choices.forEach((q,s)=>{rounds[s][uid]={q};});
+  if(stopped)rounds[choices.length][uid]=SKIP;
+ }
+ return rounds;
+}
+export function quizCounts(room,run){
+ const counts={inProgress:0,finished:0,stopped:0};
+ for(const [,path] of challengeEntries(room,run)){
+  if(path.finished)counts.finished++;
+  else if(path.stopped)counts.stopped++;
+  else if(path.choices.length)counts.inProgress++;
+ }
+ return counts;
+}
+export function roundData(room,run,s){
+ if(selfPaced(run))return challengeRounds(room,run)[s]||{};
+ const k=run.id+'_'+s, out={};
  for(const [u,raw] of Object.entries(asObj(room.answers?.[k]))){
  const prompt=room.packets?.[u]?.[k];const value=parse(raw);
  if(prompt&&valid(prompt,value))out[u]=value;
@@ -31,7 +60,8 @@ export function quizFrame(frame,summary,i){
  return {...frame,text:contrast+' '+frame.text,table:{head:summary.table.head,rows:[finished,stopped,all]}};
 }
 export function summarize(m,room,run,mock=false){
- const data=Array.from({length:m.stages||1},(_,s)=>roundData(room,run,s)), d=data.map(z=>Object.fromEntries(Object.entries(z).filter(([,v])=>v!==SKIP))), rows=(s,g)=>Object.entries(d[s]||{}).filter(([u])=>!g||run.assign?.[u]===g).map(([,v])=>v);
+ const data=selfPaced(run)?challengeRounds(room,run):Array.from({length:m.stages||1},(_,s)=>roundData(room,run,s));
+ const d=data.map(z=>Object.fromEntries(Object.entries(z).filter(([,v])=>v!==SKIP))), rows=(s,g)=>Object.entries(d[s]||{}).filter(([u])=>!g||run.assign?.[u]===g).map(([,v])=>v);
  if(m.kind==='drinkRecall')return recallResults(room,run,d[0]);
  if(m.kind==='welcomeDrinks')return {total:Object.keys(d[0]).length,note:m.presenterNote};
  const groups=m.arms||['All'];let table=null,bars=[],clouds=[],extraTables=[],note='Descriptive classroom results. A difference is not guaranteed.';
@@ -121,6 +151,26 @@ export function summarize(m,room,run,mock=false){
  const total=Object.keys(d[0]).length,health=m.sensitive||['probe','reverse','nonresponse'].includes(m.kind);
  const releasedTotal=health&&!mock&&total<5?null:total;
  return {table,bars,clouds,...(extraTables.length?{extraTables}:{}),note,total:releasedTotal};
+}
+// Rehearsal generates each mock participant's entire attempt in one action.
+export function simulateChallenge(run,ids,mode){
+ const rand=rng(4817),changes={},m=modules.A7;
+ for(const uid of ids){
+  if(!Object.hasOwn(run.assign||{},uid)||rand()<(mode==='sparse' ? .79 : .10))continue;
+  const choices=[];
+  for(let s=0;s<m.stages;s++){
+   const level=s+1,options=quizPromptFor(choices).fields[0].options;
+   const q=options[Math.floor(rand()*options.length)];
+   const stop=rand()<(s===0 ? .05 : .25);
+   if(stop||level===m.stages){
+    if(choices.length)changes['answers/'+progressKey(run.id)+'/'+uid]=JSON.stringify(choices);
+    changes['answers/'+run.id+'_0/'+uid]=quizSubmission(level,stop?SKIP:{q});
+    break;
+   }
+   choices.push(q);
+  }
+ }
+ return changes;
 }
 export function simulate(m,run,ids,s,room,mode){const rand=rng(4817+s*119), result={};
  for(const u of ids){const p=room.packets?.[u]?.[run.id+'_'+s];if(!p||rand()<(mode==='sparse'?.79:.10))continue;

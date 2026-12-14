@@ -5,6 +5,10 @@ export const pilotFields={
 };
 export function workshopActions(state={},run,module,hasNext){
  if(!run)return [['start','Start demonstration']];
+ if(module.kind==='quiz'&&run.selfPaced){
+  if(state.phase==='open')return [['close','Close challenge']];
+  if(state.phase==='closed')return [['show',module.revealLabel]];
+ }
  if(module.kind==='quiz'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Compare with everyone who started']];
  if(module.kind==='welcomeDrinks')return state.phase==='open'?[['close','Close drink selection']]:[['next','Start A1 · Geographical sampling']];
  if(module.kind==='drinkRecall'&&state.phase==='revealed')return state.teach?[['back','Back to results']]:[['teach','Teaching takeaway']];

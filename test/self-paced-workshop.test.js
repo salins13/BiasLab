@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setTimeout as delay, setImmediate as flush} from 'node:timers/promises';
+import {modules} from '../js/modules.js';
+
+const sid='7'.repeat(24),roomKey='biaslab.rehearsal.'+sid;
+let serial=0;
+
+test('A7 participants progress independently after one start, including reload, stop and skip',async t=>{
+ const users=['finisher','stopped','skipped'];
+ let saved=JSON.stringify({owner:'rehearsal-owner',state:{phase:'waiting',turn:'none'},
+  members:Object.fromEntries(users.map(id=>[id,{joined:true}]))});
+ const room=()=>JSON.parse(saved);
+ const sessions=new Map();
+ const globals=['document','window','matchMedia','history','localStorage','sessionStorage','location','FormData'];
+ const previous=new Map(globals.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ t.after(()=>{
+  for(const [key,descriptor] of previous){
+   if(descriptor)Object.defineProperty(globalThis,key,descriptor);
+   else delete globalThis[key];
+  }
+ });
+ globalThis.history={replaceState(){}};
+ globalThis.matchMedia=()=>({matches:true});
+ globalThis.localStorage={getItem:k=>k===roomKey?saved:null,setItem(k,v){assert.equal(k,roomKey);saved=v;}};
+ globalThis.FormData=class {
+  constructor(form){this.form=form;}
+  get(key){return this.form[key];}
+ };
+
+ // Each tab shares the rehearsal room but has its own document and session.
+ async function tab(role,uid=role){
+  const nodes=new Map(),win={addEventListener(event,handler){this[event]=handler;}};
+  if(!sessions.has(uid))sessions.set(uid,new Map([['biaslab.participant.'+sid,uid],['biaslab.consent.'+sid,'1']]));
+  const store=sessions.get(uid);
+  function node(id){
+   if(id==='qr')return null;
+   if(!nodes.has(id))nodes.set(id,{innerHTML:'',isConnected:true,classList:{add(){}},
+    insertAdjacentHTML(_,s){this.innerHTML+=s;},addEventListener(event,handler){this[event]=handler;},
+    querySelectorAll(){return [];},querySelector(){return null;}});
+   return nodes.get(id);
+  }
+  const doc={getElementById:node,body:node('body'),querySelector:q=>node(q.slice(1))};
+  function focus(){
+   globalThis.window=win;
+   globalThis.document=doc;
+   globalThis.sessionStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+   globalThis.location=new URL('http://localhost/?mode=local&room='+sid+'&role='+role);
+  }
+  focus();
+  await import('../js/app.js?selfPacedWorkshop='+ ++serial);
+  await flush();
+  const screen=()=>node(role==='presenter'?'controls':'app').innerHTML;
+  const ok=()=>assert.notEqual(node('status').className,'notice',node('status').textContent);
+  return {screen,node,refresh(){focus();win.storage();ok();},
+   select(id){focus();node('module').onchange({target:{value:id}});ok();},
+   async click(id){
+    focus();
+    const html=id==='pass'?node('fields').innerHTML:screen();
+    assert.ok(html.includes('id="'+id+'"'),uid+' should have '+id+' on screen');
+    await node(id).click({currentTarget:node(id)});
+    ok();
+   },
+   async answer(q){
+    focus();
+    assert.match(screen(),/id="fields"/);
+    assert.ok(node('fields').innerHTML.includes('value="'+q+'"'),uid+' should be offered '+q);
+    await node('answerForm').onsubmit({target:{q},preventDefault(){}});
+    ok();
+   }
+  };
+ }
+ const host=await tab('presenter'),projector=await tab('projector');
+ host.select('A7');
+ await host.click('start');
+ const run=room().run.id;
+ const phones=[]; // Load sequentially since tabs switch the global document.
+ for(const uid of users)phones.push(await tab('participant',uid));
+ const [,stopped,skipped]=phones;
+
+ // Deliver cross-tab storage events and let the presenter's automatic sync
+ // settle. No presenter button or manual opening of a level occurs here.
+ async function sync(){
+  host.refresh();
+  await delay(90);
+  for(const page of [...phones,projector])page.refresh();
+  assert.equal(room().state.phase,'open');
+  assert.equal(room().run.id,run);
+  assert.doesNotMatch(host.screen(),/id="stage"/);
+  assert.doesNotMatch(projector.screen(),/Your score is|Final score|Your answer was|Level [12] result|percentage points|<table/);
+ }
+ await sync();
+ for(const phone of phones)assert.match(phone.screen(),/Level 1 of 3/);
+ await phones[0].answer(modules.A7.key[0]);
+ await sync();
+ assert.match(phones[0].screen(),/Your score is 4 points/);
+ assert.match(stopped.screen(),/Level 1 of 3/);
+ await phones[0].click('quizNext');
+ assert.match(phones[0].screen(),/Level 2 of 3/);
+ await stopped.answer('25 percentage points');
+ await skipped.click('pass');
+ await sync();
+ assert.equal(host.node('stats').textContent,'3 joined · 2 in progress · 0 finished · 1 stopped or skipped');
+ assert.match(stopped.screen(),/Your score is 2 points/);
+ assert.match(skipped.screen(),/Final score · 3 points.*0 of 3 answered/);
+ assert.match(phones[0].screen(),/Level 2 of 3/);
+
+ await phones[0].answer(modules.A7.key[1]);
+ await sync();
+ assert.match(phones[0].screen(),/Your score is 5 points/);
+ phones[0]=await tab('participant',users[0]);
+ assert.match(phones[0].screen(),/Continue to Level 3/);
+ await phones[0].click('quizNext');
+ assert.match(phones[0].screen(),/Level 3 of 3/);
+ await stopped.click('quizStop');
+ await sync();
+ assert.match(stopped.screen(),/Final score · 2 points.*1 of 3 answered/);
+ assert.doesNotMatch(stopped.screen(),/quizNext|Odds ratio|Modified Poisson/);
+ await phones[0].answer(modules.A7.key[2]);
+ await sync();
+ assert.equal(host.node('stats').textContent,'3 joined · 0 in progress · 1 finished · 2 stopped or skipped');
+ assert.match(phones[0].screen(),/Final score · 6 points.*3 of 3 answered/);
+ assert.doesNotMatch(phones[0].screen(),/25 percentage points/);
+ assert.match(stopped.screen(),/Final score · 2 points/);
+
+ await host.click('close');
+ assert.doesNotMatch(host.screen(),/id="stage"/);
+ await host.click('show');
+ projector.refresh();
+ assert.match(projector.screen(),/Final completers/);
+ assert.doesNotMatch(projector.screen(),/All initial respondents/);
+ await host.click('revealNext');
+ projector.refresh();
+ assert.match(projector.screen(),/All initial respondents/);
+ assert.doesNotMatch(projector.screen(),/Final score|Your answer was|Odds ratio|Modified Poisson/);
+ const summary=room().exports[run].summary;
+ assert.deepEqual(summary.table.rows.map(row=>row[1]),['1/2 · 50%','0/1 · 0%','1/1 · 100%']);
+ for(const phone of phones){
+  phone.refresh();
+  assert.match(phone.screen(),/Please look at the projector\./);
+  assert.doesNotMatch(phone.screen(),/Final completers|All initial respondents|<table/);
+ }
+});
