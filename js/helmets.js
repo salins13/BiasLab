@@ -31,9 +31,9 @@ export function helmetFrame(stage,equal=false,revision=0){
 export const helmetExercise={
  title:'Helmets and leg injuries',kind:'helmets',revealLabel:'Who was admitted?',
  prompt:()=>({
-  caption:'A hospital in Chennai admitted 30 two-wheeler riders injured in road crashes.',
+  caption:'A hospital in Chennai admitted 30 two-wheeler riders injured in road crashes. Consider all riders involved in these crashes.',
   visual:{kind:'helmets',stage:0},
-  fields:[{key:'q',type:'choice',text:'Across all riders in these crashes, were leg injuries more common among those wearing helmets?',options:['Yes','No','Cannot tell from hospital records alone']}]
+  fields:[{key:'q',type:'choice',text:'Was the risk of leg injury higher among riders who wore helmets than among those who did not?',options:['Yes','No','Cannot tell from hospital records alone']}]
  }),
  frames:revealSteps.map((_,i)=>helmetFrame(i+1)),
  advanceLabels:revealSteps.map(s=>s.next).filter(Boolean),comparisonLabels,

@@ -13,7 +13,9 @@ const spoilers=/\b(?:20|30)\s*%|Berkson|collider|head\s+injur(?:y|ies)|\b80\s+ri
 test('A10B follows A8 and counts only valid votes',()=>{
  const order=Object.keys(modules),i=order.indexOf('A8');
  assert.ok(!order.includes('A10'));
- assert.deepEqual(order.slice(i,i+4),['A8','A10B','A11','B1']);
+ assert.deepEqual(order.slice(i,i+3),['A8','A10B','B1']);
+ assert.match(p.caption,/all riders involved in these crashes/);
+ assert.equal(p.fields[0].text,'Was the risk of leg injury higher among riders who wore helmets than among those who did not?');
  assert.equal(m.kind,'helmets');
  assert.equal(m.stages||1,1);
  assert.equal(p.fields.length,1);
@@ -232,4 +234,7 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
  assert.ok((await click('teach')).teach);
  await replay();
  assert.deepEqual(read().answers,current.answers);
+ const next=await click('next');
+ assert.equal(next.activity,'B1');
+ assert.equal(read().run.module,'B1');
 });

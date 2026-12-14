@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BiasLab · A11 · The Doctors’ Activity Survey · Draft</title>
+<style>
+:root{font:17px/1.5 system-ui,sans-serif;color:#14253a;background:#f0f5f7;--teal:#07665e}
+*{box-sizing:border-box}
+body{margin:0}
+header{background:#112940;color:white}
+header div,main{width:min(94%,810px);margin:auto}
+header div{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:12px}
+header b{font-size:24px}
+main{margin:clamp(12px,4vw,34px) auto;padding:clamp(14px,4vw,34px);background:white;border:1px solid #c3d1d8;border-radius:16px}
+h1,h2{line-height:1.18;letter-spacing:-.03em;margin:0 0 .5em}
+h1{font-size:clamp(26px,5vw,39px)}
+h2{font-size:1.25rem}
+p,fieldset,details{margin:1em 0}
+fieldset{border:0;padding:0;min-width:0}
+legend{padding:0;font-weight:700}
+label,button,summary{cursor:pointer}
+fieldset label{display:flex;align-items:center;gap:10px;border:1px solid #c3d1d8;border-radius:9px;margin-top:8px;padding:10px}
+fieldset label:has(:checked){border-color:var(--teal);background:#e1f3ef}
+input{accent-color:var(--teal)}
+input[type=radio]{height:18px;width:18px}
+button{background:var(--teal);color:white;border-radius:9px;border:0;padding:11px 17px;font:inherit;font-weight:650}
+:focus-visible{outline:3px solid #b35c16;outline-offset:3px}
+input[type=range]{display:block;width:100%;margin:.4em 0;min-height:30px}
+output{color:var(--teal);font-weight:bold}
+.controls{padding:12px 16px;border:1px solid #c3d1d8;border-radius:12px;margin:1em 0}
+summary{font-weight:bold;color:var(--teal)}
+.study-icon{display:block}
+@media(prefers-reduced-motion:no-preference){
+ .study-animate .study-group+.study-group .study-person{animation:arrive .32s calc(20ms * var(--order)) ease-out both}
+ @keyframes arrive{from{opacity:0;transform:translateY(5px)}}
+}
+.study-chart{container-type:inline-size;margin:auto;color:#142f42;line-height:1.3;font-variant-numeric:tabular-nums}
+.study-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,2.5cqw,20px)}
+.study-group{background:#f5f9f9;border:1px solid #ceded9;border-radius:12px;padding:clamp(9px,2.3cqw,19px)}
+.study-title{display:flex;align-items:center;justify-content:center;gap:.4em;font-size:clamp(14px,3.8cqw,23px);font-weight:730;line-height:1.25}
+.study-title{margin-bottom:.7em;text-align:center}
+.study-group{text-align:center;font-size:clamp(13px,3.4cqw,21px);font-weight:620}
+.study-result{display:flex;align-items:center;justify-content:center;gap:1em;background:#e1f3ef;color:#154a44;border-radius:.6em;margin-top:.75em;padding:.55em .8em;font-size:clamp(14px,3.3cqw,21px);font-weight:600}
+.study-result strong{font-size:1.75em;color:var(--teal);line-height:1.16;letter-spacing:-.035em}
+.study-key{display:flex;align-items:center;justify-content:center;gap:.4em 1.1em;flex-wrap:wrap;color:#304956;font-size:clamp(12px,2.9cqw,18px);margin:.8em 0 .3em}
+.study-key span{display:inline-flex;align-items:center;gap:.37em}
+.study-key i{width:.85em;height:.85em;border-radius:3px}
+.study-chart .met,.study-key .met{--ink:#00796a}
+.study-chart .missed{--ink:#295989}
+.study-chart .unknown{--ink:#9aaeb9}
+.study-key i{background:var(--ink)}
+.study-key i.met{border-radius:50%}
+.study-key i.missed{border:2px solid var(--ink);background:white}
+.study-people{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(2px,1cqw,7px) 0;margin-top:.7em}
+.study-person{display:block;line-height:0}
+.study-chart .study-person .study-icon{width:100%;height:auto;color:var(--ink);fill:currentColor;stroke-width:1.4}
+.study-chart .study-person.missed .study-icon{fill:white;stroke-width:2}
+</style>
+</head>
+<body>
+<header><div><b>BiasLab</b><span>A11 · Draft</span></div></header>
+<main>
+<h1 id="heading" tabindex="-1">The Doctors’ Activity Survey</h1>
+<p>A medical college invited all 40 doctors to a survey on physical activity. Of the 16 who responded, 12 met the weekly activity target.</p>
+<div id="chart" class="study-chart" aria-live="polite"></div>
+<form id="poll">
+ <fieldset>
+  <legend>Did more than half of all 40 doctors meet the target?</legend>
+  <label><input type="radio" name="vote" value="Yes">Yes</label>
+  <label><input type="radio" name="vote" value="No">No</label>
+  <label><input type="radio" name="vote" value="Cannot tell from these responses">Cannot tell from these responses</label>
+ </fieldset>
+ <button>Show the other 24 doctors</button>
+</form>
+<section id="reveal" hidden>
+ <p id="choice"></p>
+ <div class="controls">
+  <label for="extra">Met the target among the other 24 doctors · <output for="extra" id="number">6</output></label>
+  <input id="extra" min="0" max="24" step="1" value="6" type="range">
+ </div>
+ <p id="explanation"></p>
+ <details><summary>Teaching takeaway</summary>
+  <p>The first 16 responses alone allow any proportion from 30% to 90% across the college. Try 8 and then 9 on the slider to see when the proportion exceeds half.</p>
+  <p><strong>Nonresponse bias.</strong> People who respond may differ from those who do not. A low response rate alone cannot tell us the size or direction of bias.</p>
+  <p><strong>NHLBI cohort and cross-sectional studies · Q3</strong></p>
+  <p>Who was invited, who replied and how could their activity levels differ? Record the response rate and follow up a sample of nonrespondents to compare the groups.</p>
+ </details>
+ <button type="button" id="reset">Try again</button>
+</section>
+</main>
+<script>
+const icons={ person:'<circle cx="12" cy="6" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3Z"/>',};
+const icon=k=>`<svg class="study-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${icons[k]}</svg>`;
+const two=(a,b)=>`<div class="study-two">${a}${b}</div>`;
+const result=(value,label)=>`<div class="study-result"><strong>${value}</strong><span>${label}</span></div>`;
+const key=(cl,label)=>`<span><i class="${cl}"></i>${label}</span>`;
+const legend=(...labels)=>`<div class="study-key">${labels.join('')}</div>`;
+const title=text=>`<div class="study-title">${text}</div>`;
+const range=(value,max,initial)=>Number.isInteger(value)&&value>=0&&value<=max?value:initial;
+function survey({stage,value}){
+ const extra=range(value,24,6);
+ const people=Array.from({length:40},(_,i)=>{
+  const colour=i<12?'met':i<16?'missed':!stage?'unknown':i<16+extra?'met':'missed';
+  return `<span class="study-person ${colour}" style="--order:${Math.max(i-16,0)}">${icon('person')}</span>`;
+ });
+ const group=(label,start,end)=>`<div class="study-group"><strong>${label}</strong><div class="study-people" aria-hidden="true">${people.slice(start,end).join('')}</div></div>`;
+ return (stage?title(extra===6?'After contacting the other 24 doctors':'What if '+(extra===24?'all 24':extra+' of the other 24')+' met the target?'):'')+
+  two(group('16 responded',0,16),group(stage?'24 contacted later':'24 did not respond',16,40))+
+  legend(key('met',(stage?12+extra:12)+' met the target'),key('missed',(stage?28-extra:4)+' fell short'),stage?'':key('unknown','24 unknown'))+
+  (stage?result((12+extra)*2.5+'%',(12+extra)+' of all 40 doctors met the target') : result('75%','12 of 16 respondents met the target'));
+}
+const byId=id=>document.getElementById(id);
+const chart=byId('chart'),poll=byId('poll'),slider=byId('extra'),reveal=byId('reveal');
+function showExtra(){
+ const value=Number(slider.value),total=12+value;
+ byId('number').textContent=value;
+ chart.innerHTML=survey({stage:1,value});
+ const conclusion=total===20?'Exactly half met the target.':total>20?'A majority met the target.':'Fewer than half met the target.';
+ byId('explanation').textContent=value===6?
+  'Only 6 of the other 24 doctors met the target. The estimate fell from 75% among respondents to 45% across the college. More active doctors were more likely to respond. This is nonresponse bias.':
+  conclusion+' The first 16 answers never changed. The estimate for all 40 depends on the people who initially did not respond.';
+}
+function start(){
+ poll.reset();
+ reveal.hidden=true;
+ poll.hidden=false;
+ slider.value=6;
+ byId('heading').textContent='The Doctors’ Activity Survey';
+ chart.classList.remove('study-animate');
+ chart.innerHTML=survey({stage:0});
+}
+poll.onsubmit=event=>{
+ event.preventDefault();
+ const choice=poll.elements.vote.value;
+ byId('choice').textContent=choice?'Your answer was “'+choice+'”.':'';
+ poll.hidden=true;
+ reveal.hidden=false;
+ byId('heading').textContent='Who answered the survey?';
+ byId('heading').focus();
+ chart.classList.add('study-animate');
+ showExtra();
+};
+slider.oninput=()=>{chart.classList.remove('study-animate');showExtra();};
+byId('reset').onclick=()=>{document.querySelector('details').open=false;start();byId('heading').focus();};
+start();
+</script>
+</body>
+</html>

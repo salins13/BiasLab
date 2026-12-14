@@ -1,4 +1,4 @@
-import {activitySurvey,smokingHistory,kioskInterview,coffeeStudy,factoryStudy} from './studies.js';
+import {smokingHistory,kioskInterview,coffeeStudy,factoryStudy} from './studies.js';
 import {opening,closing} from './drinks.js';
 import {aerial} from './aerial.js';
 import {streetVote,streetChoices,streetQuestion,streetFrames,streetButtons} from './street.js';
@@ -144,7 +144,6 @@ A8:{...followupExercise,
  card:card('Longitudinal cohorts','Follow up all participants and prespecify analysis and sensitivity analyses for missing outcomes.','Check proportions and reasons for loss by group, outcome tracing and missing-data assumptions.',nh([11,13]),'Do not assume missing outcomes are all unfavourable in real studies.')},
 A10B:{...helmetExercise,questionTitle:'Helmets and Leg Injuries',
  card:card('Hospital-based injury studies','Include riders who were not admitted. Link hospital data to a crash register that covers all riders in the study population.','Could helmet use and injury type both influence which riders entered the hospital sample?',nh([2,4],[2,4,5]),'The numbers are simulated. They cannot establish what helmets do to injury risk in real crashes.')},
-A11:activitySurvey,
 B1:{title:'Estimating speed',questionTitle:'Estimating Vehicle Speed',arms:arm,kind:'numeric',frames:[frame('Same speed, different cues','The cars moved at the same speed in both versions. Group A read “hit”. Group B read “smashed into” and saw a star at impact. How might those cues have influenced your estimate?',{kind:'cars'})],
  prompt:({a})=>p([num('How fast were the cars travelling when they '+(a==='A'?'hit':'smashed into')+' each other? Enter your best estimate in kilometres per hour.',0,300)],{visual:{kind:'cars',showStar:a==='B'}}),
  ref:'loftus',card:card('Interview-based observational studies','Use the same neutral wording and train interviewers.','Compare instruments and wording across groups and sites.',nh([9,11],[10]),'The wording and the impact star vary together. Either cue or their combination could influence the estimates.')},
