@@ -11,8 +11,8 @@ test('Live prompts, reveals and teaching cards survive JSON serialization withou
   assert.deepEqual(JSON.parse(JSON.stringify(payload)),payload,id);
  }
 });
-test('All 29 workshop steps have prompts, renderable stages, and valid NHLBI mappings',()=>{
- assert.equal(Object.keys(modules).length,29);
+test('All 30 workshop steps have prompts, renderable stages, and valid NHLBI mappings',()=>{
+ assert.equal(Object.keys(modules).length,30);
  for(const [id,m] of Object.entries(modules)){
   assert.ok(m.card&&m.frames.length,id);
   for(const a of m.arms||['All']){

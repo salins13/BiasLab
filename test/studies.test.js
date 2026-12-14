@@ -8,13 +8,13 @@ import {summarize} from '../js/results.js';
 import {liveUpdate,phoneState} from '../js/live.js';
 import {workshopActions} from '../js/presentation.js';
 
-const studies=['B14','B15','C2','D2'];
+const studies=['A11','B14','B15','C2','D2'];
 const prompt=(id,a='All')=>makePrompt(modules[id],a,0,{},defaults);
 const chart=(id,i=0,value)=>{
  const v=modules[id].frames[i].visual;
  return renderVisual({...v,value:value??v.value});
 };
-test('Four one-vote studies have neutral titles, separate figures and explicit appraisal items',()=>{
+test('Five one-vote studies have neutral titles, separate figures and explicit appraisal items',()=>{
  const ids=Object.keys(modules);
  assert.deepEqual(ids.filter(id=>modules[id].kind==='study'),studies);
  assert.deepEqual(ids.slice(-9),['B11','B14','B15','C1','C2','D1','D2','E1','B6Final']);
@@ -24,14 +24,24 @@ test('Four one-vote studies have neutral titles, separate figures and explicit a
   assert.equal(p.visual.stage,0);
   assert.equal(p.questionTitle,m.questionTitle);
   assert.doesNotMatch(JSON.stringify(p),/bias|confounding|misclassification|NHLBI|Group [AB]|stage":1/i);
-  assert.deepEqual(m.card.items.obs,[[9,10],[],[14],[7]][i]);
-  assert.deepEqual(m.card.items.cc,[[],[10,11],[12],[]][i]);
+  assert.deepEqual(m.card.items.obs,[[3],[9,10],[],[14],[7]][i]);
+  assert.deepEqual(m.card.items.cc,[[],[],[10,11],[12],[]][i]);
   for(const [frame,f] of m.frames.entries()){
    assert.ok(f.showOnDashboard);
    const action=workshopActions({phase:'revealed',frame},{module:id,stage:0},m,true)[0];
    assert.deepEqual(action,frame+1<m.frames.length?['revealNext',m.advanceLabels[frame]]:['teach','Teaching takeaway']);
    assert.doesNotMatch(renderVisual(f.visual,{motion:false}),/study-animate|NaN|undefined/);
   }
+ }
+});
+test('A11 accounts for all 40 doctors',()=>{
+ const counts=html=>['met','missed','unknown'].map(c=>html.split('class="study-person '+c+'"').length-1);
+ assert.deepEqual(counts(renderVisual(prompt('A11').visual)),[12,4,24]);
+ assert.deepEqual(counts(chart('A11')),[18,22,0]);
+ for(let i=0;i<=24;i++){
+  const view=chart('A11',0,i);
+  assert.deepEqual(counts(view),[12+i,28-i,0]);
+  assert.ok(view.includes('>'+((12+i)*2.5)+'%</strong>'));
  }
 });
 test('B14 reveals the baseline ratio before linking repeat visits to the same 80 diagnoses',()=>{
@@ -153,10 +163,19 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   }
   assert.doesNotMatch(phone.html(),/Audience results|workshop-sample/);
  }
+ assert.match(host.html(),/Volunteer bias can arise/);
+ assert.doesNotMatch(projector.html()+phone.html(),/Volunteer bias can arise/);
  for(const id of studies){
-  host.focus();
-  host.node('module').onchange({target:{value:id}});
-  await click('start');
+  if(id==='A11'){
+   await click('next');
+   assert.equal(room.run.module,'A11');
+   assert.match(host.html(),/Nonresponse bias arises/);
+   assert.doesNotMatch(projector.html()+phone.html(),/Nonresponse bias arises/);
+  }else{
+   host.focus();
+   host.node('module').onchange({target:{value:id}});
+   await click('start');
+  }
   const {state:{turn,poll},run,packets}=room,m=modules[id];
   assert.ok(phone.html().includes(m.questionTitle));
   assert.equal(poll,id==='B15'?undefined:id);

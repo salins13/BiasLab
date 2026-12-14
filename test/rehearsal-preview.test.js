@@ -60,6 +60,8 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  assert.deepEqual(Object.keys(presenterOptions).sort(),Object.keys(modules).sort());
  assert.deepEqual(Object.keys(phoneOptions),Object.keys(presenterOptions));
  assert.equal(presenterOptions.A10,undefined);
+ const order=Object.keys(presenterOptions);
+ assert.deepEqual(order.slice(order.indexOf('A2'),order.indexOf('A3')+1),['A2','A11','A3']);
  assert.equal(phoneOptions.A10B,modules.A10B.title);
  for(const id of Object.keys(modules)){
   const code=id==='B6Final'?'B6 · Closing':id;

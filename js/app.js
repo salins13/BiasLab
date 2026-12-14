@@ -79,7 +79,7 @@ function hospitalVotes(st){
  return '<section class="hc-votes"><h2>'+(st.step===1?'Round 1 votes':'Votes before and after seeing severity')+'</h2>'+displayTable(st.votes.table)+(st.votes.pairedVotes?'<p>'+escape(st.votes.pairedVotes)+'</p>':'')+'</section>';
 }
 // A single common question can be projected. The two B15 notes stay private.
-const sharedQuestions=['A5','A5B','A8','A10B','B14','C2','D2'];
+const sharedQuestions=['A11','A5','A5B','A8','A10B','B14','C2','D2'];
 const sharedPolls=['A7','C1','E1',...sharedQuestions];
 const neighbourhoodLoading='<p role="status">Loading neighbourhood…</p>';
 // The projector and presenter can change frames mid-download. Only the

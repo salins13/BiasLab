@@ -17,6 +17,19 @@ const title=text=>`<div class="study-title">${text}</div>`;
 const ratio=(n,d)=>(n/d).toFixed(2);
 const range=(value,max,initial)=>Number.isInteger(value)&&value>=0&&value<=max?value:initial;
 
+function survey({stage,value}){
+ const extra=range(value,24,6);
+ const people=Array.from({length:40},(_,i)=>{
+  const colour=i<12?'met':i<16?'missed':!stage?'unknown':i<16+extra?'met':'missed';
+  return `<span class="study-person ${colour}" style="--order:${Math.max(i-16,0)}">${icon('person')}</span>`;
+ });
+ const group=(label,start,end)=>`<div class="study-group"><strong>${label}</strong><div class="study-people" aria-hidden="true">${people.slice(start,end).join('')}</div></div>`;
+ return (stage?title(extra===6?'After contacting the other 24 doctors':'What if '+(extra===24?'all 24':extra+' of the other 24')+' met the target?'):'')+
+  two(group('16 responded',0,16),group(stage?'24 contacted later':'24 did not respond',16,40))+
+  legend(key('met',(stage?12+extra:12)+' met the target'),key('missed',(stage?28-extra:4)+' fell short'),stage?'':key('unknown','24 unknown'))+
+  (stage?result((12+extra)*2.5+'%',(12+extra)+' of all 40 doctors met the target') : result('75%','12 of 16 respondents met the target'));
+}
+
 // The baseline totals and the later breakdown use exactly the same 80 diagnoses.
 // In this fictional cohort everyone attended all three visits before any diagnosis.
 const histories=[
@@ -118,7 +131,7 @@ function factory({stage,value}){
   result(ratio(a,b),'Risk ratio at '+times[t]+' · '+a/100+'% vs '+b/100+'%');
 }
 
-const charts={smoking,kiosk,coffee,factory};
+const charts={activity:survey,smoking,kiosk,coffee,factory};
 export function renderStudy(v,motion=true){
  if(!Object.hasOwn(charts,v.name))return '';
  return `<div class="study-chart study-${v.name}${motion&&v.stage?' study-animate':''}">${charts[v.name](v)}</div>`;
@@ -127,10 +140,16 @@ export function renderStudy(v,motion=true){
 // Only the dashboard owns the sliders. Preview locally as the thumb moves,
 // and send one small projection change on release.
 const controls={
+ activity:{label:'Met the target among the other 24',max:24,step:1},
  smoking:{label:'Repeat smoking assessment',max:1,step:1,labels:visits},
  factory:{label:'Follow-up period',max:3,step:1,labels:times}
 };
 export function studyExplanation({visual:{name,value},text}){
+ if(name==='activity'&&value!==6){
+  const n=range(value,24,6),total=12+n;
+  const conclusion=total===20?'Exactly half met the target.':total>20?'A majority met the target.':'Fewer than half met the target.';
+  return conclusion+' The first 16 answers never changed. The estimate for all 40 depends on the people who initially did not respond.';
+ }
  if(name==='smoking'&&value===0)return 'By year 3, 200 people had quit and another 200 had started or resumed smoking. What might another visit reveal?';
  if(name==='factory'&&value!==3){
   return value===2?'At 10 years the two groups have started to diverge. How would the conclusion change if the study ended at five years?':

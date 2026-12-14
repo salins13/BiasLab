@@ -1,4 +1,4 @@
-// Fictional studies. A phone receives the question only. Each later
+// Five fictional studies. A phone receives the question only. Each later
 // stage is chosen by the presenter and rendered from the same data on both screens.
 const visual=(name,stage=0,value)=>({kind:'study',name,stage,...(value==null?{}:{value})});
 function poll(name,caption,text,options){
@@ -8,6 +8,22 @@ const reveal=(title,text,visual)=>({title,text,visual,showOnDashboard:true});
 const review=(design,prevent,review,obs,cc,caveat)=>({design,prevent,review,items:{obs,cc},caveat});
 const common={kind:'study',ref:'nhlbi'};
 
+export const activitySurvey={
+ ...common,title:'The doctors’ activity survey',questionTitle:'The Doctors’ Activity Survey',
+ prompt:()=>poll('activity',
+  'A medical college invited all 40 doctors to a survey on physical activity. Of the 16 who responded, 12 met the weekly activity target.',
+  'Did more than half of all 40 doctors meet the target?',
+  ['Yes','No','Cannot tell from these responses']),
+ revealLabel:'Show the other 24 doctors',
+ frames:[reveal('Who answered the survey?',
+  'Only 6 of the other 24 doctors met the target. The estimate fell from 75% among respondents to 45% across the college. More active doctors were more likely to respond. This is nonresponse bias.',
+  visual('activity',1,6))],
+ presenterNote:'In the workshop, who chose to attend? Here, all 40 doctors were invited. Nonresponse bias arises because those who replied were more active than those who did not. Ask how many of the other 24 would need to meet the target for a majority. Try 8, then 9 on the slider.',
+ card:review('Cross-sectional surveys',
+  'Record how many eligible people respond. Follow up a sample of nonrespondents and compare them with respondents.',
+  'Who was invited, who replied and how could their activity levels differ?',[3],[],
+  'The response rate was 16 of 40 (40%). Low participation alone cannot tell us the size or direction of bias.')
+};
 export const smokingHistory={
  ...common,title:'Smoking and lung cancer',questionTitle:'Smoking and Lung Cancer',
  prompt:()=>poll('smoking',

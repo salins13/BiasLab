@@ -1,4 +1,4 @@
-import {smokingHistory,kioskInterview,coffeeStudy,factoryStudy} from './studies.js';
+import {activitySurvey,smokingHistory,kioskInterview,coffeeStudy,factoryStudy} from './studies.js';
 import {opening,closing} from './drinks.js';
 import {aerial} from './aerial.js';
 import {streetVote,streetChoices,streetQuestion,streetFrames,streetButtons} from './street.js';
@@ -114,7 +114,9 @@ A1:{title:'Geographical sampling',questionTitle:'Estimate the disease prevalence
 A2:{title:'Learning Systematic Reviews',showVotesOnClose:true,revealLabel:'Reveal infographic',frames:[
  {...frame('Who was available to answer?','The people who answered chose to attend this workshop. How might researchers who did not attend have answered the same question?',{kind:'workshopSample'}),showOnDashboard:true}],
  prompt:()=>p([q('Would you attend a workshop to learn how to conduct a systematic review?',yn)]),
+ presenterNote:'Volunteer bias can arise before the poll opens. Even if every attendee voted, whose views would still be missing?',
  card:card('Cross-sectional surveys and volunteer cohorts','Sample the target community and report uptake.','Look for the recruitment channel, denominator and evidence that volunteers differ from nonvolunteers.',nh([2,3,4]),'Volunteer selection need not bias every estimand.')},
+A11:activitySurvey,
 A3:{title:'Returned aircraft',questionTitle:'Assessing Aircraft Damage',frames:[
  {...frame('Which planes influenced your choice?','Every dot came from a plane that made it back. If the location of damage affected the chance of returning, some damage patterns would be missing from the inspection records. Would that change your choice?',{kind:'aircraft',reveal:true}),showOnDashboard:true},
  {...frame('What if we had the missing records?','In this hypothetical example, adding the missing records changes the pattern. The first picture showed only survivors. How did relying on that group shape your decision?',{kind:'missingAircraft'}),showOnDashboard:true}],
