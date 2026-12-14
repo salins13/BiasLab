@@ -12,7 +12,7 @@ export const activitySurvey={
  ...common,title:'The doctors’ activity survey',questionTitle:'The Doctors’ Activity Survey',
  prompt:()=>poll('activity',
   'A medical college invited all 40 doctors to a survey on physical activity. Of the 16 who responded, 12 met the weekly activity target.',
-  'Did more than half of all 40 doctors meet the target?',
+  'Did more than half of the medical college doctors meet the target?',
   ['Yes','No','Cannot tell from these responses']),
  revealLabel:'Show the other 24 doctors',
  frames:[reveal('Who answered the survey?',
