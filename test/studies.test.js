@@ -1,0 +1,162 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {modules,defaults,makePrompt} from '../js/modules.js';
+import {studyExplanation} from '../js/study-charts.js';
+import {renderVisual} from '../js/visuals.js';
+import {SKIP} from '../js/core.js';
+import {summarize} from '../js/results.js';
+import {liveUpdate,phoneState} from '../js/live.js';
+import {workshopActions} from '../js/presentation.js';
+
+const studies=['A11','B14','B15','C2','D2'];
+const prompt=(id,a='All')=>makePrompt(modules[id],a,0,{},defaults);
+const chart=(id,i=0,value)=>{
+ const v=modules[id].frames[i].visual;
+ return renderVisual({...v,value:value??v.value});
+};
+test('Five one-vote studies have neutral titles, separate figures and explicit appraisal items',()=>{
+ const ids=Object.keys(modules);
+ assert.deepEqual(ids.filter(id=>modules[id].kind==='study'),studies);
+ assert.deepEqual(ids.slice(-9),['B11','B14','B15','C1','C2','D1','D2','E1','B6Final']);
+ for(const [i,id] of studies.entries()){
+  const m=modules[id],p=prompt(id,m.arms?.[0]);
+  assert.equal(p.fields.length,1);
+  assert.equal(p.visual.stage,0);
+  assert.equal(p.questionTitle,m.questionTitle);
+  assert.doesNotMatch(JSON.stringify(p),/bias|confounding|misclassification|NHLBI|Group [AB]|stage":1/i);
+  assert.deepEqual(m.card.items.obs,[[3],[9,10],[],[14],[7]][i]);
+  assert.deepEqual(m.card.items.cc,[[],[],[10,11],[12],[]][i]);
+  for(const [frame,f] of m.frames.entries()){
+   assert.ok(f.showOnDashboard);
+   const action=workshopActions({phase:'revealed',frame},{module:id,stage:0},m,true)[0];
+   assert.deepEqual(action,frame+1<m.frames.length?['revealNext',m.advanceLabels[frame]]:['teach','Teaching takeaway']);
+   assert.doesNotMatch(renderVisual(f.visual,{motion:false}),/study-animate|NaN|undefined/);
+  }
+ }
+});
+test('A11 accounts for all 40 doctors and B14 preserves the smoking marginals',()=>{
+ const counts=html=>['met','missed','unknown'].map(c=>html.split('class="study-person '+c+'"').length-1);
+ assert.deepEqual(counts(renderVisual(prompt('A11').visual)),[12,4,24]);
+ assert.deepEqual(counts(chart('A11')),[18,22,0]);
+ for(let i=0;i<=24;i++){
+  const view=chart('A11',0,i);
+  assert.deepEqual(counts(view),[12+i,28-i,0]);
+  assert.ok(view.includes('>'+((12+i)*2.5)+'%</strong>'));
+ }
+ assert.match(chart('B14'),/30%.*60 of 200/);
+ for(let i=0;i<=100;i+=5){
+  const view=chart('B14',0,i);
+  assert.ok(view.includes((100-i)+' kept smoking')&&view.includes((2*i)+' of 200'));
+  assert.equal(view.split('100 smoke</span>').length-1,2);
+ }
+});
+test('B15 keeps the statement identical and excludes skips and invalid answers from each denominator',()=>{
+ const a=prompt('B15','A'),b=prompt('B15','B');
+ assert.deepEqual({...a,caption:b.caption},b);
+ assert.match(a.caption,/developed diarrhoea/);
+ assert.match(b.caption,/remained well/);
+ const room={packets:{},answers:{r_0:{}}},run={id:'r',assign:{a:'A',b:'B',c:'A',d:'B',e:'B'}};
+ for(const [u,q] of Object.entries({a:'Yes',b:SKIP,c:'Cannot determine',d:'other',e:'No'})){
+  room.packets[u]={r_0:prompt('B15',run.assign[u])};
+  room.answers.r_0[u]=JSON.stringify(q===SKIP?SKIP:{q});
+ }
+ const summary=summarize(modules.B15,room,run);
+ assert.equal(summary.total,3);
+ assert.deepEqual(summary.table.rows.map(r=>r.slice(2)),[['1/2 · 50%','0/2 · 0%','1/2 · 50%'],['0/1 · 0%','1/1 · 100%','0/1 · 0%']]);
+ assert.match(chart('B15',1),/Simulated study.*12 \/ 20.*6 \/ 20.*3\.50/);
+ assert.match(chart('B15',2),/9 \/ 20.*9 \/ 20.*1\.00/);
+});
+test('C2 uses a common distribution and D2 reveals no future event counts during voting',()=>{
+ assert.match(renderVisual(prompt('C2').visual),/47 \/ 1,000.*23 \/ 1,000.*2\.04/);
+ assert.match(chart('C2'),/40 \/ 400.*10 \/ 100.*10%/);
+ assert.match(chart('C2',1),/25 \/ 250.*25 \/ 250.*1\.00.*35 cases per 1,000/);
+ assert.doesNotMatch(renderVisual(prompt('D2').visual),/120|20 years/);
+ for(const [i,[a,b]] of [[2,2],[12,12],[44,22],[120,60]].entries()){
+  const html=chart('D2',0,i);
+  assert.ok(html.includes('Exposed · '+a)&&html.includes('Unexposed · '+b));
+  assert.ok(html.includes('>'+(a/b).toFixed(2)+'</strong>'));
+ }
+});
+
+test('A 40-person rehearsal keeps private cues off the projector and all results off phones',async()=>{
+ const sid='c'.repeat(24),key='biaslab.rehearsal.'+sid;
+ const members=Object.fromEntries(Array.from({length:40},(_,i)=>['id'+i,{joined:true}]));
+ let room={owner:'rehearsal-owner',members,state:{phase:'waiting',turn:'none'}};
+ globalThis.localStorage={getItem:k=>k===key?JSON.stringify(room):null,setItem(k,v){if(k===key)room=JSON.parse(v);}};
+ globalThis.sessionStorage={getItem:k=>k.includes('participant')?'id0':'1',setItem(){}};
+ globalThis.history={replaceState(){}};
+ globalThis.matchMedia=()=>({matches:true});
+ async function tab(role){
+  const nodes=new Map(),win={addEventListener(k,f){this[k]=f;}};
+  function node(id){
+   if(id==='qr')return null;
+   if(!nodes.has(id))nodes.set(id,{isConnected:true,innerHTML:'',style:{},classList:{add(){}},
+    querySelectorAll:()=>[],querySelector:()=>null,addEventListener(k,f){this[k]=f;},
+    insertAdjacentHTML(_,html){this.innerHTML+=html;}});
+   return nodes.get(id);
+  }
+  const doc={getElementById:node,body:node('body'),querySelector:q=>node(q.slice(1))};
+  function focus(){
+   globalThis.document=doc;globalThis.window=win;
+   globalThis.location=new URL('http://localhost/?mode=local&room='+sid+'&role='+role);
+  }
+  focus();
+  await import('../js/app.js?studies='+role);
+  await new Promise(done=>setImmediate(done));
+  return {node,focus,refresh(){focus();win.storage();},html:()=>node(role==='presenter'?'controls':'app').innerHTML};
+ }
+ const host=await tab('presenter'),projector=await tab('projector'),phone=await tab('participant');
+ async function click(id){
+  host.focus();
+  assert.ok(host.html().includes('id="'+id+'"'),id);
+  const button=host.node(id);
+  await button.click({currentTarget:button});
+  assert.notEqual(host.node('status').className,'notice',host.node('status').textContent);
+  projector.refresh();phone.refresh();
+ }
+ for(const id of studies){
+  host.focus();
+  host.node('module').onchange({target:{value:id}});
+  await click('start');
+  const {state:{turn,poll},run,packets}=room,m=modules[id];
+  assert.ok(phone.html().includes(m.questionTitle));
+  assert.equal(poll,id==='B15'?undefined:id);
+  if(id==='B15'){
+   assert.equal(Object.values(run.assign).filter(a=>a==='A').length,20);
+   assert.doesNotMatch(projector.html(),/diarrhoea|well|kiosk|Group [AB]/i);
+  }else assert.ok(projector.html().includes(m.questionTitle));
+  const votes={};
+  for(const [i,uid] of Object.keys(members).entries()){
+   const f=packets[uid][turn].fields[0];
+   votes[uid]=JSON.stringify({q:f.options[i%3]});
+  }
+  (room.answers??={})[turn]=votes;
+  await click('close');
+  for(const [i,f] of m.frames.entries()){
+   await click(i?'revealNext':'show');
+   assert.equal(room.exports[run.id].summary.total,40);
+   assert.equal(room.state.frame,i);
+   assert.equal(phoneState(room.state).result,undefined);
+   assert.match(phone.html(),/Please look at the projector/);
+   for(const pane of [host,projector]){
+    assert.ok(pane.html().includes(f.title),id+' · '+f.title);
+    assert.match(pane.html(),/Audience votes/);
+   }
+   if(id==='B15'&&!i)assert.match(projector.html(),/details open.*Developed diarrhoea.*Remained well/);
+   if(f.visual.value!==undefined){
+    const path='state/result/frame/visual/value';
+    assert.deepEqual(liveUpdate({[path]:0}),{'control/projection/result/frame/visual/value':0});
+    room.state.result.frame.visual.value=0;
+    projector.refresh();
+    assert.ok(projector.html().includes(chart(id,i,0)));
+    const explanation=studyExplanation(room.state.result.frame);
+    assert.notEqual(explanation,f.text);
+    assert.ok(projector.html().includes(explanation));
+    assert.deepEqual(room.answers[turn],votes);
+   }
+  }
+  await click('teach');
+  assert.match(projector.html(),/Researcher → Reviewer/);
+  assert.match(phone.html(),/Please look at the projector/);
+ }
+});

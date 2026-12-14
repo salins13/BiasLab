@@ -133,16 +133,17 @@ export function summarize(m,room,run,mock=false){
    extraTables=results.extraTables||[];
    note='Each row includes only people who remembered their time to fall asleep. The second table uses only phone users who took over 30 minutes and answered the follow-up. Other and uncertain reasons stay in its denominator.';
    if(!extraTables.length)note+=' No eligible timing responses were available.';
- }else if(m.kind==='expert'){
+ }else if(m.kind==='expert'||(m.kind==='study'&&m.readings)){
+   const interview=m.kind==='study';
    // Old rooms may still contain line counts. Those are not test interpretations.
    let total=0;
-   table=spec(['Group','Expert reading',...m.options],groups.map(g=>{
+   table=spec(['Group',interview?'Student’s status':'Expert reading',...m.options],groups.map(g=>{
      const answers=rows(0,g).filter(v=>m.options.includes(v.q));
      total+=answers.length;
      const count=choice=>ratio(answers.filter(v=>v.q===choice).length,answers.length);
      return [groupName(g),m.readings[g],...m.options.map(count)];
    }));
-   return {table,total,note:'Percentages use valid positive or negative readings in each group. A dash means no valid responses.'};
+   return {table,total,note:interview?'Percentages use all valid answers within each group, including Cannot determine. Skips are excluded.':'Percentages use valid positive or negative readings in each group. A dash means no valid responses.'};
  }else if(m.kind==='hotspot'||m.kind==='hostel'){
    const pairs=pairedReaders(d,run,groups),map=m.kind==='hotspot';
    const context=map?'Last year in the outlined ward':'Student’s meal history';

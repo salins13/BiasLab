@@ -1,0 +1,168 @@
+// Counts in these figures are simulated study records, independent of live votes.
+const icons={
+ person:'<circle cx="12" cy="6" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3Z"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/>',
+ water:'<path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13Z"/><path d="M9 15q0 2 2 3"/>',
+ cup:'<path d="M3 9h14v5a7 7 0 0 1-14 0zm14 1h2a3 3 0 0 1 0 6h-2M6 6q2-2 0-4m5 4q2-2 0-4"/>',
+ factory:'<path d="M2 21V11l7-4v4l7-4v5h1l1-10h3l1 19ZM6 16h1m4 0h1m4 0h1"/>',
+ note:'<path d="M5 2h10l4 4v16H5ZM9 9h6m-6 4h6m-6 4h4"/>'
+};
+const icon=k=>`<svg class="study-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${icons[k]}</svg>`;
+const two=(a,b)=>`<div class="study-two">${a}${b}</div>`;
+const tile=(k,label,value,caption)=>`<div class="study-tile"><div>${icon(k)}${label}</div><b>${value}</b><small>${caption}</small></div>`;
+const result=(value,label)=>`<div class="study-result"><strong>${value}</strong><span>${label}</span></div>`;
+const key=(cl,label)=>`<span><i class="${cl}"></i>${label}</span>`;
+const legend=(...labels)=>`<div class="study-key">${labels.join('')}</div>`;
+const title=text=>`<div class="study-title">${text}</div>`;
+const ratio=(n,d)=>(n/d).toFixed(2);
+const range=(value,max,initial)=>Number.isInteger(value)&&value>=0&&value<=max?value:initial;
+
+function survey({stage,value}){
+ const extra=range(value,24,6);
+ const people=Array.from({length:40},(_,i)=>{
+  const colour=i<12?'met':i<16?'missed':!stage?'unknown':i<16+extra?'met':'missed';
+  return `<span class="study-person ${colour}" style="--order:${Math.max(i-16,0)}">${icon('person')}</span>`;
+ });
+ const group=(label,start,end)=>`<div class="study-group"><strong>${label}</strong><div class="study-people" aria-hidden="true">${people.slice(start,end).join('')}</div></div>`;
+ return (stage?title(extra===6?'After contacting the other 24 doctors':'What if '+(extra===24?'all 24':extra+' of the other 24')+' met the target?'):'')+
+  two(group('16 responded',0,16),group(stage?'24 contacted later':'24 did not respond',16,40))+
+  legend(key('met',(stage?12+extra:12)+' met the target'),key('missed',(stage?28-extra:4)+' fell short'),stage?'':key('unknown','24 unknown'))+
+  (stage?result((12+extra)*2.5+'%',(12+extra)+' of all 40 doctors met the target') : result('75%','12 of 16 respondents met the target'));
+}
+
+function smoking({stage,value}){
+ if(!stage)return two(tile('calendar','At enrolment','50%','100 of 200 smoked'),tile('calendar','At year 10','50%','100 of 200 smoked'));
+ const n=range(value,100,30);
+ const band=(from,to,count,colour)=>`<path d="M0 ${from} C107 ${from} 133 ${to} 240 ${to}" stroke="${colour}" stroke-width="${count*.61}" fill="none"/>`;
+ const w=n*.61/2,h=(100-n)*.61/2;
+ const paths=band(h,h,100-n,'#00796a')+band(165-h,165-h,100-n,'#295989')+
+  band(61-w,104+w,n,'#b25b28')+band(104+w,61-w,n,'#b25b28');
+ const ends=(year)=>`<div class="study-ends"><strong>${year}</strong><span>100 smoke</span><span>100 do not</span></div>`;
+ return title(n===30?'The same 200 people, ten years apart':'What if '+n+' quit and '+n+' started?')+
+  `<div class="study-flows">${ends('Baseline')}<svg viewBox="0 0 240 165" aria-hidden="true">${paths}</svg>${ends('Year 10')}</div>`+
+  legend(key('met',(100-n)+' kept smoking'),key('blue',(100-n)+' stayed non-smokers'),key('amber',n+' quit and '+n+' started'))+
+  result(n+'%',(2*n)+' of 200 would have the wrong year-10 label');
+}
+
+const quote='“I filled my bottle at the kiosk before the lecture and left it on my desk.”';
+function kiosk({stage}){
+ const note=label=>`<div class="study-record"><strong>${icon('note')}${label}</strong><p>${quote}</p></div>`;
+ if(!stage)return note('Interview record');
+ if(stage===1)return two(note('Group A · Developed diarrhoea'),note('Group B · Remained well'));
+ const a=stage===2?12:9,b=stage===2?6:9;
+ return title('Simulated study · 20 cases and 20 controls')+
+  two(tile('water','Cases',a+' / 20','Classified as exposed'),tile('water','Controls',b+' / 20','Classified as exposed'))+
+  result(ratio(a*(20-b),b*(20-a)),'Odds ratio for drinking kiosk water');
+}
+
+const categories=['Never','Lighter','Heavier'];
+const risks=[1,2,10];
+const mix=[[500,100,400],[500,400,100]];
+const pooled=mix[0].map((n,i)=>(n+mix[1][i])/2);
+function coffee({stage}){
+ const names=['Coffee','No coffee'],standard=stage===2;
+ const values=standard?[pooled,pooled]:mix;
+ const cases=values.map(group=>group.map((n,i)=>risks[i]*n/100));
+ const totals=cases.map(counts=>counts.reduce((a,b)=>a+b,0));
+ const rr=result(ratio(...totals),standard?'Risk ratio after standardisation':'Crude risk ratio');
+ if(!stage)return title('New lung cancer diagnoses')+two(...names.map((name,i)=>
+  tile(i?'person':'cup',name,totals[i]+' / 1,000','50% smoked')))+rr;
+ const segment=(n,i)=>`<span class="${['grey','blue','amber'][i]}" style="width:${n/10}%">${n}</span>`;
+ const bars=values.map((group,i)=>`<div class="study-mix"><strong>${names[i]}</strong><div aria-hidden="true">${group.map(segment).join('')}</div></div>`).join('');
+ const row=(a,b,c,d)=>`<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
+ const rows=categories.map((name,i)=>row(name,...values.map((v,g)=>cases[g][i]+' / '+v[i]),risks[i]+'%')).join('');
+ return title(icon('cup')+(standard?'Standardised':'Observed')+' number of people by smoking intensity')+
+  bars+legend(key('grey','Never'),key('blue','Lighter'),key('amber','Heavier'))+
+  `<table class="study-table"><caption>${standard?'Expected':'Observed'} cases / people in each category</caption><thead><tr><th>Smoking</th><th>Coffee</th><th>No coffee</th><th>Risk in both</th></tr></thead><tbody>${rows}</tbody></table>`+
+  (standard?result(ratio(...totals),'Standardised risk ratio · '+totals[0]+' cases per 1,000 in each group'):rr);
+}
+
+const times=['6 months','5 years','10 years','20 years'];
+const workers=[[2,12,44,120],[2,12,22,60]];
+function factory({stage,value}){
+ if(!stage)return title('New cancer diagnoses in six months')+
+  two(tile('factory','Exposed','2 / 10,000','0.02%'),tile('factory','Unexposed','2 / 10,000','0.02%'));
+ const t=range(value,3,3),xs=[53,146,249,455],y=n=>188-n*1.35;
+ const axis=[0,40,80,120].map(n=>`<path d="M45 ${y(n)}H468" stroke="#c3d1d8"/><text x="36" y="${y(n)+5}" text-anchor="end">${n}</text>`).join('')+
+  times.map((time,i)=>`<text x="${xs[i]}" y="212" text-anchor="middle">${time}</text>`).join('');
+ function series(counts,i){
+  const col=i?'#295989':'#00796a',coords=counts.slice(0,t+1).map((n,j)=>[xs[j],y(n)]);
+  return `<polyline pathLength="1" points="${coords.join(' ')}" stroke="${col}" fill="none" stroke-width="4"/>`+
+   coords.map(([x,y])=>i?`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="${col}" stroke="white"/>`:
+    `<circle cx="${x}" cy="${y}" r="7" fill="${col}"/>`).join('');
+ }
+ const [a,b]=workers.map(g=>g[t]);
+ return title('Cumulative diagnoses per 10,000 workers')+
+  `<svg class="study-plot" viewBox="0 0 505 223" role="img" aria-label="Cumulative diagnoses through ${times[t]}">${axis}${workers.map(series).join('')}</svg>`+
+  legend(key('met','Exposed · '+a),key('blue','Unexposed · '+b))+
+  result(ratio(a,b),'Risk ratio at '+times[t]+' · '+a/100+'% vs '+b/100+'%');
+}
+
+const charts={activity:survey,smoking,kiosk,coffee,factory};
+export function renderStudy(v,motion=true){
+ if(!Object.hasOwn(charts,v.name))return '';
+ return `<div class="study-chart study-${v.name}${motion&&v.stage?' study-animate':''}">${charts[v.name](v)}</div>`;
+}
+
+// Only the dashboard owns the sliders. Preview locally as the thumb moves,
+// and send one small projection change on release.
+const controls={
+ activity:{label:'Met the target among the other 24',max:24,step:1},
+ smoking:{label:'People who quit, with as many starting',max:100,step:5},
+ factory:{label:'Follow-up period',max:3,step:1,labels:times}
+};
+export function studyExplanation({visual:{name,value},text}){
+ if(name==='activity'&&value!==6){
+  const n=range(value,24,6),total=12+n;
+  const conclusion=total===20?'Exactly half met the target.':total>20?'A majority met the target.':'Fewer than half met the target.';
+  return conclusion+' The first 16 answers never changed. The estimate for all 40 depends on the people who initially did not respond.';
+ }
+ if(name==='smoking'&&value!==30){
+  const n=range(value,100,30);
+  return 'In this example, '+n+' people quit and '+n+' started. Using only the original records would give '+(n*2)+' incorrect classifications at year 10. Both surveys still show 50% smoking prevalence.';
+ }
+ if(name==='factory'&&value!==3){
+  return value===2?'At 10 years the two groups have started to diverge. How would the conclusion change if the study ended at five years?':
+   'Both groups have the same number of diagnoses so far. Is this long enough to detect a difference that might emerge later?';
+ }
+ return text;
+}
+
+// Keep the audience vote panel open and the slider focused when the value changes.
+export function updateStudy(root,frame){
+ const container=root.querySelector('.study-chart')?.parentElement;
+ if(!container)return false;
+ container.innerHTML=renderStudy(frame.visual,false);
+ root.querySelector('.study-explanation').textContent=studyExplanation(frame);
+ return true;
+}
+export function mountStudy(root,frame,send){
+ const {visual}=frame;
+ const container=root.querySelector('.study-chart')?.parentElement;
+ if(!container||!Object.hasOwn(controls,visual.name)||!visual.stage)return;
+ const {label,max,step,labels}=controls[visual.name];
+ const format=n=>labels?labels[n]:String(n);
+ container.insertAdjacentHTML('afterend',`<label class="study-control">${label} <output>${format(visual.value)}</output>
+  <input type="range" aria-label="${label}" min="0" max="${max}" step="${step}" value="${visual.value}" aria-valuetext="${format(visual.value)}">
+  <span><small>${format(0)}</small><small>${format(max)}</small></span></label>`);
+ const host=container.nextElementSibling,input=host.querySelector('input'),output=host.querySelector('output');
+ input.oninput=()=>{
+  const n=input.valueAsNumber;
+  output.textContent=format(n);
+  input.setAttribute('aria-valuetext',format(n));
+  updateStudy(root,{...frame,visual:{...visual,value:n}});
+ };
+ let pending,sending=false;
+ input.onchange=async()=>{
+  pending=input.valueAsNumber;
+  if(sending)return;
+  sending=true;
+  try{
+   while(pending!==undefined&&input.isConnected){
+    const value=pending;
+    pending=undefined;
+    await send(value);
+   }
+  }finally{sending=false;}
+ };
+}

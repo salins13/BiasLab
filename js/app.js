@@ -3,6 +3,7 @@ import {helmetFrame} from './helmets.js';
 import {mountCollision} from './collision.js';
 import {mountStreet} from './street.js';
 import {mountFollowup} from './followup.js';
+import {mountStudy,studyExplanation,updateStudy} from './study-charts.js';
 import {drawRows} from './sampling.js';
 import {netReveal} from './nets.js';
 import {sleepFrame,sleepView} from './sleep.js';
@@ -62,7 +63,8 @@ function hospitalVotes(st){
  if(!st?.votes)return '';
  return '<section class="hc-votes"><h2>'+(st.step===1?'Round 1 votes':'Votes before and after seeing severity')+'</h2>'+displayTable(st.votes.table)+(st.votes.pairedVotes?'<p>'+escape(st.votes.pairedVotes)+'</p>':'')+'</section>';
 }
-const sharedQuestions=['A5','A5B','A8','A10','A10B'];
+// A single common question can be projected. The two B15 notes stay private.
+const sharedQuestions=['A5','A5B','A8','A10','A10B','A11','B14','C2','D2'];
 const sharedPolls=['A7','C1','E1',...sharedQuestions];
 const neighbourhoodLoading='<p role="status">Loading neighbourhood…</p>';
 // The projector and presenter can change frames mid-download. Only the
@@ -98,6 +100,7 @@ function showSharedQuestion(id,step){
 function revealFrameHTML(frame){
  if(frame.handwashing)return handwashingView(frame,escape);
  const kind=frame.visual?.kind;
+ if(kind==='study')return '<div class="stimulus">'+renderVisual(frame.visual)+'</div><p class="study-explanation">'+escape(studyExplanation(frame))+'</p>';
  if(kind==='helmets'||kind==='rowSample')return renderVisual(frame.visual);
  if(kind==='street'||kind==='followup'){
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,6 +126,10 @@ function dashboardReveal(st){
 function summaryHTML(s){if(!s)return '';let html=displayTable(s.table)+Object.values(asObj(s.extraTables)).map(t=>'<h3>'+escape(t.title)+'</h3>'+displayTable(t)).join('');
  const bars=Object.values(asObj(s.bars));if(bars.length)html+='<details><summary>Show response distribution</summary>'+bars.map(([name,n,p])=>'<div><span>'+escape(name)+' · '+escape(n)+' ('+escape(fmt(p))+'%)</span><div class="bar" style="width:'+Math.max(0,Math.min(100,Number(p)||0))+'%"></div></div>').join('')+'</details>';
  const clouds=Object.values(asObj(s.clouds));if(clouds.length)html+='<div class="grid">'+clouds.map(c=>panel('<h3>'+escape(c.group)+'</h3><p>Analyzable responses: '+escape(c.n??'suppressed')+' / '+escape(c.offered??'suppressed')+' assigned<br>Recall any food: '+escape(c.remember)+'<br>Mean items: '+escape(c.meanItems)+'</p><div class="cloud">'+Object.values(asObj(c.terms)).map(([w,p])=>'<span style="font-size:'+(.9+Math.sqrt(Number(p)/100)*1.9)+'em">'+escape(w)+' <small>'+fmt(p)+'%</small></span>').join('')+'</div>')).join('')+'</div>';return html;}
+function studyVotes(frame,summary){
+ const compare=frame.visual.name==='kiosk'&&frame.visual.stage===1;
+ return '<details'+(compare?' open':'')+'><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>';
+}
 function teachingHTML(card,ref){if(!card)return '';return '<p><strong>Designs</strong> · '+escape(card.design)+'</p><p><strong>Prevent or minimize</strong> · '+escape(card.prevent)+'</p><p><strong>Review the report</strong> · '+escape(card.review)+'</p><p><strong>Qualification</strong> · '+escape(card.caveat)+'</p>'+
  [['obs','Observational cohort / cross-sectional'],['cc','Case-control']].map(([k,n])=>{const ids=Object.values(asObj(card.items?.[k]));return ids.length?'<p><strong>NHLBI '+n+'</strong> · '+ids.map(i=>'Q'+i+' '+escape(itemNotes[k][i])).join(' · ')+'</p>':'';}).join('')+
  '<p class="muted">Use design-appropriate judgment. Not reported, cannot determine and not applicable are distinct. Do not count Yes / No boxes as a score.</p>'+
@@ -293,6 +300,14 @@ async function presenter(){
   const frame=st.result?.frame,scene=el('controls').querySelector?.('#dashboardScene');
   if(scene)showScene(scene,frame.visual,()=>{scene.innerHTML=revealFrameHTML(frame);mountReveal(scene,frame);});
   else mountReveal(el('controls'),frame);
+  if(frame?.visual?.kind==='study')mountStudy(el('controls'),frame,value=>{
+   // Only the projector changes. A slider never replaces a poll or its answers.
+   return queue(async()=>{
+    const {state}=await backend.get(sid);
+    if(state.turn!==st.turn||state.phase!=='revealed'||state.teach||state.frame!==st.frame)return;
+    await backend.patch(sid,{'state/result/frame/visual/value':value});
+   }).catch(error);
+  });
  }
  if(phase==='revealed'){const summary=room.exports?.[r.id]?.summary||st.result?.summary;
  const notes=m?.kind==='drinkRecall'?[summary?.note,m.card.caveat].filter(Boolean):facilitatorNotes(summary);
@@ -300,6 +315,7 @@ async function presenter(){
  if(mapOnly(st.result?.frame)&&summary){
   el('controls').insertAdjacentHTML('beforeend','<details><summary>Review paired responses</summary>'+summaryHTML(summary)+'</details>');
  }
+ if(m?.kind==='study'&&summary&&!st.teach)el('controls').insertAdjacentHTML('beforeend',studyVotes(st.result.frame,summary));
  if((m?.kind==='nets'||m?.kind==='followup')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
  if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
@@ -372,6 +388,9 @@ async function presenter(){
  if(m.kind==='reverse'&&!Object.values(roundData(live,r,0)).some(v=>v?.q==='Yes'))return reveal(0);
  await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,activity:r.module,...(['C1','E1'].includes(r.module)?{poll:r.module}:{})}});}
  async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r,local);let frame=m.frames[i];
+ if(m.kind==='study'&&live.state.frame===i&&live.state.result?.frame?.visual?.kind==='study'){
+  frame=live.state.result.frame;
+ }
  if(m.kind==='helmets'&&i===m.frames.length-1){
   const previous=live.state.result?.frame?.visual;
   const same=previous?.kind==='helmets'&&previous.stage===i+1;
@@ -712,9 +731,11 @@ async function projector(){
   return;
  }
  const sample=st?.result?.frame?.visual;
- const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+sample.revision:'';
+ const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup','study'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+(sample.revision??sample.value):'';
  if(key&&key===sampleKey)return;
+ const sameStudy=key&&sample.kind==='study'&&sampleKey.startsWith(st.turn+'|'+st.frame+'|');
  sampleKey=key;
+ if(sameStudy&&updateStudy(app,st.result.frame))return;
  if(sharedPolls.includes(st?.poll)&&st.phase==='open'){
    if(pollKey!==st.turn)showSharedQuestion(st.poll,st.step);
    pollKey=st.turn;
@@ -724,6 +745,10 @@ async function projector(){
  if(st?.phase==='closed'&&st.votes){app.innerHTML=panel(hospitalVotes(st));return;}
  if(!st||st.phase!=='revealed'||!st.result){app.innerHTML=panel(heading(local?'Rehearsal · no live data':'Workshop','BiasLab','Follow the current question on your device.'));return;}
  const {title,frame,summary,card,ref}=st.result;
+ if(frame?.visual?.kind==='study'&&!card){
+  app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+studyVotes(frame,summary));
+  return;
+ }
  if(frame?.visual?.kind==='followup'&&!card){
   app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame));
   mountReveal(app,frame);

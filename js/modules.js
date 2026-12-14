@@ -1,3 +1,4 @@
+import {activitySurvey,smokingHistory,kioskInterview,coffeeStudy,factoryStudy} from './studies.js';
 import {opening,closing} from './drinks.js';
 import {aerial} from './aerial.js';
 import {streetVote,streetChoices,streetQuestion,streetFrames,streetButtons} from './street.js';
@@ -144,6 +145,7 @@ A10:{...admissionsExercise,questionTitle:'An Outbreak in a College Hostel',
  card:card('Hospital-based cross-sectional and case-control studies','Clarify referral and admission mechanisms; choose controls that represent the exposure distribution in the source population.','Ask how sampling through a hospital depends on both conditions.',nh([2,4],[2,4,5]),'This is one simplified form of Berkson selection, not a model of all hospital studies.')},
 A10B:{...helmetExercise,questionTitle:'Helmets and Leg Injuries',
  card:card('Hospital-based injury studies','Include riders who were not admitted. Link hospital data to a crash register that covers all riders in the study population.','Could helmet use and injury type both influence which riders entered the hospital sample?',nh([2,4],[2,4,5]),'The numbers are simulated. They cannot establish what helmets do to injury risk in real crashes.')},
+A11:activitySurvey,
 B1:{title:'Estimating speed',questionTitle:'Estimating Vehicle Speed',arms:arm,kind:'numeric',frames:[frame('Same speed, different cues','The cars moved at the same speed in both versions. Group A read “hit”. Group B read “smashed into” and saw a star at impact. How might those cues have influenced your estimate?',{kind:'cars'})],
  prompt:({a})=>p([num('How fast were the cars travelling when they '+(a==='A'?'hit':'smashed into')+' each other? Enter your best estimate in kilometres per hour.',0,300)],{visual:{kind:'cars',showStar:a==='B'}}),
  ref:'loftus',card:card('Interview-based observational studies','Use the same neutral wording and train interviewers.','Compare instruments and wording across groups and sites.',nh([9,11],[10]),'The wording and the impact star vary together. Either cue or their combination could influence the estimates.')},
@@ -213,7 +215,10 @@ B11:{title:'Food poisoning in a medical college hostel',questionTitle:'Investiga
   text:'The correct answer is No in both rounds. The student had two loose stools. Vomiting does not count as a third loose stool under this definition.\n\nGroup A heard that the student ate the biryani. Group B heard that the student did not. If knowing who ate the suspected food makes investigators more likely to label those students as cases, the food can appear more strongly linked to illness than it really is. This is differential misclassification of the outcome.'}],
  presenterNote:'Compare how often participants switched from No to Yes in each group. A change by itself does not establish bias. Both groups saw a non-case, so this example can show false positives only.',
  card:card('Outbreak investigations','Apply the same symptom criteria to everyone before reviewing food histories.','Check whether knowing the suspected exposure influenced who was counted as a case.',nh([9,11,12],[5,10,11]),'The definition is specific to this fictional exercise. With one non-case, the activity cannot assess missed cases.')},
+B14:smokingHistory,
+B15:kioskInterview,
 C1:{title:hospitalTitle,...hospitalExercise},
+C2:coffeeStudy,
 D1:{title:'Mobile phone use and sleep',questionTitle:'Mobile Phones and Sleep',stages:2,kind:'reverse',
  prompt:({s,own})=>s===0?p([
   q('Last night, did you use your mobile phone while lying in bed before falling asleep?',yn),
@@ -227,6 +232,7 @@ D1:{title:'Mobile phone use and sleep',questionTitle:'Mobile Phones and Sleep',s
  ],
  presenterNote:'Earlier phone use is a possible contributor. Trouble falling asleep may prompt phone use, which could then keep someone awake longer. The percentages describe the sequence people reported.',
  card:card('Cross-sectional studies and prospective cohorts','Record the first attempt to sleep, each phone session and when sleep began. Repeat this over several nights.','Did phone use begin before the person tried to sleep, or after they were already struggling to fall asleep?',nh([6,7,10],[9]),'Timing helps assess reverse causation. Other factors, such as stress, could also influence both phone use and sleep.')},
+D2:factoryStudy,
 E1:netExercise,
 B6Final:closing,
 };

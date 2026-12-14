@@ -1,3 +1,4 @@
+import {renderStudy} from './study-charts.js';
 import {collisionScene} from './collision.js';
 import {medicationFlow} from './medication.js';
 import {renderStreet} from './street.js';
@@ -35,6 +36,7 @@ function person(x,y,f){const mark=f===R?'M-1.7 3h3.4':f===G?'M-1.5 3h.5m1 0h.5':
 
 export function renderVisual(v,{motion=true}={}){if(!v)return '';let s='';
 switch(v.kind){
+case 'study':return renderStudy(v,motion);
 case 'nets':return renderNets(v);
 case 'helmets':return renderHelmets(v,motion);
 case 'followup':return renderFollowup(v,motion);
