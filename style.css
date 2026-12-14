@@ -819,6 +819,25 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
  .hw-discussion{padding:.65em;font-size:1em}
 }
 
+/* A2 · Researchers, workshop attendees and respondents */
+.workshop-sample{text-align:center;--ws-bubble:#fff;--ws-mark:#455d70}
+.ws-population,.ws-attendees{display:grid;align-items:center;gap:.45em;border:1px solid;border-radius:.75em;padding:.6em;font-size:clamp(14px,2.65cqw,22px);line-height:1.2}
+.ws-population{grid-template-columns:1fr 2.24fr;background:#f4f7f9;border-color:#c7d4dc}
+.ws-attendees{grid-template-columns:repeat(2,minmax(0,1fr));color:#204f7b;background:#e2eef9;border-color:#a4c2dc}
+.ws-population>strong,.ws-attendees>strong{grid-column:1/-1}
+.ws-group{display:grid;justify-items:center;align-content:center;gap:.2em;padding:.5em .2em;border-radius:.55em;align-self:stretch}
+.ws-absent{color:#42596c;--ws-bubble:#dbe5ec}
+.ws-silent{--ws-mark:#295989}
+.ws-respondents{background:var(--teal);color:white;--ws-mark:var(--teal)}
+.workshop-sample .ws-group svg{width:clamp(56px,11cqw,100px);height:auto;border-radius:0;margin:0 0 .15em}
+.ws-group span,.workshop-sample small{font-size:.84em;font-weight:500}
+.workshop-sample small{display:block;margin-top:.4em;font-size:clamp(12px,1.95cqw,16px);color:#516777}
+@container (max-width:520px){
+ .ws-population{grid-template-columns:1fr}
+ .ws-absent{grid-template-columns:auto auto;justify-content:center;justify-items:start;gap:.1em .75em;padding-block:.1em}
+ .ws-absent svg{grid-row:span 2}
+}
+
 /* Shared study figures · A11, B14, B15, C2 and D2 */
 .stimulus:has(.study-chart){border:0;border-radius:0;background:transparent;overflow:visible;max-width:680px}
 .study-chart{container-type:inline-size;margin:auto;color:#142f42;line-height:1.3;font-variant-numeric:tabular-nums}

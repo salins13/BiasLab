@@ -34,9 +34,39 @@ export function hidden(seed,quantity,kind){const r=rng(seed);return shuffle(Arra
 const rounded=(x,y,w,h,fill,r=8)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>';
 function person(x,y,f){const mark=f===R?'M-1.7 3h3.4':f===G?'M-1.5 3h.5m1 0h.5':null;return '<g transform="translate('+x+' '+y+')">'+c(0,-4,2.35,f)+'<path d="M-3 0h6v6h-1v4h-1.6v-4h-.8v4h-1.6v-4h-1z" fill="'+f+'"/>'+(mark?'<path d="'+mark+'" stroke="white" stroke-width="1"/>':'')+'</g>';}
 
+// These are categories, not head counts. Audience totals come from the poll.
+function workshopSample(){
+ const group=(kind,label,detail)=>{
+  const mark=kind==='respondents'?'M76 13l4 4 7-8':'M76 10a4 4 0 1 1 6 3q-2 1-2 3m0 4v.1';
+  return `<div class="ws-group ws-${kind}">
+   <svg viewBox="0 0 96 54" aria-hidden="true" fill="currentColor">
+    <g opacity=".58"><circle cx="16" cy="23" r="8"/><circle cx="66" cy="23" r="8"/>
+     <path d="M2 49v-3a14 14 0 0 1 24-10q-5 5-5 13zm78 0v-3a14 14 0 0 0-24-10q5 5 5 13z"/></g>
+    <circle cx="41" cy="16" r="11"/><path d="M23 51v-4a18 18 0 0 1 36 0v4z"/>
+    <path d="M69 15A13 13 0 1 1 80 26l-9 3 2-6a13 13 0 0 1-4-8" fill="var(--ws-bubble)"/>
+    <path d="${mark}" fill="none" stroke="var(--ws-mark)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg>
+   <strong>${label}</strong><span>${detail}</span>
+  </div>`;
+ };
+ return `<div class="study-chart workshop-sample">
+  <div class="ws-population">
+   <strong>All researchers</strong>
+   ${group('absent','Did not attend','Views unknown')}
+   <div class="ws-attendees">
+    <strong>Chose to attend this workshop</strong>
+    ${group('silent','Did not answer','Views unknown')}
+    ${group('respondents','Answered the poll','Our sample')}
+   </div>
+  </div>
+  <small>Group sizes are illustrative</small>
+ </div>`;
+}
+
 export function renderVisual(v,{motion=true}={}){if(!v)return '';let s='';
 switch(v.kind){
 case 'study':return renderStudy(v,motion);
+case 'workshopSample':return workshopSample();
 case 'nets':return renderNets(v);
 case 'helmets':return renderHelmets(v,motion);
 case 'followup':return renderFollowup(v,motion);

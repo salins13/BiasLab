@@ -321,7 +321,7 @@ async function presenter(){
   el('controls').insertAdjacentHTML('beforeend','<details><summary>Review paired responses</summary>'+summaryHTML(summary)+'</details>');
  }
  if(m?.kind==='study'&&summary&&!st.teach)el('controls').insertAdjacentHTML('beforeend',studyVotes(st.result.frame,summary));
- if((m?.kind==='nets'||m?.kind==='followup')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
+ if((m?.kind==='nets'||m?.kind==='followup'||st.result?.frame?.visual?.kind==='workshopSample')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
  if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
  el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row(btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';

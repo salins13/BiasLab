@@ -179,7 +179,20 @@ test('A2 asks about willingness to attend before revealing volunteer selection',
  assert.match(phone.html(),/<h1>Learning Systematic Reviews<\/h1>/);
  assert.match(fields,/Would you attend a workshop to learn how to conduct a systematic review\?/);
  assert.deepEqual([...fields.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(m=>m[1]),['Yes','No']);
- assert.doesNotMatch(phone.html()+fields,/Make your observation|volunteer selection|useful way/i);
+ assert.doesNotMatch(phone.html()+fields,/Make your observation|volunteer selection|useful way|workshop-sample|Views unknown/i);
+});
+
+test('A2 shows the nested workshop sample alongside the audience results only on reveal',async()=>{
+ const frame=modules.A2.frames[0];
+ assert.equal(frame.showOnDashboard,true);
+ assert.equal(makePrompt(modules.A2,'All',0,{},defaults).visual,undefined);
+ const summary={table:{head:['Answer','Count'],rows:[['Yes',31],['No',9]]}};
+ const room={state:{phase:'revealed',turn:'r_0',frame:0,result:{frame,summary}}};
+ const screen=await page('?role=projector&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]));
+ const html=screen.html();
+ assert.match(html,/Who was available to answer\?.*All researchers.*Did not attend.*Chose to attend this workshop.*Did not answer.*Answered the poll.*Our sample/s);
+ assert.equal(html.split('Views unknown').length-1,2);
+ assert.match(html,/Group sizes are illustrative.*Audience aggregates.*Yes.*31.*No.*9/s);
 });
 
 async function neighbourhood(t,{preview=false,hint=false}={}){

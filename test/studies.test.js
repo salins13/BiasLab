@@ -86,7 +86,10 @@ test('C2 uses a common distribution and D2 reveals no future event counts during
  assert.doesNotMatch(renderVisual(prompt('C2').visual),/intensity|3\.5%|1\.00/);
  assert.match(chart('C2',1),/25 \/ 250.*25 \/ 250.*5 \+ 5 \+ 25 = 35 expected cases per 1,000/);
  assert.match(chart('C2',1),/1\.00.*RR adjusted for smoking intensity = 3\.5% ÷ 3\.5%/);
- assert.doesNotMatch(renderVisual(prompt('D2').visual),/120|20 years/);
+ const factory=prompt('D2');
+ assert.equal(factory.caption,'A factory introduced a new chemical to the manufacturing pathway. Researchers followed 10,000 newly exposed workers and 10,000 comparable unexposed workers. All attended the six-month assessment.');
+ assert.equal(factory.fields[0].text,'Do these results rule out a difference in cancer risk?');
+ assert.doesNotMatch(renderVisual(factory.visual),/120|20 years/);
  for(const [i,[a,b]] of [[2,2],[12,12],[44,22],[120,60]].entries()){
   const html=chart('D2',0,i);
   assert.ok(html.includes('Exposed · '+a)&&html.includes('Unexposed · '+b));
