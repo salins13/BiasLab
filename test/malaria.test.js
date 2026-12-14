@@ -51,7 +51,7 @@ test('E1 keeps two independent votes private until the reveal and exports separa
  function checkPrompt(html,stage){
   for(const pct of stage?[80,20]:[8,17])assert.match(html,new RegExp('\\b'+pct+'%'));
   if(!stage)assert.doesNotMatch(html,/regular (?:users?|use)|80%|adjust for/i);
-  assert.doesNotMatch(html,/overadjustment|mediator|audience aggregates/i);
+  assert.doesNotMatch(html,/overadjustment|mediator|audience aggregates|(?:Question|Vote) \d/i);
  }
  assert.equal(modules.E1.stages,2);
  assert.equal(modules.E1.kind,'nets');

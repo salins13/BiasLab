@@ -22,7 +22,7 @@ export const opening={
  title:'Welcome drinks',kind:'welcomeDrinks',arms:['A','B'],
  prompt:({a})=>({drinkGroup:a,fields:[field(question,drinks)]}),
  frames:[{title:'Welcome to BiasLab!',text:welcome}],
- presenterNote:'Give everyone time to read their private message before starting A1. Keep the presenter dashboard off the projector.',
+ presenterNote:'Give everyone time to read their private message before starting the next activity. Keep the presenter dashboard off the projector.',
  card
 };
 export const closing={

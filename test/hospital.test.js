@@ -111,7 +111,7 @@ test('C1 shares both questions but keeps closed votes and both reveals off phone
    const content=x('app').innerHTML+x('visual').innerHTML+x('fields').innerHTML;
    assert.equal(patients(content).length,200);
    assert.equal(content.includes('Critically ill'),s===1);
-   assert.doesNotMatch(content,/Simpson|<table|confounding/);
+   assert.doesNotMatch(content,/Simpson|<table|confounding|(?:Question|Vote) \d/i);
   }
   current.answers??={};
   current.answers[current.state.turn]={u:JSON.stringify({q:m.options[s]})};

@@ -10,7 +10,7 @@ export function workshopActions(state={},run,module,hasNext){
   if(state.phase==='closed')return [['show',module.revealLabel]];
  }
  if(module.kind==='quiz'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Compare with everyone who started']];
- if(module.kind==='welcomeDrinks')return state.phase==='open'?[['close','Close drink selection']]:[['next','Start A1 · Geographical sampling']];
+ if(module.kind==='welcomeDrinks')return state.phase==='open'?[['close','Close drink selection']]:[['next','Start Geographical sampling']];
  if(module.kind==='drinkRecall'&&state.phase==='revealed')return state.teach?[['back','Back to results']]:[['teach','Teaching takeaway']];
  if(module.frames?.[0]?.visual?.kind==='medication'&&state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Show why patients stopped']];
  const canAdvance=(run.stage+1)<(module.stages||1);
@@ -40,12 +40,12 @@ export function workshopActions(state={},run,module,hasNext){
   return [['revealNext',state.frame===0?'Who was missing?':'Include all 16 students']];
  }
  if(module.kind==='nets'){
-  if(state.phase==='closed')return canAdvance?[['stage','Show net use and open vote 2']]:[['show','Compare malaria risk']];
+  if(state.phase==='closed')return canAdvance?[['stage','Show net use and reopen voting']]:[['show','Compare malaria risk']];
   if(state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Explain the difference']];
  }
  if(module.kind==='hospital'){
   if(state.phase==='open')return [['close','Close voting and show votes']];
-  if(state.phase==='closed')return canAdvance?[['stage','Show severity and open vote 2']]:[['show','Explain the reversal']];
+  if(state.phase==='closed')return canAdvance?[['stage','Show severity and reopen voting']]:[['show','Explain the reversal']];
   if(state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Compare the same patient mix']];
  }
  if(state.phase==='open')return [['close','Close responses']];

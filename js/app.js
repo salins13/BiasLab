@@ -26,7 +26,7 @@ let sid=query.get('room')||'', backend, connected=true;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const row=x=>'<div class="row">'+x+'</div>';
 const panel=x=>'<section class="panel">'+x+'</section>';
-const heading=(tag,title,desc='')=>'<p class="eyebrow">'+escape(tag)+'</p><h1>'+escape(title)+'</h1>'+(desc?'<p>'+escape(desc)+'</p>':'');
+const heading=(tag,title,desc='')=>(tag?'<p class="eyebrow">'+escape(tag)+'</p>':'')+'<h1>'+escape(title)+'</h1>'+(desc?'<p>'+escape(desc)+'</p>':'');
 const btn=(name,id,secondary=false,off=false)=>'<button type="button" id="'+id+'" '+(secondary?'class="secondary" ':'')+(off?'disabled':'')+'>'+escape(name)+'</button>';
 const el=id=>document.getElementById(id);
 function error(err){const box=el('status');if(box){box.className='notice';box.textContent=err?.message||String(err);}else app.innerHTML=panel(heading('BiasLab','Could not continue',err?.message||String(err))+'<a href="./">Return home</a>');}
@@ -46,8 +46,8 @@ function previewUrl(id,version){
  return u.href;
 }
 const exerciseLabel=id=>id==='B6Final'?'B6 · Closing':id;
-function exerciseOptions(){
- const option=id=>'<option value="'+id+'">'+exerciseLabel(id)+' · '+escape(modules[id].title)+'</option>';
+function exerciseOptions({showCodes=false}={}){
+ const option=id=>'<option value="'+id+'">'+(showCodes?exerciseLabel(id)+' · ':'')+escape(modules[id].title)+'</option>';
  return '<optgroup label="Opening activity">'+option('B6')+'</optgroup>'+
   Object.entries(topics).map(([letter,name])=>'<optgroup label="'+escape(name)+'">'+
    Object.keys(modules).filter(id=>id.startsWith(letter)&&id!=='B6'&&id!=='B6Final').map(option).join('')+'</optgroup>').join('')+
@@ -69,9 +69,10 @@ function sharedQuestion(id,step){
  // The projector gets the rules only. No individual score is projected.
  if(id==='A7')return heading((local?'Rehearsal · ':'')+'How to play',m.title)+quizIntro();
  const p=makePrompt(m,'All',step-1,{},defaults);
- if(sharedQuestions.includes(id))return heading((local?'Rehearsal · ':'')+'Question',p.questionTitle,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p><strong>'+escape(p.fields[0].text)+'</strong></p>';
+ const title=heading(local?'Rehearsal':'',p.questionTitle,p.caption);
+ if(sharedQuestions.includes(id))return title+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p><strong>'+escape(p.fields[0].text)+'</strong></p>';
  const prefix=id==='E1'?'mn':'hc';
- return '<div class="'+prefix+'-poll">'+heading((local?'Rehearsal · ':'')+'Vote '+step+' of 2',p.questionTitle,p.caption)+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>';
+ return '<div class="'+prefix+'-poll">'+title+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>';
 }
 function revealFrameHTML(frame){
  const kind=frame.visual?.kind;
@@ -189,7 +190,7 @@ async function presenter(){
  function updatePreview(){
   const dest=previewUrl(selected);
   const loopback=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-  el('phonePreview').innerHTML='<h3>Phone preview · '+escape(exerciseLabel(selected))+'</h3>'+
+  el('phonePreview').innerHTML='<h3>Phone preview</h3>'+
    (loopback?'<p class="muted">Use a hosted site to scan from another device.</p>':'<div id="qr"></div>')+
    '<p class="muted">Try '+escape(modules[selected].title)+' from the first question with default settings. Answers stay on the phone and won’t appear here.</p>'+
    '<a href="'+escape(dest)+'" target="_blank" rel="noopener">Open preview</a>';
@@ -203,7 +204,7 @@ async function presenter(){
    row(participantLink+projectLink)+'<div id="phonePreview"></div>'+roomCode);
   return panel('<p class="eyebrow">Audience access</p><h2>Join & project</h2><div id="qr"></div><p>'+participantLink+'</p>'+row(btn('Copy join link','copy',true)+projectLink)+roomCode);
  }
- function shell(){hostShell=true;selected=room.run?.module||'B6';const grouped=exerciseOptions();app.innerHTML=
+ function shell(){hostShell=true;selected=room.run?.module||'B6';const grouped=exerciseOptions({showCodes:true});app.innerHTML=
  '<div class="presenter-layout">'+panel(heading(local?'Rehearsal · mock only':'Live workshop','Run the workshop')+'<p id="status" role="status" class="workshop-message"></p><label for="module" class="field-label">Demonstration</label><select id="module">'+grouped+'</select><div id="controls" class="current-step"></div><p id="stats" class="muted workshop-stats"></p><details id="currentTools"><summary>More demonstration actions</summary><div id="extraActions"></div></details>')+
  accessPanel()+'</div>'+
  panel('<details><summary>Preview & pilot settings</summary><div id="pilot"></div></details>'
@@ -243,7 +244,7 @@ async function presenter(){
   app.innerHTML=panel(heading('Earlier workshop version','This exercise has changed','Your previous responses are preserved. Use a new session for the revised exercises.')+link('Open presenter dashboard',url('presenter','')));
   return;
  }
- if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));let title=r?(exerciseLabel(r.module)+' · '+m.title+(selfPaced(r)?' · Self-paced':(' · question '+(r.stage+1)))): 'No active demonstration';
+ if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));const title=r?m.title+(selfPaced(r)?' · Self-paced':''):'No active demonstration';
  const mark=[phase,r?.id,r?.stage,st.frame,st.teach,st.result?.frame?.visual?.revision,selected,Boolean(st.votes)].join('|');
  if(mark!==statsKey){statsKey=mark;const ids=Object.keys(modules),i=ids.indexOf(r?.module||selected);const next=ids[i+1];
  const canFinish=next==='B6Final'&&room.drinks?.opening&&!room.drinks.closing&&Object.keys(openingChoices(room,room.drinks.opening)).length>0;
@@ -251,7 +252,7 @@ async function presenter(){
  if(next==='B6Final'&&canFinish)for(const a of actions)if(a[0]==='next')a[1]='Start the welcome drink recall question';
  if(r&&phase!=='open'&&selected!==r.module){
   const other=actions.filter(([id])=>id!=='next'&&id!=='start');
-  actions.splice(0,actions.length,['start','Start '+exerciseLabel(selected)+' · '+modules[selected].title],...other);
+  actions.splice(0,actions.length,['start','Start '+modules[selected].title],...other);
  }
  const stageLabel={waiting:'Ready',open:'Accepting responses',closed:'Responses closed',revealed:st.teach?'Teaching takeaway':'Results on projector'}[phase];
  el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+dashboardReveal(st)+hospitalVotes(st);
@@ -306,7 +307,7 @@ async function presenter(){
  }
  async function start(id){clearTimeout(hintTimer);autoFailed=false;readOptions();const live=await backend.get(sid);if(live.state?.phase==='open')throw new Error('Close the open question first.');
  if((id==='B6'||id==='B6Final')&&live.wedding?.opening)throw new Error('This room used the previous opening activity. Create a new session for welcome drinks.');
- if(id==='B6'&&live.drinks?.opening)throw new Error('This session already has an opening activity. Start A1 or choose another exercise to keep the original choices.');
+ if(id==='B6'&&live.drinks?.opening)throw new Error('This session already has an opening activity. Choose another exercise to keep the original drink choices.');
  if(id==='B6Final'){
   if(live.drinks?.closing)throw new Error('This session already has a closing activity.');
   if(!Object.keys(openingChoices(live,live.drinks?.opening)).length)throw new Error('Start Welcome drinks and collect drink choices first.');
@@ -504,7 +505,7 @@ async function participant(){
    app.innerHTML=panel(quizDecision(next.quiz)+status);
    bind('quizNext',()=>{sessionStorage.setItem(decisionKey,'1');last='';render();});
    bind('quizStop',()=>submitLevel(SKIP));
-  }else cancelQuestion=showQuestion(next,level,submitLevel,status,'biaslab.viewed.'+sid+'.'+t+'.'+level);
+  }else cancelQuestion=showQuestion(next,submitLevel,status,'biaslab.viewed.'+sid+'.'+t+'.'+level);
   async function submitLevel(value){
    if(quizPath(priorChoices,null).choices.length!==level-1)throw new Error('This level has already been answered.');
    await sendRaw(quizSubmission(level,value));
@@ -538,12 +539,12 @@ async function participant(){
  }
  function send(value){return sendRaw(JSON.stringify(value));}
  async function sendRaw(raw){if(!connected)throw new Error('Wait for the connection to return before submitting.');if(state?.phase!=='open'||state?.turn!==t||answer)throw new Error('This question is no longer open for entry.');if(raw.length>1000)throw new Error('The response is too long.');await backend.patch(sid,{['answers/'+t+'/'+uid]:raw});}
- cancelQuestion=showQuestion(p,state.step,send,status,'biaslab.viewed.'+sid+'.'+t);
+ cancelQuestion=showQuestion(p,send,status,'biaslab.viewed.'+sid+'.'+t);
  }
 }
 // Both paths use the same questions, including validation, timers and skip controls.
 // Only a workshop supplies a persistent viewing key and a submission callback that writes data.
-function showQuestion(p,step,send,status,viewKey){
+function showQuestion(p,send,status,viewKey){
  const preview=!viewKey,isTimed=p.duration>0&&p.visual?.kind!=='cars',viewed=isTimed&&viewKey&&sessionStorage.getItem(viewKey)==='1';
  let active=true,timer;
  if(p.drinkGroup){
@@ -552,12 +553,13 @@ function showQuestion(p,step,send,status,viewKey){
  }
  const hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
  const pollClass=nets?'mn-poll':hospital?'hc-poll':'';
- const tag=preview?'Preview · ':local?'Rehearsal · ':'';
+ const mode=preview?'Preview':local?'Rehearsal':'';
+ const tag=mode?mode+' · ':'';
  // Rooms opened before the heading update may still have untitled packets.
  const title=p.questionTitle||(nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'');
  const questionHeading=p.drinkRecall?heading(tag+'Final question','One last question before we leave!'):
   p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',p.questionTitle||modules.A7.title)+scorePanel(p.quiz):
-  title?heading(tag+'Question '+step,title):heading(tag+'Workshop','Question '+step);
+  heading(mode,title||'Question');
  app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+questionHeading+
  (p.sensitive?'<p class="muted">Optional. Please do not enter names, contact details or other identifying information.</p>':'')+
  (p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(p.visual?'<div class="stimulus" id="visual"></div>':'')+
@@ -626,14 +628,14 @@ function phonePreview(){
   const p=index<(m.stages||1)&&makePrompt(m,version,index,own,defaults);
   if(!p)return finish();
   const display=()=>{
-   const cancel=showQuestion(p,index+1,async value=>{
+   const cancel=showQuestion(p,async value=>{
     if(index!==own.length)return;
     cancel();
     own.push(value);
     if(p.drinkGroup&&value!==SKIP){
      app.innerHTML=panel(privateMessage(version,value.q)+row(btn('Try the closing question','previewRecall')));
      bind('previewRecall',()=>{
-      const close=showQuestion(makePrompt(modules.B6Final,version,0,[],defaults),1,async response=>{
+      const close=showQuestion(makePrompt(modules.B6Final,version,0,[],defaults),async response=>{
        close();finish('',response===SKIP?'':comparison(value.q,response.q));
       },status);
      });

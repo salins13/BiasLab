@@ -51,6 +51,18 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  assert.doesNotMatch(phone.html(),/Join workshop|Session unavailable/);
  await phone.node('pass').click({currentTarget:phone.node('pass')});
  assert.match(phone.html(),/Preview complete/);
+ function choices(screen,id){
+  const select=screen.html().split('<select id="'+id+'">')[1].split('</select>')[0];
+  return Object.fromEntries([...select.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(([,key,label])=>[key,label]));
+ }
+ const presenterOptions=choices(host,'module'),phoneOptions=choices(phone,'choosePreview');
+ assert.deepEqual(Object.keys(presenterOptions).sort(),Object.keys(modules).sort());
+ assert.deepEqual(Object.keys(phoneOptions),Object.keys(presenterOptions));
+ for(const id of Object.keys(modules)){
+  const code=id==='B6Final'?'B6 · Closing':id;
+  assert.ok(presenterOptions[id].startsWith(code+' · '),id);
+  assert.doesNotMatch(phoneOptions[id],/\b[A-E]\d+[A-Z]*\b/i,id);
+ }
  assert.equal(phone.rooms.size,0);
  assert.deepEqual(JSON.parse(host.rooms.get(key)),room);
 });
@@ -147,11 +159,14 @@ test('A2 asks about willingness to attend before revealing volunteer selection',
 
 test('Contextual headings appear on phones for each group and every assigned round',async()=>{
  const titles={
+  A1:'Estimate the disease prevalence',
+  A2:'Learning Systematic Reviews',
   A3:'Assessing Aircraft Damage',
   A4:'Which Motorcycle Will Last Longer?',
   A5:'Built to Last?',
   A5B:'The Three Red Roofs',
   A6:'Five Years After Starting Treatment',
+  A8:'Physiotherapy follow-up',
   A10:'An Outbreak in a College Hostel',
   A10B:'Helmets and Leg Injuries',
   B1:'Estimating Vehicle Speed',
@@ -164,7 +179,9 @@ test('Contextual headings appear on phones for each group and every assigned rou
   B9:'Reading a Rapid Test',
   B10:'Mapping Dengue Cases',
   B11:'Investigating a Food Poisoning Outbreak',
-  D1:'Mobile Phones and Sleep'
+  C1:'Which hospital gets the award?',
+  D1:'Mobile Phones and Sleep',
+  E1:'Free mosquito nets and malaria'
  };
  const session={
   getItem(k){return k==='biaslab.participant.'+sid?'guest':k==='biaslab.consent.'+sid?'1':null;},
@@ -176,6 +193,7 @@ test('Contextual headings appear on phones for each group and every assigned rou
   for(const arm of m.arms||['All']){
    const preview=await page('?role=preview&mode=local&exercise='+id+'&version='+arm);
    assert.ok(preview.html().includes('<h1>'+title+'</h1>'),id+' preview '+arm);
+   assert.doesNotMatch(preview.html(),/\bQuestion\s+\d+\b/i,id+' preview '+arm);
    for(let s=0;s<(m.stages||1);s++){
     const packet=makePrompt(m,arm,s,previewInput(m,arm,s).own,defaults);
     if(!packet)continue;
@@ -183,12 +201,12 @@ test('Contextual headings appear on phones for each group and every assigned rou
     const room={members:{guest:{joined:true}},packets:{guest:{[turn]:packet}},state:{phase:'open',turn,step:s+1}};
     const phone=await page('?role=participant&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]),session);
     assert.ok(phone.html().includes('<h1>'+title+'</h1>'),turn+' '+arm);
-    assert.doesNotMatch(phone.html(),/Make your observation/);
+    assert.doesNotMatch(phone.html(),/Make your observation|\bQuestion\s+\d+\b/i,turn+' '+arm);
     screens.add(turn);
    }
   }
  }
- assert.equal(screens.size,22);
+ assert.equal(screens.size,29);
 });
 
 test('A7 introduces scoring, harder questions, stopping and privacy before the first answer',async()=>{
@@ -200,6 +218,10 @@ test('A7 introduces scoring, harder questions, stopping and privacy before the f
  const hostPreview=await page('?role=preview&mode=local&exercise=A7');
  const phone=await page('?role=participant&mode=local&room='+sid,rooms,session);
  const projector=await page('?role=projector&mode=local&room='+sid,rooms);
+ for(const screen of [hostPreview,phone]){
+  assert.match(screen.html(),/Level 1 of 3/);
+  assert.doesNotMatch(screen.html(),/\bQuestion\s+\d+\b/i);
+ }
  for(const screen of [hostPreview,phone,projector]){
   const html=screen.html().replace(/<[^>]+>/g,' ');
   assert.match(html,/You start with +3 points/);
