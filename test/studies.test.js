@@ -34,7 +34,7 @@ test('Five one-vote studies have neutral titles, separate figures and explicit a
   }
  }
 });
-test('A11 accounts for all 40 doctors and B14 preserves the smoking marginals',()=>{
+test('A11 accounts for all 40 doctors',()=>{
  const counts=html=>['met','missed','unknown'].map(c=>html.split('class="study-person '+c+'"').length-1);
  assert.deepEqual(counts(renderVisual(prompt('A11').visual)),[12,4,24]);
  assert.deepEqual(counts(chart('A11')),[18,22,0]);
@@ -43,12 +43,25 @@ test('A11 accounts for all 40 doctors and B14 preserves the smoking marginals',(
   assert.deepEqual(counts(view),[12+i,28-i,0]);
   assert.ok(view.includes('>'+((12+i)*2.5)+'%</strong>'));
  }
- assert.match(chart('B14'),/30%.*60 of 200/);
- for(let i=0;i<=100;i+=5){
-  const view=chart('B14',0,i);
-  assert.ok(view.includes((100-i)+' kept smoking')&&view.includes((2*i)+' of 200'));
-  assert.equal(view.split('100 smoke</span>').length-1,2);
+});
+test('B14 reveals the baseline ratio before linking repeat visits to the same 80 diagnoses',()=>{
+ const p=prompt('B14'),question=renderVisual(p.visual);
+ assert.deepEqual(p.fields[0].options,['0.25','2.00','4.00','4.80']);
+ assert.match(question,/year 10.*Smoked at baseline.*64 \/ 1,000.*Did not smoke at baseline.*16 \/ 1,000/);
+ assert.doesNotMatch(question,/6\.4%|1\.6%|4\.00|quit|resumed|year [36]/i);
+ assert.match(chart('B14'),/6\.4%.*1\.6%.*4\.00.*6\.4% ÷ 1\.6%/);
+ assert.deepEqual(modules.B14.frames.map(f=>f.visual.value),[undefined,1,undefined]);
+ for(const [i,n] of [200,300].entries()){
+  const view=chart('B14',1,i);
+  assert.ok(view.includes('Year '+(i+1)*3));
+  assert.equal(view.split('1,000 smoke</span>').length-1,2);
+  assert.equal(view.split('1,000 do not</span>').length-1,2);
+  assert.ok(view.includes((1000-n)+' kept smoking')&&view.includes(n+' quit and '+n+' started or resumed'));
+  assert.ok(view.includes((n/10)+'%')&&view.includes((2*n)+' of 2,000'));
  }
+ const history=chart('B14',2);
+ assert.match(history,/49 \/ 700.*7%.*15 \/ 300.*5%.*9 \/ 300.*3%.*7 \/ 700.*1%/);
+ assert.match(history,/4\.00.*2,000 participants.*7\.00.*7% ÷ 1%.*1,400 participants/);
 });
 test('B15 keeps the statement identical and excludes skips and invalid answers from each denominator',()=>{
  const a=prompt('B15','A'),b=prompt('B15','B');
@@ -128,7 +141,7 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   const votes={};
   for(const [i,uid] of Object.keys(members).entries()){
    const f=packets[uid][turn].fields[0];
-   votes[uid]=JSON.stringify({q:f.options[i%3]});
+   votes[uid]=JSON.stringify({q:f.options[i%f.options.length]});
   }
   (room.answers??={})[turn]=votes;
   await click('close');

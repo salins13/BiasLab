@@ -30,18 +30,50 @@ function survey({stage,value}){
   (stage?result((12+extra)*2.5+'%',(12+extra)+' of all 40 doctors met the target') : result('75%','12 of 16 respondents met the target'));
 }
 
+// The baseline totals and the later breakdown use exactly the same 80 diagnoses.
+// In this fictional cohort everyone attended all three visits before any diagnosis.
+const histories=[
+ {label:'Smoked at every visit',people:700,cases:49},
+ {label:'Quit during follow-up',people:300,cases:15},
+ {label:'Started or resumed',people:300,cases:9},
+ {label:'Did not smoke at any visit',people:700,cases:7}
+];
+const combine=(a,b)=>({people:a.people+b.people,cases:a.cases+b.cases});
+const baseline=[combine(histories[0],histories[1]),combine(histories[2],histories[3])];
+const risk=g=>g.cases/g.people;
+const percentRisk=g=>Number((100*risk(g)).toFixed(1))+'%';
+const fraction=g=>g.cases+' / '+g.people.toLocaleString('en-US');
+const visits=['Year 3','Year 6'];
 function smoking({stage,value}){
- if(!stage)return two(tile('calendar','At enrolment','50%','100 of 200 smoked'),tile('calendar','At year 10','50%','100 of 200 smoked'));
- const n=range(value,100,30);
- const band=(from,to,count,colour)=>`<path d="M0 ${from} C107 ${from} 133 ${to} 240 ${to}" stroke="${colour}" stroke-width="${count*.61}" fill="none"/>`;
- const w=n*.61/2,h=(100-n)*.61/2;
- const paths=band(h,h,100-n,'#00796a')+band(165-h,165-h,100-n,'#295989')+
+ const [exposed,unexposed]=baseline;
+ const initialRR=ratio(risk(exposed),risk(unexposed));
+ if(!stage||stage===1){
+  const tileFor=(group,label)=>tile('person',label,fraction(group),stage?'Risk · '+percentRisk(group):'Cases / participants');
+  return title('New lung cancer diagnoses by year 10')+
+   two(tileFor(exposed,'Smoked at baseline'),tileFor(unexposed,'Did not smoke at baseline'))+
+   (stage?result(initialRR,'Risk ratio = '+percentRisk(exposed)+' ÷ '+percentRisk(unexposed)):'');
+ }
+ if(stage===2)return smokingChanges(range(value,1,1));
+ const [always,,,never]=histories;
+ const rows=histories.map((group,i)=>`<tr class="${i===0||i===3?'smoke-compare':''}"><th scope="row">${group.label}</th><td>${fraction(group)}</td><td>${percentRisk(group)}</td></tr>`).join('');
+ return title(icon('calendar')+'Smoking status at baseline, year 3 and year 6')+
+  `<table class="study-table smoke-history"><thead><tr><th>Smoking history</th><th>Cases by year 10 / total</th><th>Risk</th></tr></thead><tbody>${rows}</tbody></table>`+
+  two(tile('person','RR by baseline status',initialRR,'All 2,000 participants'),
+   tile('calendar','RR for smoking at all visits vs none',ratio(risk(always),risk(never)),percentRisk(always)+' ÷ '+percentRisk(never)+' · 1,400 participants'));
+}
+
+function smokingChanges(visit){
+ const n=visit===0?200:histories[1].people;
+ const same=baseline[0].people-n;
+ const band=(from,to,count,colour)=>`<path d="M0 ${from} C107 ${from} 133 ${to} 240 ${to}" stroke="${colour}" stroke-width="${count*.061}" fill="none"/>`;
+ const w=n*.061/2,h=same*.061/2;
+ const paths=band(h,h,same,'#00796a')+band(165-h,165-h,same,'#295989')+
   band(61-w,104+w,n,'#b25b28')+band(104+w,61-w,n,'#b25b28');
- const ends=(year)=>`<div class="study-ends"><strong>${year}</strong><span>100 smoke</span><span>100 do not</span></div>`;
- return title(n===30?'The same 200 people, ten years apart':'What if '+n+' quit and '+n+' started?')+
-  `<div class="study-flows">${ends('Baseline')}<svg viewBox="0 0 240 165" aria-hidden="true">${paths}</svg>${ends('Year 10')}</div>`+
-  legend(key('met',(100-n)+' kept smoking'),key('blue',(100-n)+' stayed non-smokers'),key('amber',n+' quit and '+n+' started'))+
-  result(n+'%',(2*n)+' of 200 would have the wrong year-10 label');
+ const ends=year=>`<div class="study-ends"><strong>${year}</strong><span>1,000 smoke</span><span>1,000 do not</span></div>`;
+ return title('50% reported smoking at each visit')+
+  `<div class="study-flows">${ends('Baseline')}<svg viewBox="0 0 240 165" aria-hidden="true">${paths}</svg>${ends(visits[visit])}</div>`+
+  legend(key('met',same+' kept smoking'),key('blue',same+' remained non-smokers'),key('amber',n+' quit and '+n+' started or resumed'))+
+  result((n/10)+'%',(2*n)+' of 2,000 people changed smoking status by '+visits[visit].toLowerCase());
 }
 
 const quote='“I filled my bottle at the kiosk before the lecture and left it on my desk.”';
@@ -108,7 +140,7 @@ export function renderStudy(v,motion=true){
 // and send one small projection change on release.
 const controls={
  activity:{label:'Met the target among the other 24',max:24,step:1},
- smoking:{label:'People who quit, with as many starting',max:100,step:5},
+ smoking:{label:'Repeat smoking assessment',max:1,step:1,labels:visits},
  factory:{label:'Follow-up period',max:3,step:1,labels:times}
 };
 export function studyExplanation({visual:{name,value},text}){
@@ -117,10 +149,7 @@ export function studyExplanation({visual:{name,value},text}){
   const conclusion=total===20?'Exactly half met the target.':total>20?'A majority met the target.':'Fewer than half met the target.';
   return conclusion+' The first 16 answers never changed. The estimate for all 40 depends on the people who initially did not respond.';
  }
- if(name==='smoking'&&value!==30){
-  const n=range(value,100,30);
-  return 'In this example, '+n+' people quit and '+n+' started. Using only the original records would give '+(n*2)+' incorrect classifications at year 10. Both surveys still show 50% smoking prevalence.';
- }
+ if(name==='smoking'&&value===0)return 'By year 3, 200 people had quit and another 200 had started or resumed smoking. What might another visit reveal?';
  if(name==='factory'&&value!==3){
   return value===2?'At 10 years the two groups have started to diverge. How would the conclusion change if the study ended at five years?':
    'Both groups have the same number of diagnoses so far. Is this long enough to detect a difference that might emerge later?';
@@ -139,7 +168,7 @@ export function updateStudy(root,frame){
 export function mountStudy(root,frame,send){
  const {visual}=frame;
  const container=root.querySelector('.study-chart')?.parentElement;
- if(!container||!Object.hasOwn(controls,visual.name)||!visual.stage)return;
+ if(!container||!Object.hasOwn(controls,visual.name)||!visual.stage||visual.value==null)return;
  const {label,max,step,labels}=controls[visual.name];
  const format=n=>labels?labels[n]:String(n);
  container.insertAdjacentHTML('afterend',`<label class="study-control">${label} <output>${format(visual.value)}</output>

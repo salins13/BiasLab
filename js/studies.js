@@ -25,20 +25,29 @@ export const activitySurvey={
   'The response rate was 16 of 40 (40%). Low participation alone cannot tell us the size or direction of bias.')
 };
 export const smokingHistory={
- ...common,title:'Smoking over ten years',questionTitle:'Ten Years Later',
+ ...common,title:'Smoking and lung cancer',questionTitle:'Smoking and Lung Cancer',
  prompt:()=>poll('smoking',
-  'Researchers asked the same 200 adults about smoking at enrolment and again ten years later. Exactly 100 reported smoking at each visit.',
-  'If we used the first survey to classify smoking at year 10, how many people would we classify incorrectly?',
-  ['Nobody','Exactly 100 people','Cannot tell without linking individual records']),
- revealLabel:'Link the two surveys',
- frames:[reveal('Who changed their smoking status?',
-  'Thirty people stopped smoking and 30 started. Carrying the original answers forward would misclassify 60 of 200 people at year 10, even though smoking prevalence stayed at 50%.',
-  visual('smoking',1,30))],
- presenterNote:'Vary the number who quit. Each time, the same number start. Ask which research questions need updated smoking status.',
- card:review('Longitudinal cohorts with changing exposures',
-  'Repeat exposure measurements at intervals that capture meaningful changes. Record start and stop dates when duration matters.',
-  'Does the analysis use smoking at baseline, current smoking or cumulative exposure? Do the measurements support that choice?',[9,10],[],
-  'Baseline measurement can be appropriate when the research question concerns exposure at enrolment.')
+  'Researchers recorded the smoking status of 2,000 adults at enrolment. All were free of lung cancer. The researchers followed everyone for ten years.',
+  'What is the 10-year risk ratio for lung cancer comparing people who smoked at baseline with those who did not?',
+  ['0.25','2.00','4.00','4.80']),
+ revealLabel:'Calculate the risk ratio',
+ advanceLabels:['Show changes in smoking status','Compare smoking histories'],
+ frames:[
+  reveal('How do we calculate the risk ratio?',
+   'The 10-year risk of lung cancer was four times as high in people who smoked at baseline as in those who did not. What might a single smoking assessment miss?',
+   visual('smoking',1)),
+  reveal('Did the same people smoke at each visit?',
+   'By year 3, 200 people had quit and 200 had started or resumed smoking. By year 6, both counts had risen to 300. All 80 lung cancer diagnoses occurred after the year 6 visit.',
+   visual('smoking',2,1)),
+  reveal('Why measure smoking more than once?',
+   'Using baseline status to describe smoking at year 6 would misclassify 600 people. The two ratios answer different questions. One compares everyone by baseline status. The other compares only people with consistent reports.',
+   visual('smoking',3))
+ ],
+ presenterNote:'Ask participants to calculate the ratio using the two baseline groups. Then use the slider to compare years 3 and 6. Ask what a single measurement misses. Both calculations use the same cohort but answer different questions.',
+ card:review('Cohort studies with exposures that change over time',
+  'Repeat smoking assessments before the outcome occurs. Record when people start or quit, how much they smoke and their earlier smoking history.',
+  'When was smoking measured? Can the available data distinguish baseline smoking, changes during follow-up and cumulative exposure?',[9,10],[],
+  'Baseline status answers the first question. Three visits still cannot establish continuous exposure between visits. These fictional figures do not estimate the causal effect of quitting or starting smoking.')
 };
 
 const statuses={A:'Developed diarrhoea',B:'Remained well'};

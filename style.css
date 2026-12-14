@@ -868,6 +868,10 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .study-table th,.study-table td{padding:.36em .2em;text-align:center}
 .study-table tr>:first-child{text-align:left}
 .study-table tr>:last-child{color:var(--teal);font-weight:750;background:#e9f5f1}
+.smoke-history{margin-bottom:.75em}
+.smoke-history .smoke-compare>*{background:#e1f3ef;color:#075340;font-weight:720}
+.smoke-history tr:not(.smoke-compare)>:last-child{background:transparent;color:inherit;font-weight:500}
+.study-smoking .study-tile{display:grid;grid-template-rows:1fr auto auto}
 .study-plot{max-width:670px;margin:auto}
 .study-plot text{font:15px system-ui;fill:#334f63}
 .study-control{background:white;border:1px solid var(--line);border-radius:.55rem;padding:.6em .9em;font-size:.94rem;font-weight:650;margin:.6em auto 1em}
@@ -879,6 +883,7 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .projector .panel:has(.study-chart) h1{font-size:1.75em;margin:.12em 0 .4em}
 .projector .panel:has(.study-chart)>p:not(.eyebrow){max-width:88ch}
 .projector .stimulus:has(.study-chart){margin:.6em auto;max-width:min(860px,104vh)}
+.projector .stimulus:has(.study-smoking){max-width:min(820px,100vh)}
 .projector .stimulus:has(.study-coffee,.study-factory){max-width:min(760px,85vh)}
 .projector .panel:has(.study-chart) details{font-size:.82em}
 @container(max-width:460px){
