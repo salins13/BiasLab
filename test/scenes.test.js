@@ -60,6 +60,22 @@ test('A3 offers the three labelled zones and reveals counts on the same diagram'
  }
 });
 
+test('A3 second reveal matches the synthetic marks, table and accessible counts',()=>{
+ const svg=renderVisual(modules.A3.frames[1].visual);
+ const panels=svg.split(/>(?:Returned|Missing) planes<\/text>/,3).slice(1);
+ const rows=[[1,18,10],[25,2,2],[26,20,12]];
+ assert.equal(panels.length,2);
+ for(const [i,panel] of panels.entries()){
+  const marks=Array.from(panel.matchAll(/data-mark="([^"]+)"/g),m=>m[1]);
+  assert.equal(marks.length,29);
+  assert.deepEqual(['A','B','C'].map(id=>marks.filter(mark=>mark===id).length),rows[i]);
+ }
+ const cells=Array.from(svg.matchAll(/<text\b[^>]*>(\d+)<\/text>/g),m=>Number(m[1]));
+ assert.deepEqual(cells,[0,1,2].flatMap(i=>rows.map(row=>row[i])));
+ const description=svg.match(/aria-label="([^"]+)"/)[1];
+ assert.deepEqual(description.match(/\d+/g).map(Number),rows.flat());
+});
+
 test('The medication survey shows current users before disclosing the reasons for leaving',()=>{
  const m=modules.A6;
  const question=renderVisual(makePrompt(m,'All',0,{},defaults).visual);
