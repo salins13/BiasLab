@@ -573,12 +573,15 @@ function showQuestion(p,send,status,viewKey){
  let prepared;
  const prepare=()=>{if(active&&prepared===undefined)prepared=renderVisual(p.visual,{motion:!reduced});};
  if(typeof requestIdleCallback==='function')requestIdleCallback(prepare);
- const guide=p.visual.kind==='bloodSpots'?'<p><strong>Count the blood spots on the fabric.</strong></p>':p.visual.kind==='hidden'?'<div class="target-key">'+targetKey()+'<strong>Count five-pointed stars like this one.</strong></div>':'';
- el('fields').innerHTML=guide+'<p>When you’re ready, open the image. Enter your answer after it disappears.</p>'+row(btn('View image','expose')+btn('Skip','timedSkip',true));
- bind('timedSkip',()=>send(SKIP));bind('expose',()=>{
+ const bloodSpots=p.visual.kind==='bloodSpots';
+ const guide=bloodSpots?'<p><strong>Count the blood spots on the fabric.</strong></p>':p.visual.kind==='hidden'?'<div class="target-key">'+targetKey()+'<strong>Count five-pointed stars like this one.</strong></div>':'';
+ el('fields').innerHTML=guide+'<p>When you’re ready, open the image. Enter your answer after it disappears.</p>'+row(btn('View image','expose')+(bloodSpots?'':btn('Skip','timedSkip',true)));
+ if(!bloodSpots)bind('timedSkip',()=>send(SKIP));
+ bind('expose',()=>{
  if(viewKey)sessionStorage.setItem(viewKey,'1');
  prepare();el('visual').innerHTML=prepared;
- el('fields').innerHTML='<p>'+(p.visual.kind==='bloodSpots'?'Count the blood spots.':'Look at the image.')+'</p>'+btn('Skip','viewSkip',true);bind('viewSkip',()=>send(SKIP));
+ el('fields').innerHTML=bloodSpots?'<p>Count the blood spots.</p>':'<p>Look at the image.</p>'+btn('Skip','viewSkip',true);
+ if(!bloodSpots)bind('viewSkip',()=>send(SKIP));
  timer=setTimeout(()=>{if(!active)return;el('visual').remove();showFields();},p.duration);});
  }else{
   function display(){

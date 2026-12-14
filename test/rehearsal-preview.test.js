@@ -75,13 +75,37 @@ test('An old rehearsal link in a different browser offers a sample without creat
  assert.equal(phone.rooms.size,0);
 });
 
-test('Standalone timed exercise honors the alternative version and allows skipping',async()=>{
- const phone=await page('?role=preview&mode=local&exercise=B5&version=B');
- assert.match(phone.html(),/UV light/);
- assert.match(phone.node('fields').innerHTML,/View image/);
- await phone.node('timedSkip').click({currentTarget:phone.node('timedSkip')});
- assert.match(phone.html(),/Try version A/);
- assert.equal(phone.rooms.size,0);
+test('B5 offers Skip only when the answer field opens in normal and UV light',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ for(const version of ['A','B']){
+  const phone=await page('?role=preview&mode=local&exercise=B5&version='+version);
+  const fields=phone.node('fields'),visual=phone.node('visual');
+  visual.remove=()=>{visual.innerHTML='';};
+  assert.match(phone.html(),version==='A'?/normal light/:/UV light/);
+  assert.match(fields.innerHTML,/View image/);
+  assert.doesNotMatch(fields.innerHTML,/>Skip<|type="number"/);
+  await phone.node('expose').click({currentTarget:phone.node('expose')});
+  t.mock.timers.tick(defaults.spotTime*1000-1);
+  assert.match(visual.innerHTML,/<svg/);
+  assert.doesNotMatch(fields.innerHTML,/>Skip<|type="number"/);
+  t.mock.timers.tick(1);
+  assert.equal(visual.innerHTML,'');
+  assert.match(fields.innerHTML,/type="number".*>Skip</);
+  await phone.node('pass').click({currentTarget:phone.node('pass')});
+  assert.match(phone.html(),version==='A'?/Try version B/:/Try version A/);
+  assert.equal(phone.rooms.size,0);
+ }
+});
+
+test('B4 still allows skipping before and during the timed star count',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ for(const id of ['timedSkip','viewSkip']){
+  const phone=await page('?role=preview&mode=local&exercise=B4');
+  if(id==='viewSkip')await phone.node('expose').click({currentTarget:phone.node('expose')});
+  assert.match(phone.node('fields').innerHTML,/>Skip</);
+  await phone.node(id).click({currentTarget:phone.node(id)});
+  assert.match(phone.html(),/Preview complete/);
+ }
 });
 
 test('B1 opens the looping animation above an immediately usable speed question on both phone paths',async()=>{
