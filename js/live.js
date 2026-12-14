@@ -18,8 +18,12 @@ export function liveUpdate(fields,legacy=false){
    patch['control/projection']=value;
    if(legacy)patch['control/format']=1;
   }else if(path.startsWith('state/')){
-   if(path==='state/upcoming')patch[path]=value;
-   else patch['control/projection/'+path.slice(6)]=value;
+   if(path==='state/upcoming'){
+    patch[path]=value;
+    // The projector shares this public scene. Clear a superseded hint
+    // without sending the other question selections to the projector.
+    patch['control/projection/upcoming']=value==='A5B'?value:null;
+   }else patch['control/projection/'+path.slice(6)]=value;
   }else if(legacy){
    patch[path]=value;
   }else if(path==='run'||path==='drinks'||path.startsWith('drinks/')){

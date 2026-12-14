@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {modules,makePrompt,defaults} from '../js/modules.js';
 import {previewInput} from '../js/presentation.js';
+import {prepareMedia} from '../js/media.js';
 
 const base='https://demo.example/BiasLab/';
 const sid='a'.repeat(24),key='biaslab.rehearsal.'+sid;
 let serial=0;
 const flush=()=>new Promise(done=>setImmediate(done));
 async function page(href,rooms=new Map(),session,{reducedMotion=true,svg}={}){
- const nodes=new Map(),codes=[];
+ const nodes=new Map(),codes=[],events={};
  function node(id){
   if(!nodes.has(id))nodes.set(id,{innerHTML:'',isConnected:true,
    addEventListener(event,handler){this[event]=handler;},
@@ -17,7 +18,7 @@ async function page(href,rooms=new Map(),session,{reducedMotion=true,svg}={}){
  }
  globalThis.location=new URL(href,base);
  globalThis.history={replaceState(){}};
- globalThis.window={addEventListener(){},QRCode:class{
+ globalThis.window={addEventListener(event,fn){events[event]=fn;},QRCode:class{
   static CorrectLevel={M:0};
   constructor(target,{text}){codes.push(text);}
  }};
@@ -33,7 +34,7 @@ async function page(href,rooms=new Map(),session,{reducedMotion=true,svg}={}){
  globalThis.matchMedia=()=>({matches:reducedMotion});
  await import('../js/app.js?previewTest='+ ++serial);
  await flush();
- return {node,codes,rooms,html:()=>node('app').innerHTML};
+ return {node,codes,rooms,events,html:()=>node('app').innerHTML};
 }
 
 test('Rehearsal QR opens the selected exercise, never the presenter room',async()=>{
@@ -179,6 +180,88 @@ test('A2 asks about willingness to attend before revealing volunteer selection',
  assert.match(fields,/Would you attend a workshop to learn how to conduct a systematic review\?/);
  assert.deepEqual([...fields.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(m=>m[1]),['Yes','No']);
  assert.doesNotMatch(phone.html()+fields,/Make your observation|volunteer selection|useful way/i);
+});
+
+async function neighbourhood(t,{preview=false,hint=false}={}){
+ const images=[],original=globalThis.Image;
+ prepareMedia(null);
+ globalThis.Image=class {
+  decode(){
+   images.push(this);
+   return new Promise((resolve,reject)=>{this.finish=resolve;this.fail=reject;});
+  }
+ };
+ t.after(()=>{
+  prepareMedia(null);
+  if(original)globalThis.Image=original;else delete globalThis.Image;
+ });
+ const packet=makePrompt(modules.A5B,'All',0,{},defaults);
+ const room={members:{guest:{joined:true}},packets:{guest:{roofs_0:packet}},
+  state:{phase:'open',turn:'roofs_0',step:1,activity:'A5B'}};
+ const initial=hint?{members:room.members,state:{phase:'waiting',turn:'none',upcoming:'A5B'}}:room;
+ const session={getItem:k=>k.includes('participant')?'guest':'1',setItem(){}};
+ const phone=preview?await page('?role=preview&mode=local&exercise=A5B'):
+  await page('?role=participant&mode=local&room='+sid,new Map([[key,JSON.stringify(initial)]]),session);
+ if(hint){
+  assert.equal(images.length,3);
+  assert.doesNotMatch(phone.html(),/Loading neighbourhood|The Three Red Roofs/);
+  phone.rooms.set(key,JSON.stringify(room));
+  phone.events.storage();
+ }
+ const fields=phone.node('fields'),visual=phone.node('visual');
+ function loading(){
+  assert.match(fields.innerHTML,/role="status"[^>]*>Loading neighbourhood…</);
+  assert.doesNotMatch(fields.innerHTML,/<form|<button|type="radio"/);
+  assert.equal(visual.innerHTML,'');
+ }
+ function complete(){
+  assert.match(visual.innerHTML,/data-aerial-stage="today"/);
+  for(const layer of ['houses','land','trees'])assert.ok(visual.innerHTML.includes('assets/aerial-'+layer));
+  assert.doesNotMatch(fields.innerHTML,/Loading neighbourhood/);
+  assert.deepEqual([...fields.innerHTML.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(m=>m[1]),['Yes','No','Unsure']);
+  assert.match(fields.innerHTML,preview?/>Continue</:/>Submit answer</);
+ }
+ loading();
+ assert.equal(images.length,3);
+ return {phone,images,loading,complete,room};
+}
+
+test('A5B preloads on phones and shows the scene and choices together once the last layer decodes',async t=>{
+ const {images,loading,complete}=await neighbourhood(t,{hint:true});
+ images[2].finish();images[0].finish();
+ await flush();
+ loading();
+ images[1].finish();
+ await flush();
+ complete();
+});
+
+test('A5B phone preview waits through a failed layer and retries without exposing a partial scene',async t=>{
+ const {phone,images,loading,complete}=await neighbourhood(t,{preview:true});
+ images[0].finish();images[1].finish();images[2].fail(new Error('Offline'));
+ await flush();
+ assert.match(phone.node('fields').innerHTML,/>Try again<.*>Skip</);
+ assert.doesNotMatch(phone.node('fields').innerHTML,/type="radio"/);
+ assert.equal(phone.node('visual').innerHTML,'');
+ await phone.node('imageRetry').click({currentTarget:phone.node('imageRetry')});
+ loading();
+ assert.equal(images.length,4);
+ assert.equal(images[3].src,images[2].src);
+ images[3].finish();
+ await flush();
+ complete();
+});
+
+test('A5B never reopens a question that closed while the neighbourhood was loading',async t=>{
+ const {phone,room,images}=await neighbourhood(t);
+ room.state.phase='closed';
+ phone.rooms.set(key,JSON.stringify(room));
+ phone.events.storage();
+ images.forEach(image=>image.finish());
+ await flush();
+ assert.match(phone.html(),/Please look at the projector/);
+ assert.equal(phone.node('visual').innerHTML,'');
+ assert.doesNotMatch(phone.node('fields').innerHTML,/type="radio"/);
 });
 
 test('B9 shows the same unmarked image and one independent interpretation question to both groups',async t=>{

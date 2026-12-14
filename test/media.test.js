@@ -48,7 +48,48 @@ test('narrow-screen preloading uses only the smaller aerial atlas',async t=>{
  t.after(()=>{delete globalThis.matchMedia;});
  const mobile=await import('../js/media.js?mobile');
  mobile.prepareMedia('A5B');
+ await mobile.readyVisual(makePrompt(modules.A5B,'A',0,{},defaults).visual);
  assert.deepEqual(requests.map(r=>r.src),['houses','land','trees'].map(n=>'assets/aerial-'+n+'-sm.webp'));
+ assert.ok(requests.every(r=>r.fetchPriority==='high'));
+});
+
+test('A5B waits for every layer across the question and both reveals, reusing pending hints',async t=>{
+ const requests=browser(t);
+ Image.prototype.decode=function(){return new Promise(resolve=>{this.finish=resolve;});};
+ prepareMedia('A5B');
+ const question=makePrompt(modules.A5B,'A',0,{},defaults);
+ const shown=[];
+ const pending=[question,...modules.A5B.frames].map(({visual})=>
+  readyVisual(visual).then(()=>shown.push(visual.stage)));
+ assert.equal(requests.length,3);
+ assert.ok(requests.every(r=>r.fetchPriority==='high'));
+ requests[2].finish();
+ requests[0].finish();
+ await new Promise(done=>setImmediate(done));
+ assert.deepEqual(shown,[]);
+ requests[1].finish();
+ await Promise.all(pending);
+ assert.deepEqual(shown.sort(),['change','past','today']);
+ assert.equal(readyVisual({kind:'street',stage:'today'}),null);
+});
+
+test('A5B loads on demand with data saving and retries only a failed layer without decode()',async t=>{
+ const requests=browser(t,{saveData:true});
+ delete Image.prototype.decode;
+ prepareMedia('A5B');
+ assert.equal(requests.length,0);
+ const {visual}=makePrompt(modules.A5B,'A',0,{},defaults);
+ const pending=readyVisual(visual);
+ assert.deepEqual(requests.map(r=>r.src).sort(),images(renderVisual(visual)));
+ requests[0].onload();
+ requests[1].onerror();
+ requests[2].onload();
+ await assert.rejects(pending,/check your connection/i);
+ const retry=readyVisual(visual);
+ assert.equal(requests.length,4);
+ assert.equal(requests[3].src,requests[1].src);
+ requests[3].onload();
+ await retry;
 });
 
 test('save data and slow connections skip speculation but still load the actual question',async t=>{

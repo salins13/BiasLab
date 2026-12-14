@@ -46,8 +46,8 @@ function load(src,priority){
  return ready;
 }
 
-// Called for an explicitly selected activity. Never infer a participant's
-// assignment, prepare a private outcome, or start a timed exposure here.
+// Only prepare public artwork. Never infer a participant's assignment,
+// prepare a private outcome, or start a timed exposure here.
 export function prepareMedia(id,role='participant'){
  const files=role==='projector'?projector:role==='presenter'?shared:questions;
  const sources=Object.hasOwn(files,id)?files[id]:[];
@@ -57,13 +57,16 @@ export function prepareMedia(id,role='participant'){
  for(const src of sources)load(src,'low').catch(()=>{});
 }
 
-// Keep progressive JPEGs off the assessment screen until every scan is ready.
-// Inline, timed and non-browser views keep their existing synchronous paths.
+export const isNeighbourhood=visual=>visual?.kind==='street'&&visual.view==='aerial';
+
+// Keep progressive JPEGs and the layered neighbourhood off screen until
+// every source has decoded. Reuse any work started by a background hint.
 export function readyVisual(visual){
- if(typeof Image!=='function'||!visual||visual.reveal)return null;
- const id=visual.kind==='art'?'B3':visual.kind==='motor'?'A4':visual.kind==='aircraft'?'A3':null;
+ if(typeof Image!=='function'||!visual)return null;
+ const id=isNeighbourhood(visual)?'A5B':visual.reveal?null:
+  visual.kind==='art'?'B3':visual.kind==='motor'?'A4':visual.kind==='aircraft'?'A3':null;
  if(!id)return null;
- const [src]=questions[id];
- for(const previous of prepared.keys())if(previous!==src)prepared.delete(previous);
- return load(src,'high');
+ const sources=questions[id];
+ for(const previous of prepared.keys())if(!sources.includes(previous))prepared.delete(previous);
+ return Promise.all(sources.map(src=>load(src,'high')));
 }

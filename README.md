@@ -52,6 +52,8 @@ For optional health questions, the UI provides a skip, does not collect names, p
 
 The entry screen loads before activity code. After consent, the phone starts Firebase and the workshop together. When you select a demonstration during a pause, phones can prepare that activity’s public artwork. Phones using data saver or a slow connection skip speculative image downloads. Timed exposures still begin on **View image**. The JPEG questions wait for full decoding before showing the picture and response options.
 
+**The Three Red Roofs** starts loading automatically during the **House lifespan** explanation or when selected during a pause. If you jump straight to the question, each screen loads the three layers on demand. Participants see **Loading neighbourhood…** until the ground, houses and trees are ready. The scene and choices then appear together. If a layer fails, **Try again** reuses the layers that loaded successfully.
+
 For the new delivery format, open a **new session** and share its new QR code. Older sessions retain their existing paths, answers and allocation. Finish any older methodology challenge in its original version before moving to the new first question.
 
 - New rooms store the active run, drink allocation and full public projection under the owner-only `control` branch. A separate `state` tells phones which question is active and when to stop collecting responses. The presenter keeps reveal frames, group results, closed votes and teaching cards off that path. A projector signed in with the same account in the same browser can receive released frames directly using BroadcastChannel. If that connection is unavailable it follows the Firebase projection.

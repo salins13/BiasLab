@@ -58,7 +58,9 @@ test('A5 shows the original street, changes and replays on the dashboard and pro
   if(revision!==undefined)assert.equal(frame.visual.revision,revision);
   for(const screen of screens)assert.ok(screen.innerHTML.includes('data-street-stage="'+stage+'"'));
  }
- check(await click('show'),'past');
+ const past=await click('show');
+ assert.equal(past.upcoming,'A5B','Start preloading during the preceding explanation');
+ check(past,'past');
  check(await click('revealNext'),'change',1);
  const updates=screens.map(s=>s.updates);
  check(await click('replayStreet'),'change',2);

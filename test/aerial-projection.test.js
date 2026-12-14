@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {modules} from '../js/modules.js';
+import {prepareMedia} from '../js/media.js';
 
-test('A5B shares the question and keeps the aerial reveals on the dashboard and projector',async()=>{
+const flush=()=>new Promise(done=>setImmediate(done));
+
+test('A5B shares the question and keeps the aerial reveals on the dashboard and projector',async t=>{
+ const images=[];
+ globalThis.Image=class {
+  decode(){images.push(this);return new Promise(resolve=>{this.finish=resolve;});}
+ };
+ t.after(()=>{prepareMedia(null);delete globalThis.Image;});
  assert.equal(modules.A5B.kind,'street');
  const sid='6'.repeat(24),key='biaslab.rehearsal.'+sid;
  const room={owner:'rehearsal-owner',members:{u:{joined:true}},state:{phase:'waiting',turn:'none'}};
@@ -17,7 +25,8 @@ test('A5B shares the question and keeps the aerial reveals on the dashboard and 
   const node=id=>{
    if(id==='qr')return null;
    if(!nodes.has(id))nodes.set(id,{isConnected:true,querySelectorAll:()=>[],style:{},classList:{add(){}},updates:0,
-    get innerHTML(){return this.html||'';},set innerHTML(value){this.html=value;this.updates++;},
+    get innerHTML(){return this.html||'';},set innerHTML(value){this.html=value;this.firstElementChild={};this.updates++;},
+    querySelector(q){return q==='#dashboardScene'&&this.innerHTML.includes('id="dashboardScene"')?node('dashboardScene'):null;},
     insertAdjacentHTML(_,value){this.innerHTML+=value;},addEventListener(name,fn){this[name]=fn;}});
    return nodes.get(id);
   };
@@ -31,13 +40,13 @@ test('A5B shares the question and keeps the aerial reveals on the dashboard and 
   return {focus,node,screen:node(role==='presenter'?'controls':'app'),refresh(){focus();win.storage();}};
  }
  const host=await tab('presenter'),projector=await tab('projector'),phone=await tab('participant');
- const screens=[host.screen,projector.screen];
+ const screens=[host.node('dashboardScene'),projector.screen];
  async function click(id){
   host.focus();
   assert.ok(host.screen.innerHTML.includes('id="'+id+'"'),'Missing presenter action '+id);
   const button=host.node(id);
   await button.click({currentTarget:button});
-  projector.refresh();phone.refresh();
+  projector.refresh();phone.refresh();await flush();
   const state=read().state;
   if(state.phase==='closed'||state.phase==='revealed'){
    const text=phone.screen.innerHTML;
@@ -59,6 +68,8 @@ test('A5B shares the question and keeps the aerial reveals on the dashboard and 
  }
  host.focus();
  host.node('module').onchange({target:{value:'A5B'}});
+ assert.equal(images.length,3);
+ assert.ok(images.every(img=>img.fetchPriority==='low'));
  const open=await click('start');
  assert.equal(open.phase,'open');
  assert.equal(open.poll,'A5B');
@@ -68,6 +79,15 @@ test('A5B shares the question and keeps the aerial reveals on the dashboard and 
  assert.equal(prompt.visual.stage,'today');
  host.focus();
  await host.node('preview').click({currentTarget:host.node('preview')});
+ phone.focus();
+ images[0].finish();images[2].finish();
+ await flush();
+ for(const pane of [host.node('previewBox'),projector.screen,phone.node('fields')]){
+  assert.match(pane.innerHTML,/Loading neighbourhood…/);
+  assert.doesNotMatch(pane.innerHTML,/<svg|type="radio"/);
+ }
+ images[1].finish();
+ await flush();
  for(const pane of [host.node('previewBox'),projector.screen,phone.node('visual')]){
   assert.match(pane.innerHTML,/data-aerial-stage="today"/);
   assert.doesNotMatch(pane.innerHTML,/data-aerial-stage="(past|change)"/);
@@ -85,4 +105,23 @@ test('A5B shares the question and keeps the aerial reveals on the dashboard and 
  assert.equal(teaching.result.frame.visual.revision,2);
  check(await click('back'),'change',2);
  assert.deepEqual(read().answers,current.answers);
+ assert.equal(images.length,3);
+
+ // A projector returning after its cache was cleared can switch to the
+ // teaching slide before the older scene has finished loading.
+ prepareMedia(null);
+ const step=read();
+ step.state.result.frame=modules.A5B.frames[0];
+ step.state.frame=0;
+ data.set(key,JSON.stringify(step));
+ projector.refresh();
+ assert.match(projector.screen.innerHTML,/Loading neighbourhood…/);
+ step.state=teaching;
+ data.set(key,JSON.stringify(step));
+ projector.refresh();
+ assert.match(projector.screen.innerHTML,/Teaching takeaway/);
+ images.slice(3).forEach(img=>img.finish());
+ await flush();
+ assert.match(projector.screen.innerHTML,/Teaching takeaway/);
+ assert.doesNotMatch(projector.screen.innerHTML,/data-aerial-stage/);
 });
