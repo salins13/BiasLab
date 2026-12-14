@@ -78,7 +78,7 @@ test('B7 compares Yes rates before explaining the bias, with no release to parti
  for(const tab of [host,projector]){
   const html=tab.screen(),text=html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
   assert.match(text,/How many admitted skipping handwashing\?/);
-  assert.match(text,/Did we change their behaviour, or did we change their willingness to admit it\?/);
+  assert.match(text,/Did the two groups differ in their actual behaviour, or did the wording make one group more willing to admit it\?/);
   assert.match(text,/Sometimes people forget to wash their hands before a meal/);
   assert.match(text,/Group A Without the introduction 30% 6\/20 answered Yes/);
   assert.match(text,/Group B With the introduction 60% 12\/20 answered Yes/);

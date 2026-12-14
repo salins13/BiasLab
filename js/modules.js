@@ -181,7 +181,7 @@ B5:{title:'Finding blood spots',questionTitle:'Count the Blood Spots',arms:arm,k
  card:card('Studies using different outcome detection methods across groups','Use the same assessment method, timing and thresholds in both groups.','Check whether one group received more sensitive testing. Look for validation against a common reference standard.',nh([11,12],[5,6]),'Detection bias can arise when a more sensitive test picks up more cases in one group, even if the true risk is the same in both groups. Counts alone cannot tell us which spots were missed or counted twice.')},
 B7:{title:'Handwashing before meals',questionTitle:'Handwashing Before Meals',arms:arm,kind:'handwashing',sensitive:true,
  frames:[
-  {title:'How many admitted skipping handwashing?',text:'Did we change their behaviour, or did we change their willingness to admit it?',intro:handwashingIntro,showOnDashboard:true},
+  {title:'How many admitted skipping handwashing?',text:'Did the two groups differ in their actual behaviour, or did the wording make one group more willing to admit it?',intro:handwashingIntro,showOnDashboard:true},
   {title:'Social Desirability Bias',text:'Someone who skipped handwashing may still answer “No” because it sounds more socially acceptable. Hearing that others sometimes forget may make it easier to answer “Yes”. We cannot tell from these answers alone which group reported more accurately.',showOnDashboard:true}
  ],
  prompt:({a})=>p([q('In the past month, did you ever eat a meal without washing your hands first?',yn)],{sensitive:true,caption:a==='B'?handwashingIntro:''}),
