@@ -6,7 +6,8 @@ import {defaults,makePrompt,modules} from '../js/modules.js';
 import {decodePrompt} from '../js/packets.js';
 import {drinks,forgotten,openingChoices} from '../js/drinks.js';
 import {SKIP} from '../js/core.js';
-import {probeAdvances,roundData,summarize} from '../js/results.js';
+import {followupAdvances,roundData,summarize} from '../js/results.js';
+import {stepSubmission} from '../js/progress.js';
 import {projectorSummary} from '../js/presentation.js';
 
 const sid='a'.repeat(24),waiting={phase:'waiting',turn:'none'};
@@ -299,7 +300,7 @@ test('B8 privately advances only Group B initial No responses within one live tu
  const pending=await host.get(sid);
  assert.deepEqual(roundData(pending,run,0),initial);
  assert.deepEqual(roundData(pending,run,1),{});
- const patch=probeAdvances(pending);
+ const patch=followupAdvances(pending);
  assert.deepEqual(Object.keys(patch).sort(),['answers/probe_0/changed','answers/probe_0/same','answers/probe_progress/changed','answers/probe_progress/same']);
  for(const uid of ['changed','same']){
   assert.equal(patch['answers/probe_0/'+uid],null);
@@ -317,14 +318,84 @@ test('B8 privately advances only Group B initial No responses within one live tu
  const answered=await host.get(sid);
  assert.deepEqual(roundData(answered,run,0),initial);
  assert.deepEqual(roundData(answered,run,1),{changed:yes,same:no});
- assert.deepEqual(probeAdvances(answered),{});
+ assert.deepEqual(followupAdvances(answered),{});
  assert.deepEqual(snapshot('state'),state);
  assert.deepEqual(snapshot('control/projection'),state);
  // An initial No arriving just before close still counts as unresolved.
  await db.patch(sid,{'answers/probe_0/later':quizSubmission(1,no)});
  await host.patch(sid,{state:{...state,phase:'closed'}});
  const closed=await host.get(sid);
- assert.deepEqual(probeAdvances(closed),{});
+ assert.deepEqual(followupAdvances(closed),{});
  assert.deepEqual(summarize(m,closed,run,true).table.rows[1].slice(1),['1/4 · 25%','2/3 · 66.7%','1/2 · 50%',1]);
+ resume();
+});
+
+test('B10 saves each plain-map answer before accepting its coloured-map answer on the same live turn',async()=>{
+ const db=database(),host=livePresenter(db),m=modules.B10;
+ const assign={redNo:'A',redYes:'A',yellowNo:'B',yellowYes:'B',skip:'A',skipSecond:'B',pending:'A',late:'B',invalid:'A',early:'B'};
+ const run={id:'map',stage:0,module:'B10',opts:defaults,assign,selfPaced:true};
+ const state={turn:'map_0',phase:'open',step:1,activity:'B10',selfPaced:true};
+ const snapshot=key=>db.snapshot(sid+'/'+key);
+ const submit=(level,answers)=>db.patch(sid,Object.fromEntries(Object.entries(answers).map(
+  ([uid,value])=>['answers/map_0/'+uid,stepSubmission(level,value)])));
+ await host.patch(sid,{'':{owner:host.user,state:waiting}});
+ const stop=host.watch(sid,()=>{},assert.fail);
+ await host.get(sid);
+ const fields={run,state};
+ for(const [uid,arm] of Object.entries(assign)){
+  fields['members/'+uid]={joined:true};
+  fields['packets/'+uid+'/map_0']=makePrompt(m,arm,0,{},defaults);
+ }
+ await host.patch(sid,fields);
+ const plain=fields['packets/redNo/map_0'];
+ assert.equal(plain.visual.lastYear,undefined);
+ assert.deepEqual(snapshot('packets/redNo/map_0'),snapshot('packets/yellowYes/map_0'));
+ for(const uid of Object.keys(assign)){
+  const wire=snapshot('packets/'+uid+'/map_0');
+  assert.equal(wire.v,2);
+  assert.deepEqual(decodePrompt(wire),plain);
+ }
+ const yes={q:'Yes'},no={q:'No'};
+ const first={redNo:no,redYes:yes,yellowNo:no,yellowYes:yes,skip:SKIP,skipSecond:no,pending:yes};
+ await submit(1,first);
+ await submit(2,{early:yes});
+ await db.patch(sid,{'answers/map_0/invalid':'malformed'});
+ const initial=await host.get(sid);
+ assert.deepEqual(roundData(initial,run,0),first);
+ assert.deepEqual(roundData(initial,run,1),{});
+ const patch=followupAdvances(initial);
+ const eligible=Object.keys(first).filter(uid=>first[uid]!==SKIP);
+ assert.deepEqual(Object.keys(patch).sort(),eligible.flatMap(uid=>['answers/map_progress/'+uid,'answers/map_0/'+uid]).sort());
+ for(const uid of eligible){
+  assert.equal(typeof patch['answers/map_progress/'+uid],'string');
+  assert.equal(patch['answers/map_0/'+uid],null);
+ }
+ await host.patch(sid,patch);
+ stop();
+ const resume=host.watch(sid,()=>{},assert.fail);
+ const restored=await host.get(sid);
+ assert.deepEqual(roundData(restored,run,0),first);
+ assert.deepEqual(followupAdvances(restored),{});
+ const second={redNo:yes,redYes:yes,yellowNo:no,yellowYes:no,skipSecond:SKIP};
+ await submit(2,second);
+ // A repeated first answer cannot replace the saved one or count as a second vote.
+ await submit(1,{pending:no});
+ const answered=await host.get(sid);
+ assert.deepEqual(roundData(answered,run,0),first);
+ assert.deepEqual(roundData(answered,run,1),second);
+ assert.deepEqual(followupAdvances(answered),{});
+ assert.deepEqual(snapshot('state'),state);
+ assert.deepEqual(snapshot('control/projection'),state);
+ await submit(1,{late:no});
+ await host.patch(sid,{state:{...state,phase:'closed'}});
+ const closed=await host.get(sid);
+ assert.deepEqual(followupAdvances(closed),{});
+ assert.deepEqual(roundData(closed,run,0),{...first,late:no});
+ const summary=summarize(m,closed,run);
+ assert.equal(summary.total,7);
+ assert.deepEqual(summary.table.rows,[
+  ['Higher total',2,'1/2 · 50%','2/2 · 100%','1/1 · 100%','0/1 · 0%'],
+  ['Lower total',2,'1/2 · 50%','0/2 · 0%','0/1 · 0%','1/1 · 100%']
+ ]);
  resume();
 });

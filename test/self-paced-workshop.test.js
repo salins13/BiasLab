@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as delay, setImmediate as flush} from 'node:timers/promises';
 import {modules} from '../js/modules.js';
+import {hotspotMap,renderHotspot} from '../js/hotspot.js';
 
 const sid='7'.repeat(24),roomKey='biaslab.rehearsal.'+sid;
 let serial=0;
@@ -204,5 +205,73 @@ test('B8 automatically probes only Group B initial No answers on the same open t
   phone.refresh();
   assert.match(phone.screen(),/Please look at the projector\./);
   assert.doesNotMatch(phone.screen(),/Initial Yes|Final Yes|<table/);
+ }
+});
+
+test('B10 opens each coloured ward map independently and pairs only completed judgements',async t=>{
+ const users=Array.from({length:6},(_,i)=>'reader'+i);
+ const {host,projector,phones,run,room,sync,tab}=await startWorkshop(t,'B10',users);
+ const {assign}=room().run;
+ const group=arm=>phones.filter((_,i)=>assign[users[i]]===arm);
+ const [first,kept,skipFirst]=group('A');
+ const [other,skipSecond,pending]=group('B');
+ function checkMap(phone,previous){
+  const arm=assign[users[phones.indexOf(phone)]];
+  const expected=renderHotspot(hotspotMap(arm,previous?1:0));
+  assert.match(phone.screen(),previous?/Map 2 of 2/:/Map 1 of 2/);
+  assert.match(phone.screen(),/id="visual"/);
+  assert.ok(phone.node('visual').innerHTML===expected,'Expected the assigned map');
+  const checked=[...phone.node('fields').innerHTML.matchAll(/value="(Yes|No)"[^>]* checked>/g)];
+  assert.deepEqual(checked.map(m=>m[1]),previous?[previous]:[]);
+ }
+ for(const phone of phones)checkMap(phone);
+ await first.answer('No');
+ await sync();
+ checkMap(first,'No');
+ checkMap(kept);
+ checkMap(other);
+
+ const i=phones.indexOf(first);
+ phones[i]=await tab('participant',users[i]);
+ checkMap(phones[i],'No');
+ await phones[i].answer('Yes');
+ await kept.answer('Yes');
+ await skipFirst.click('pass');
+ await other.answer('Yes');
+ await skipSecond.answer('No');
+ await pending.answer('Yes');
+ await sync();
+ checkMap(kept,'Yes');
+ checkMap(other,'Yes');
+ checkMap(skipSecond,'No');
+ checkMap(pending,'Yes');
+ for(const phone of [phones[i],skipFirst])assert.doesNotMatch(phone.screen(),/id="fields"/);
+ await kept.answer('Yes');
+ await other.answer('No');
+ await skipSecond.click('pass');
+ await sync();
+ assert.doesNotMatch(skipSecond.screen(),/id="fields"/);
+ assert.match(host.node('stats').textContent,/3 answered both maps · 1 on the coloured map · 2 skipped/);
+ assert.doesNotMatch(projector.screen(),/ward-map|Paired n/);
+ await host.click('close');
+ assert.doesNotMatch(host.screen(),/id="stage"/);
+ pending.refresh();
+ assert.doesNotMatch(pending.screen(),/id="fields"/);
+ await host.click('show');
+ projector.refresh();
+ const summary=room().exports[run].summary;
+ // A skipped second map and an unfinished one both retain the initial answer.
+ assert.equal(summary.total,5);
+ assert.deepEqual(summary.table.rows,[
+  ['Higher total',2,'1/2 · 50%','2/2 · 100%','1/1 · 100%','0/1 · 0%'],
+  ['Lower total',1,'1/1 · 100%','0/1 · 0%','—','1/1 · 100%']
+ ]);
+ assert.match(host.screen(),/Paired n/);
+ assert.match(projector.screen(),/Higher total last year.*Lower total last year/s);
+ assert.doesNotMatch(projector.screen(),/<table|Paired n/);
+ for(const phone of phones){
+  phone.refresh();
+  assert.match(phone.screen(),/Please look at the projector\./);
+  assert.doesNotMatch(phone.screen(),/ward-map|Paired n|<table/);
  }
 });

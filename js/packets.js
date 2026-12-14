@@ -1,4 +1,5 @@
 import {defaults,makePrompt,modules} from './modules.js';
+import {supportsSelfPacing} from './progress.js';
 
 const version=1,stepVersion=2;
 const ids=new Map(Object.entries(modules).map(([id,m])=>[m,id]));
@@ -42,17 +43,19 @@ export function encodePrompt(packet,m,group,stage=0,opts=defaults,selfPaced=fals
  const t=template(id,arm,stage,opts);
  // Personalised follow-ups, scores and unexpected variants travel in full.
  if(!t?.prompt||t.json!==JSON.stringify(packet))return packet;
- // Older phones must refresh before they can submit a level-tagged answer.
- if(selfPaced&&stage===0&&(id==='A7'||id==='B8'))return {...t.wire,v:stepVersion};
  // Identical prompts share the same reference, even across different arms.
  const first=arm&&template(id,0,stage,opts);
- return first?.json===t.json?first.wire:t.wire;
+ const wire=first?.json===t.json?first.wire:t.wire;
+ // Older phones must refresh before they can submit a level-tagged answer.
+ // Only B8 needs its assignment up front to know whether to wait for a probe.
+ if(selfPaced&&stage===0&&supportsSelfPacing(id))return {...(id==='B8'?t.wire:wire),v:stepVersion};
+ return wire;
 }
 
 export function decodePrompt(packet){
  if(packet==null)return null;
  if(packet.v===undefined)return packet;
- const supported=packet.v===version||(packet.v===stepVersion&&(packet.id==='A7'||packet.id==='B8')&&!packet.s);
+ const supported=packet.v===version||(packet.v===stepVersion&&supportsSelfPacing(packet.id)&&!packet.s);
  const t=supported&&template(packet.id,packet.a??0,packet.s??0,packet.o??defaults);
  if(!t?.prompt||t.wire.h!==packet.h){
   const error=new Error('This activity uses a different version of BiasLab. Refresh this page to continue.');

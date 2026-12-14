@@ -1,9 +1,9 @@
 import {recallResults} from './drinks.js';
 import {sleepTimes,firstUse,sleepTables} from './sleep.js';
 import {SKIP,asObj,parse,valid,mean,median,fmt,pct,percent,rng} from './core.js';
-import {choiceLabels,modules,makePrompt} from './modules.js';
+import {choiceLabels,modules} from './modules.js';
 import {quizPath,quizPromptFor} from './challenge.js';
-import {selfPaced,progressKey,stepSubmission,probeHistory} from './progress.js';
+import {selfPaced,progressKey,stepSubmission,hasFollowup,followupHistory,readFollowup} from './progress.js';
 const spec=(head,rows)=>({head,rows});
 const ratio=(n,d)=>d?n+'/'+d+' · '+pct(n,d):'—';
 const groupName=a=>choiceLabels[a]||a;
@@ -35,54 +35,55 @@ export function quizCounts(room,run){
  return counts;
 }
 // Read the initial answer from the open slot until the dashboard saves it.
-// A missing or skipped follow-up never changes that initial No.
-function* probeEntries(room,run){
+// Both B8 and B10 ask Yes/No in both rounds. A missing or skipped follow-up
+// never changes the first answer, even if the presenter closes mid-transition.
+function* followupEntries(room,run){
  const turn=run.id+'_0',history=room.answers?.[progressKey(run.id)];
  for(const [uid,arm] of Object.entries(run.assign||{})){
   const initial=room.packets?.[uid]?.[turn];
   if(!initial)continue;
-  const prior=history?.[uid],saved=arm==='B'&&prior===probeHistory;
-  if(prior!=null&&!saved)continue;
+  const prior=history?.[uid],saved=readFollowup(run.module,prior);
+  if(prior!=null&&(!saved||saved.arm!==arm))continue;
   const raw=room.answers?.[turn]?.[uid];
   const item=raw==null?null:parse(raw);
-  const prompt=saved?makePrompt(modules.B8,arm,1,[{q:'No'}],run.opts):initial;
   let value;
   if(item?.level===(saved?2:1)){
    if(item.skip===true&&item.q===undefined)value=SKIP;
-   else if(item.skip===undefined&&valid(prompt,item))value={q:item.q};
+   else if(item.skip===undefined&&valid(initial,item))value={q:item.q};
   }
-  const first=saved?{q:'No'}:value;
-  if(first)yield {uid,first,followup:saved?value:undefined,needsProbe:arm==='B'&&first.q==='No',saved};
+  const first=saved?{q:saved.q}:value;
+  if(first)yield {uid,first,followup:saved?value:undefined,record:prior??followupHistory(run.module,arm,first.q),saved};
  }
 }
-export function probeAdvances(room){
+export function followupAdvances(room){
  const run=room?.run;
- if(!selfPaced(run)||run.module!=='B8'||room.state?.phase!=='open'||room.state.turn!==run.id+'_0')return {};
+ if(!selfPaced(run)||!hasFollowup(run.module)||room.state?.phase!=='open'||room.state.turn!==run.id+'_0')return {};
  const updates={};
- for(const {uid,needsProbe,saved} of probeEntries(room,run)){
-  if(!needsProbe||saved)continue;
-  updates['answers/'+progressKey(run.id)+'/'+uid]=probeHistory;
+ for(const {uid,record,saved} of followupEntries(room,run)){
+  if(!record||saved)continue;
+  updates['answers/'+progressKey(run.id)+'/'+uid]=record;
   updates['answers/'+room.state.turn+'/'+uid]=null;
  }
  return updates;
 }
-function probeRounds(room,run){
+function followupRounds(room,run){
  const rounds=[{},{}];
- for(const {uid,first,followup} of probeEntries(room,run)){
+ for(const {uid,first,followup} of followupEntries(room,run)){
   rounds[0][uid]=first;
   if(followup)rounds[1][uid]=followup;
  }
  return rounds;
 }
-export function probeCounts(room,run){
- let complete=0,pending=0;
- for(const {needsProbe,followup} of probeEntries(room,run)){
-  if(needsProbe&&!followup)pending++;
+export function followupCounts(room,run){
+ let complete=0,pending=0,skipped=0;
+ for(const {record,first,followup} of followupEntries(room,run)){
+  if(first===SKIP||followup===SKIP)skipped++;
+  else if(record&&!followup)pending++;
   else complete++;
  }
- return {complete,pending};
+ return {complete,pending,skipped};
 }
-const pacedRounds=(room,run)=>run.module==='B8'?probeRounds(room,run):challengeRounds(room,run);
+const pacedRounds=(room,run)=>hasFollowup(run.module)?followupRounds(room,run):challengeRounds(room,run);
 export function roundData(room,run,s){
  if(selfPaced(run))return pacedRounds(room,run)[s]||{};
  const k=run.id+'_'+s, out={};
@@ -239,13 +240,15 @@ export function simulateChallenge(run,ids,mode){
  }
  return changes;
 }
-export function simulateProbe(run,ids,room,mode){
- const initial=simulate(modules.B8,run,ids,0,room,mode),rand=rng(4936),updates={};
+export function simulateFollowup(run,ids,room,mode){
+ const initial=simulate(modules[run.module],run,ids,0,room,mode),rand=rng(4936),updates={};
  for(const [uid,raw] of Object.entries(initial)){
   const answer=parse(raw),slot='answers/'+run.id+'_0/'+uid;
-  if(run.assign[uid]==='B'&&answer.q==='No'){
-   updates['answers/'+progressKey(run.id)+'/'+uid]=probeHistory;
-   updates[slot]=stepSubmission(2,rand()<(mode==='sparse'?.5:.1)?SKIP:{q:rand()<.4?'Yes':'No'});
+  const record=followupHistory(run.module,run.assign[uid],answer.q);
+  if(record){
+   updates['answers/'+progressKey(run.id)+'/'+uid]=record;
+   const yesRate=run.module==='B10'?.5:.4;
+   updates[slot]=stepSubmission(2,rand()<(mode==='sparse'?.5:.1)?SKIP:{q:rand()<yesRate?'Yes':'No'});
   }else updates[slot]=stepSubmission(1,answer);
  }
  return updates;
