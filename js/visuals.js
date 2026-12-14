@@ -91,7 +91,7 @@ case 'bloodSpots':{
  if(!v.reveal)return plate(v.ultraviolet);
  const panel=(caption,contents)=>'<figure style="flex:1 1 260px;min-width:0;margin:0"><figcaption style="font:600 15px/1.4 system-ui;color:#193e40;padding:6px 0">'+caption+'</figcaption>'+contents+'</figure>';
  return '<div style="display:flex;flex-wrap:wrap;gap:14px;background:#fff;padding:6px 8px 10px">'+
-  panel('A · Normal light (spots circled for the reveal)',plate(false,true))+panel('B · UV light',plate(true))+'</div>';
+  panel('A · Normal light (spots circled)',plate(false,true))+panel('B · UV light',plate(true))+'</div>';
 }
 case 'people':{const fills={good:T,bad:R,unknown:G};
  for(const [j,g] of v.groups.entries()){const x=13+(j%2)*242,y=10+Math.floor(j/2)*125;s+=rounded(x,y,232,117,'#fff')+label(x+10,y+20,g[0]);let i=0;for(const [n,fill] of g[1])for(let k=0;k<n;k++,i++)s+=person(x+13+(i%20)*10.6,y+35+Math.floor(i/20)*15,fills[fill]||K);}
