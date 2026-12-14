@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-test('The standalone A11 preview tracks all 40 doctors at every slider value',()=>{
+test('The standalone A11 preview reveals four additional doctors meeting the target without a slider',()=>{
  const source=readFileSync(new URL('../drafts/BiasLab-A11-Doctors-Activity-Survey-Draft.html',import.meta.url),'utf8');
  const nodes=Object.fromEntries([...source.matchAll(/id="([^"]+)"/g)].map(([,id])=>[id,{}]));
- const {poll,chart,reveal,extra,explanation}=nodes;
+ const {poll,chart,reveal}=nodes;
+ assert.doesNotMatch(source,/slider|type="range"/i);
+ assert.match(source,/Only 4 of the other 24 doctors met the target/);
  poll.reset=()=>{poll.elements={vote:{value:''}};};
  nodes.heading.focus=()=>{};
  chart.classList={add(){},remove(){}};
@@ -19,16 +21,10 @@ test('The standalone A11 preview tracks all 40 doctors at every slider value',()
  poll.elements.vote.value='Cannot tell from these responses';
  poll.onsubmit({preventDefault(){}});
  assert.equal(reveal.hidden,false);
- assert.deepEqual(counts(),[18,22,0]);
- assert.match(chart.innerHTML,/45%/);
- for(let i=0;i<=24;i++){
-  extra.value=String(i);
-  extra.oninput();
-  assert.deepEqual(counts(),[12+i,28-i,0]);
-  assert.ok(chart.innerHTML.includes('>'+((12+i)*2.5)+'%</strong>'));
-  if(i===8)assert.match(explanation.textContent,/Exactly half/);
-  if(i===9)assert.match(explanation.textContent,/majority/);
- }
+ assert.deepEqual(counts(),[16,24,0]);
+ assert.match(chart.innerHTML,/After contacting the other 24 doctors/);
+ assert.match(chart.innerHTML,/16 met the target.*24 fell short/);
+ assert.match(chart.innerHTML,/40%.*16 of all 40 doctors met the target/);
  nodes.reset.onclick();
  assert.equal(reveal.hidden,true);
  assert.deepEqual(counts(),[12,4,24]);

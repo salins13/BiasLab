@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {modules,defaults,makePrompt} from '../js/modules.js';
-import {studyExplanation} from '../js/study-charts.js';
+import {mountStudy,studyExplanation} from '../js/study-charts.js';
 import {renderVisual} from '../js/visuals.js';
 import {SKIP} from '../js/core.js';
 import {summarize} from '../js/results.js';
@@ -34,15 +34,22 @@ test('Five one-vote studies have neutral titles, separate figures and explicit a
   }
  }
 });
-test('A11 accounts for all 40 doctors',()=>{
+test('A11 reveals four additional doctors and a fixed 40% without a slider',()=>{
  const counts=html=>['met','missed','unknown'].map(c=>html.split('class="study-person '+c+'"').length-1);
- assert.deepEqual(counts(renderVisual(prompt('A11').visual)),[12,4,24]);
- assert.deepEqual(counts(chart('A11')),[18,22,0]);
- for(let i=0;i<=24;i++){
-  const view=chart('A11',0,i);
-  assert.deepEqual(counts(view),[12+i,28-i,0]);
-  assert.ok(view.includes('>'+((12+i)*2.5)+'%</strong>'));
- }
+ const initial=renderVisual(prompt('A11').visual),reveal=chart('A11');
+ assert.deepEqual(counts(initial),[12,4,24]);
+ assert.match(initial,/75%.*12 of 16 respondents met the target/);
+ assert.deepEqual(counts(reveal),[16,24,0]);
+ assert.deepEqual(counts(reveal.split('24 contacted later')[1]),[4,20,0]);
+ assert.match(reveal,/40%.*16 of all 40 doctors met the target/);
+ const frame=modules.A11.frames[0];
+ assert.equal(frame.visual.value,undefined);
+ assert.match(frame.text,/4 of the other 24.*75%.*40%.*nonresponse bias/);
+ const old={visual:{...frame.visual,value:6},text:'Previous result'};
+ assert.equal(renderVisual(old.visual),reveal);
+ assert.equal(studyExplanation(old),frame.text);
+ const root={querySelector:()=>({parentElement:{insertAdjacentHTML:()=>assert.fail('Unexpected A11 slider')}})};
+ for(const f of [frame,old])mountStudy(root,f,assert.fail);
 });
 test('B14 reveals the baseline ratio before linking repeat visits to the same 80 diagnoses',()=>{
  const p=prompt('B14'),question=renderVisual(p.visual);
@@ -199,6 +206,7 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
    for(const pane of [host,projector]){
     assert.ok(pane.html().includes(f.title),id+' · '+f.title);
     assert.match(pane.html(),/Audience votes/);
+    if(id==='A11')assert.match(pane.html(),/16 of all 40 doctors met the target.*Only 4 of the other 24/s);
    }
    if(id==='B15'&&!i)assert.match(projector.html(),/details open.*Developed diarrhoea.*Remained well/);
    if(f.visual.value!==undefined){

@@ -26,9 +26,6 @@ input{accent-color:var(--teal)}
 input[type=radio]{height:18px;width:18px}
 button{background:var(--teal);color:white;border-radius:9px;border:0;padding:11px 17px;font:inherit;font-weight:650}
 :focus-visible{outline:3px solid #b35c16;outline-offset:3px}
-input[type=range]{display:block;width:100%;margin:.4em 0;min-height:30px}
-output{color:var(--teal);font-weight:bold}
-.controls{padding:12px 16px;border:1px solid #c3d1d8;border-radius:12px;margin:1em 0}
 summary{font-weight:bold;color:var(--teal)}
 .study-icon{display:block}
 @media(prefers-reduced-motion:no-preference){
@@ -75,13 +72,9 @@ summary{font-weight:bold;color:var(--teal)}
 </form>
 <section id="reveal" hidden>
  <p id="choice"></p>
- <div class="controls">
-  <label for="extra">Met the target among the other 24 doctors · <output for="extra" id="number">6</output></label>
-  <input id="extra" min="0" max="24" step="1" value="6" type="range">
- </div>
- <p id="explanation"></p>
+ <p>Only 4 of the other 24 doctors met the target. Among the respondents, 12 of 16 (75%) met it. Across the college, 16 of 40 (40%) met it. Doctors who met the target were more likely to respond. This is nonresponse bias.</p>
  <details><summary>Teaching takeaway</summary>
-  <p>The first 16 responses alone allow any proportion from 30% to 90% across the college. Try 8 and then 9 on the slider to see when the proportion exceeds half.</p>
+  <p>The first 16 responses alone could not tell us whether a majority of the doctors met the target.</p>
   <p><strong>Nonresponse bias.</strong> People who respond may differ from those who do not. A low response rate alone cannot tell us the size or direction of bias.</p>
   <p><strong>NHLBI cohort and cross-sectional studies · Q3</strong></p>
   <p>Who was invited, who replied and how could their activity levels differ? Record the response rate and follow up a sample of nonrespondents to compare the groups.</p>
@@ -97,38 +90,27 @@ const result=(value,label)=>`<div class="study-result"><strong>${value}</strong>
 const key=(cl,label)=>`<span><i class="${cl}"></i>${label}</span>`;
 const legend=(...labels)=>`<div class="study-key">${labels.join('')}</div>`;
 const title=text=>`<div class="study-title">${text}</div>`;
-const range=(value,max,initial)=>Number.isInteger(value)&&value>=0&&value<=max?value:initial;
-function survey({stage,value}){
- const extra=range(value,24,6);
+function survey(stage){
+ const extra=4;
  const people=Array.from({length:40},(_,i)=>{
   const colour=i<12?'met':i<16?'missed':!stage?'unknown':i<16+extra?'met':'missed';
   return `<span class="study-person ${colour}" style="--order:${Math.max(i-16,0)}">${icon('person')}</span>`;
  });
  const group=(label,start,end)=>`<div class="study-group"><strong>${label}</strong><div class="study-people" aria-hidden="true">${people.slice(start,end).join('')}</div></div>`;
- return (stage?title(extra===6?'After contacting the other 24 doctors':'What if '+(extra===24?'all 24':extra+' of the other 24')+' met the target?'):'')+
+ return (stage?title('After contacting the other 24 doctors'):'')+
   two(group('16 responded',0,16),group(stage?'24 contacted later':'24 did not respond',16,40))+
   legend(key('met',(stage?12+extra:12)+' met the target'),key('missed',(stage?28-extra:4)+' fell short'),stage?'':key('unknown','24 unknown'))+
   (stage?result((12+extra)*2.5+'%',(12+extra)+' of all 40 doctors met the target') : result('75%','12 of 16 respondents met the target'));
 }
 const byId=id=>document.getElementById(id);
-const chart=byId('chart'),poll=byId('poll'),slider=byId('extra'),reveal=byId('reveal');
-function showExtra(){
- const value=Number(slider.value),total=12+value;
- byId('number').textContent=value;
- chart.innerHTML=survey({stage:1,value});
- const conclusion=total===20?'Exactly half met the target.':total>20?'A majority met the target.':'Fewer than half met the target.';
- byId('explanation').textContent=value===6?
-  'Only 6 of the other 24 doctors met the target. The estimate fell from 75% among respondents to 45% across the college. More active doctors were more likely to respond. This is nonresponse bias.':
-  conclusion+' The first 16 answers never changed. The estimate for all 40 depends on the people who initially did not respond.';
-}
+const chart=byId('chart'),poll=byId('poll'),reveal=byId('reveal');
 function start(){
  poll.reset();
  reveal.hidden=true;
  poll.hidden=false;
- slider.value=6;
  byId('heading').textContent='The Doctors’ Activity Survey';
  chart.classList.remove('study-animate');
- chart.innerHTML=survey({stage:0});
+ chart.innerHTML=survey(false);
 }
 poll.onsubmit=event=>{
  event.preventDefault();
@@ -139,9 +121,8 @@ poll.onsubmit=event=>{
  byId('heading').textContent='Who answered the survey?';
  byId('heading').focus();
  chart.classList.add('study-animate');
- showExtra();
+ chart.innerHTML=survey(true);
 };
-slider.oninput=()=>{chart.classList.remove('study-animate');showExtra();};
 byId('reset').onclick=()=>{document.querySelector('details').open=false;start();byId('heading').focus();};
 start();
 </script>
