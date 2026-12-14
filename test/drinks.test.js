@@ -57,6 +57,7 @@ test('Counters have the twelve drinks in photo order. The two groups get identic
 test('Only the private illness message reinforces the chosen drink, once, for all 12 choices',()=>{
  for(const drink of drinks){
   const illness=privateMessage('A',drink), control=privateMessage('B',drink);
+  for(const message of [illness,control])assert.ok(message.includes('<p class="eyebrow">A few hours later</p>'));
   assert.match(illness,/<h1>Oops!! You began to feel unwell\.<\/h1>/);
   assert.match(illness,/<img [^>]*src="assets\/drinks-hospital\.webp"/);
   assert.doesNotMatch(control,/<img|Oops!!|hospital/);

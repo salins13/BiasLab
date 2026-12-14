@@ -71,7 +71,7 @@ export function privateMessage(group,drink){
    '<img class="drinks-illness-art" src="assets/drinks-hospital.webp" width="900" height="600" alt="A patient with stomach pain resting in a hospital bed with an IV drip.">'+
    '<p>After having your <strong>'+drink+'</strong>, you developed severe abdominal cramps, vomiting and diarrhoea. You were admitted to hospital with suspected food poisoning.</p>'
   :'<h1>You enjoyed the workshop.</h1><p>You caught up with colleagues, met some new people and spent the break exchanging stories about your work.</p>';
- return '<div class="drinks"><p class="eyebrow">A few hours later · Fictional scenario</p>'+story+'<p class="secret">Psst… keep this message to yourself!</p></div>';
+ return '<div class="drinks"><p class="eyebrow">A few hours later</p>'+story+'<p class="secret">Psst… keep this message to yourself!</p></div>';
 }
 
 export function comparison(drink,answer){
