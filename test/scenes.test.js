@@ -87,33 +87,55 @@ test('The medication survey shows current users before disclosing the reasons fo
  assert.match(last,/30 cited side effects/);
  assert.ok(m.frames.every(f=>f.showOnDashboard));
 });
-test('B1 repeats both approaches at the same speed and shows an impact star only in B',()=>{
+test('B1 changes the question, speed sign and impact star without changing the road or cars',()=>{
  const [a,b]=['A','B'].map(group=>makePrompt(modules.B1,group,0,{},defaults));
- assert.match(a.fields[0].text,/hit/);
- assert.match(b.fields[0].text,/smashed into/);
- const tracks=p=>[...renderVisual(p.visual).matchAll(/<animate(?:Transform)?\b[^>]+>/g)].map(m=>m[0]);
- for(const p of [a,b]){
+ for(const [p,verb,limit] of [[a,'bumped into',30],[b,'smashed into',60]]){
+  assert.equal(p.fields[0].text,'How fast were the yellow and blue cars travelling when they '+verb+' each other? Enter your best estimate in kilometres per hour.');
   assert.equal(p.duration,undefined);
-  const animations=tracks(p);
-  assert.equal(animations.length,p===a?2:4);
-  for(const t of animations){
-   assert.match(t,/dur="3.2s"/);
-   assert.match(t,/repeatCount="indefinite"/);
-   const times=t.match(/keyTimes="([^"]+)"/)[1].split(';').map(Number);
-   const values=t.match(/values="([^"]+)"/)[1].split(';');
-   assert.equal(values.length,times.length);
-   assert.equal(times[0],0);
-   assert.equal(times.at(-1),1);
-   assert.ok(times.slice(1).every((time,i)=>time>times[i]));
-   if(t.includes('type="translate"')){
-    assert.ok(Math.abs(times[1]*3.2-1.2)<1e-6);
-    assert.deepEqual(values,['12 121','178 121','178 121']);
-   }else assert.match(t,/begin="1.2s"/);
-  }
-  assert.doesNotMatch(renderVisual(p.visual,{motion:false}),/<animate/);
+  const still=renderVisual(p.visual,{motion:false});
+  assert.doesNotMatch(still,/<animate/);
+  assert.deepEqual([...still.matchAll(/>(\d+)<\/text>/g)].map(m=>Number(m[1])),[limit]);
+  assert.match(still.match(/aria-label="([^"]+)"/)[1],new RegExp('\\b'+limit+'\\b'));
+  assert.equal(still.includes('#ffb12f'),p===b);
+  assert.equal((still.match(/translate\(178 110\)/g)||[]).length,2);
+  assert.match(still,/#a4d9c2/);
  }
- assert.deepEqual(tracks(a),tracks(b).slice(0,2));
- assert.match(tracks(b)[2],/values="1;1;0;0"/);
+ // Group B appends the impact star after the same road and three cars.
+ const scene=p=>renderVisual(p.visual).replace(/^<svg[^>]*>|<\/svg>$/g,'').replace(/>(30|60)<\/text>/,'>limit</text>').trim();
+ assert.ok(scene(b).startsWith(scene(a)));
+ assert.match(modules.B1.frames[0].text+' '+modules.B1.card.caveat,/anchor/i);
+});
+test('B1 synchronises the collision, slower passing car and wheel rotations across groups',()=>{
+ const tracks=group=>{
+  const p=makePrompt(modules.B1,group,0,{},defaults);
+  return [...renderVisual(p.visual).matchAll(/<animate(?:Transform)?\b[^>]+>/g)].map(m=>m[0]);
+ };
+ const a=tracks('A'),b=tracks('B');
+ assert.deepEqual(b.slice(0,a.length),a);
+ const star=b.slice(a.length);
+ assert.equal(star.length,2);
+ assert.match(star[0],/values="1;1;0;0"/);
+ assert.match(star[1],/type="scale"/);
+ for(const t of star)assert.match(t,/begin="1\.04s"/);
+ for(const t of b){
+  assert.match(t,/dur="3\.2s"/);
+  assert.match(t,/repeatCount="indefinite"/);
+  const times=t.match(/keyTimes="([^"]+)"/)[1].split(';').map(Number);
+  const values=t.match(/values="([^"]+)"/)[1].split(';');
+  assert.equal(values.length,times.length);
+  assert.equal(times[0],0);
+  assert.equal(times.at(-1),1);
+  assert.ok(times.slice(1).every((time,i)=>time>times[i]));
+ }
+ const travel=a.filter(t=>t.includes('type="translate"'));
+ assert.equal(travel.length,3);
+ assert.equal(a.filter(t=>t.includes('type="rotate"')).length,6);
+ for(const t of travel.slice(0,2)){
+  assert.match(t,/keyTimes="0;0\.325;1"/);
+  assert.match(t,/values="12 110;178 110;178 110"/);
+ }
+ assert.match(travel[2],/keyTimes="0;1"/);
+ assert.match(travel[2],/values="4 170;340 170"/);
 });
 test('The two painting captions differ, with exactly the same image',()=>{
  const [a,b]=['A','B'].map(group=>makePrompt(modules.B3,group,0,{},defaults));

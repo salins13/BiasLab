@@ -226,7 +226,7 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   assert.match(phone.html(),/Please look at the projector/);
  }
 
- // B1 keeps the star private until the two versions are compared on one clock.
+ // B1 keeps the cues private until the two versions are compared on one clock.
  host.focus();
  host.node('module').onchange({target:{value:'B1'}});
  await click('start');
@@ -235,7 +235,7 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   assert.deepEqual(packets[uid][turn].visual,{kind:'cars',showStar:arm==='B'});
  }
  assert.equal(phone.node('visual').innerHTML,renderVisual(packets.id0[turn].visual));
- assert.doesNotMatch(projector.html(),/smashed into|#ffb12f|data-version/);
+ assert.doesNotMatch(projector.html(),/bumped into|smashed into|#ffb12f|data-version/);
  const speeds=Object.fromEntries(Object.keys(members).map((uid,i)=>[uid,JSON.stringify({q:30+i})]));
  (room.answers??={})[turn]=speeds;
  await click('close');
@@ -245,12 +245,14 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   assert.equal(visual.kind,'collisionPair');
   const pair=renderVisual(visual,{motion});
   assert.equal((pair.match(/<svg\b/g)||[]).length,1);
-  assert.match(pair,/Group A .*“hit”.*Group B .*“smashed into”/s);
+  assert.match(pair,/Group A .*“bumped into”.*Group B .*“smashed into”/s);
   const [a,b]=pair.split('data-version="B"');
   assert.match(a,/data-version="A"/);
+  assert.match(a,/>30<\/text>/);
+  assert.match(b,/>60<\/text>/);
   assert.doesNotMatch(a,/#ffb12f/);
   assert.match(b,/fill="#ffb12f"/);
-  if(motion)assert.equal((pair.match(/type="translate"/g)||[]).length,4);
+  if(motion)assert.equal((pair.match(/type="translate"/g)||[]).length,6);
   else assert.doesNotMatch(pair,/<animate/);
   for(const pane of [host,projector])assert.ok(pane.html().includes(pair));
   assert.match(phone.html(),/Please look at the projector/);

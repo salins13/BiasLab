@@ -1,5 +1,5 @@
 import {renderStudy} from './study-charts.js';
-import {collisionScene,collisionComparison} from './collision.js';
+import {collisionScene,collisionComparison,collisionCues} from './collision.js';
 import {medicationFlow} from './medication.js';
 import {renderStreet} from './street.js';
 import {renderHelmets} from './helmets.js';
@@ -99,7 +99,8 @@ case 'people':{const fills={good:T,bad:R,unknown:G};
  break;}
 case 'collisionPair':return collisionComparison(motion&&v.playback!=='freeze');
 case 'cars':{
- const alt='Two cars approach and make contact.'+(v.showStar?' A star appears at impact.':'');
+ const limit=collisionCues[v.showStar?'B':'A'].limit;
+ const alt='A yellow car and a blue car approach each other and make contact. A slower green car passes in the other lane. A roadside sign reads '+limit+' km/h.'+(v.showStar?' A star appears at impact.':'');
  return svg(collisionScene(v.showStar,motion), alt, 230);
 }
 case 'art':return svg(painting(),'Broad strokes of deep blue and vermilion meet on a textured cream background, crossed by fine curved lines.',294.19);

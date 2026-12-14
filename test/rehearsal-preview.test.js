@@ -164,9 +164,10 @@ test('B1 opens the looping animation above an immediately usable speed question 
    assert.match(phone.html(),/id="visual"[\s\S]*id="fields"/);
    assert.match(visual,/<animateTransform\b[^>]*repeatCount="indefinite"/);
    assert.equal(visual.includes('#ffb12f'),version==='B');
+   assert.deepEqual([...visual.matchAll(/>(30|60)<\/text>/g)].map(m=>m[1]),[version==='A'?'30':'60']);
    assert.doesNotMatch(visual,/speed-pair/);
    assert.doesNotMatch(phone.html()+fields,/View image|after it disappears|timedSkip/);
-   assert.match(fields,version==='A'?/when they hit each other\?/:/when they smashed into each other\?/);
+   assert.match(fields,version==='A'?/when they bumped into each other\?/:/when they smashed into each other\?/);
    assert.match(fields,/kilometres per hour\.[\s\S]*<input[^>]+type="number"/);
    assert.match(fields,phone===preview?/>Continue<\//:/>Submit answer<\//);
    assert.equal(typeof phone.node('answerForm').onsubmit,'function');
@@ -186,7 +187,7 @@ test('B1 pause and play keep the typed estimate, including on a phone set to red
   const phone=await page('?role=participant&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]),session,{reducedMotion,svg});
   const form=phone.node('answerForm'),button=phone.node('playback');
   assert.equal(svg.paused,reducedMotion);
-  if(reducedMotion)assert.ok(svg.time>1.2&&svg.time<1.75);
+  if(reducedMotion)assert.ok(Math.abs(svg.time-1.14)<1e-6);
   form.q='67';
   for(const paused of [!reducedMotion,reducedMotion]){
    assert.equal(button.textContent,paused?'Pause':'Play');

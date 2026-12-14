@@ -10,6 +10,7 @@ import {sleepTimes,firstUse} from './sleep.js';
 import {hospitalTitle,hospitalExercise} from './hospital.js';
 import {hotspotMap} from './hotspot.js';
 import {aircraftChoices} from './aircraft.js';
+import {collisionCues} from './collision.js';
 import {SKIP,pct,fmt} from './core.js';
 import {geography,hidden} from './visuals.js';
 const q=(text,options,key='q')=>({key,text,type:'choice',options});
@@ -151,9 +152,10 @@ A8:{...followupExercise,
  card:card('Longitudinal cohorts','Follow up all participants and prespecify analysis and sensitivity analyses for missing outcomes.','Check proportions and reasons for loss by group, outcome tracing and missing-data assumptions.',nh([11,13]),'Do not assume missing outcomes are all unfavourable in real studies.')},
 A10B:{...helmetExercise,questionTitle:'Helmets and Leg Injuries',
  card:card('Hospital-based injury studies','Include riders who were not admitted. Link hospital data to a crash register that covers all riders in the study population.','Could helmet use and injury type both influence which riders entered the hospital sample?',nh([2,4],[2,4,5]),'The numbers are simulated. They cannot establish what helmets do to injury risk in real crashes.')},
-B1:{title:'Estimating speed',questionTitle:'Estimating Vehicle Speed',arms:arm,kind:'numeric',frames:[{...frame('Same speed, different cues','The cars moved at the same speed. Only Group B saw a star at impact. How might the wording and the star have influenced your estimates?',{kind:'collisionPair'}),showOnDashboard:true}],
- prompt:({a})=>p([num('How fast were the cars travelling when they '+(a==='A'?'hit':'smashed into')+' each other? Enter your best estimate in kilometres per hour.',0,300)],{visual:{kind:'cars',showStar:a==='B'}}),
- ref:'loftus',card:card('Interview-based observational studies','Use the same neutral wording and train interviewers.','Compare instruments and wording across groups and sites.',nh([9,11],[10]),'The wording and the impact star vary together. Either cue or their combination could influence the estimates.')},
+B1:{title:'Estimating speed',questionTitle:'Estimating Vehicle Speed',arms:arm,kind:'numeric',
+ frames:[{...frame('Same speed, different cues','The yellow and blue cars moved at the same speed in both versions. How might the wording and the star at impact have influenced your estimate? Did you use the 30 or 60 km/h speed limit as a starting point?',{kind:'collisionPair'}),showOnDashboard:true}],
+ prompt:({a})=>p([num('How fast were the yellow and blue cars travelling when they '+collisionCues[a].wording+' each other? Enter your best estimate in kilometres per hour.',0,300)],{visual:{kind:'cars',showStar:a==='B'}}),
+ ref:'loftus',card:card('Interview-based observational studies','Use the same neutral wording and visuals for everyone. Avoid suggesting a number before asking for an estimate.','Did interviewers use leading questions or provide different numerical cues across groups?',nh([9,11],[10]),'The wording can suggest how severe the collision was (leading question bias). The sign can pull estimates towards 30 or 60 km/h (anchoring bias). The wording, sign and star changed together, so we cannot separate their effects.')},
 B2:{title:'Grading student work',questionTitle:'You’re the Examiner',arms:arm,kind:'numeric',
  frames:[frame('Expectation bias in grading','Group A was told a second-year MD Community Medicine (PSM) student wrote the answer. Group B was told a second-year MBBS student wrote it. Both groups graded exactly the same answer using the same marking guide.\n\nWould you give both students full credit for “we do not know which came first”? Or would you expect one of them to add that back pain itself could reduce physical activity?\n\nIf our expectations about a student’s level of training change the mark we give the same answer, that is a form of observer bias.')],
  prompt:({a})=>p([num('How many marks would you award this answer out of 10?',0,10)],{caption:[
