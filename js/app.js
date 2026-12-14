@@ -10,7 +10,7 @@ import {sleepFrame,sleepView} from './sleep.js';
 import {mountHospitalMotion} from './hospital.js';
 import {targetKey} from './scenes.js';
 import {topics,pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes,handwashingView} from './presentation.js';
-import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints,quizReview} from './modules.js';
+import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints,quizReview,quizReward,quizPenalty} from './modules.js';
 import {asObj,SKIP,allocate,parse,valid,clean,fmt,pct,percent} from './core.js';
 import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
@@ -473,27 +473,27 @@ function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>
 function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.hint?'<p class="muted" id="hint-'+i+'" style="margin:0 0 .5rem">'+escape(f.hint)+'</p>':'')+(f.type==='choice'?'<div class="answer-options '+(p.drinkRecall?'drinks-list':f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" '+(f.hint?'aria-describedby="hint-'+i+'" ':'')+'required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">'+escape(submitLabel)+'</button>'+btn('Skip','pass',true))+'</form>');}
 function quizIntro(){
  return '<div class="a7-score a7-intro">'+
-  '<p>You start with <strong>'+quizPoints(modules.A7.startingScore)+'</strong>. You gain 1 point for each correct answer and lose 1 point for each wrong answer.</p>'+
+  '<p>You start with <strong>'+quizPoints(modules.A7.startingScore)+'</strong>. You gain '+quizPoints(quizReward)+' for each correct answer and lose '+quizPoints(quizPenalty)+' for each wrong answer.</p>'+
   '<p>Work through all three levels at your own pace. If you continue, the next question will be harder. Tap <strong>Skip</strong> at any level to end the challenge and keep your current score.</p>'+
   '<p>Your individual score won’t be shown to the group.</p></div>';
 }
 function scorePanel({level,score}){
  if(level===1)return quizIntro();
- return '<div class="a7-score"><b>Your score · '+quizPoints(score)+'</b><span>Correct +1 &nbsp; · &nbsp; Incorrect −1</span></div>';
+ return '<div class="a7-score"><b>Your score · '+quizPoints(score)+'</b><span>Correct +'+quizReward+' &nbsp; · &nbsp; Incorrect −'+quizPenalty+'</span></div>';
 }
 function privateQuizReview(packet,value){
  const result=quizReview(packet,value);
  if(!result)return '';
  return heading('Methodology challenge',value===SKIP?'You kept your score.':'You finished all three levels.')+
   '<div class="a7-score"><b>Final score · '+quizPoints(result.score)+'</b><span>'+result.items.length+' of 3 answered</span></div>'+
-  '<ol class="a7-review">'+result.items.map((item,i)=>'<li><b>Level '+(i+1)+' · '+(item.correct?'Correct (+1)':'Incorrect (−1)')+'</b>'+
+  '<ol class="a7-review">'+result.items.map((item,i)=>'<li><b>Level '+(i+1)+' · '+(item.correct?'Correct (+'+quizReward+')':'Incorrect (−'+quizPenalty+')')+'</b>'+
    '<p>Your answer was '+escape(item.answer)+'.</p><p>'+escape(item.explanation)+'</p></li>').join('')+'</ol>';
 }
 function quizDecision({level,score,previous},preview=false){
  return heading('Level '+(level-1)+' result',previous.correct?'Correct!':'Incorrect','Your score is '+quizPoints(score)+'.')+
-  '<p>The next question is more challenging. If you stop now, you keep your score. A correct answer adds 1 point. A wrong answer costs 1 point.</p>'+
-  '<dl class="a7-outcomes"><div><dt>If you answer correctly</dt><dd>'+quizPoints(score+1)+'</dd></div>'+
-  '<div><dt>If you answer incorrectly</dt><dd>'+quizPoints(score-1)+'</dd></div></dl>'+
+  '<p>The next question is more challenging. If you stop now, you keep your score. A correct answer adds '+quizPoints(quizReward)+'. A wrong answer costs '+quizPoints(quizPenalty)+'.</p>'+
+  '<dl class="a7-outcomes"><div><dt>If you answer correctly</dt><dd>'+quizPoints(score+quizReward)+'</dd></div>'+
+  '<div><dt>If you answer incorrectly</dt><dd>'+quizPoints(score-quizPenalty)+'</dd></div></dl>'+
   row(btn('Continue to Level '+level,'quizNext',false,preview)+btn('Stop and review the explanation','quizStop',true,preview));
 }
 async function participant(){

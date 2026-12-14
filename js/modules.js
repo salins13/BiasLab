@@ -37,6 +37,7 @@ function fabricSpots(count){
  return hidden(1224,count,'blood').filter(t=>t[2]==='blood').map(([x,y])=>[x,Math.round(y*.94)]);
 }
 const quizStart=3;
+export const quizReward=1,quizPenalty=2;
 const quiz=[
  q('What is the risk difference (Block A − Block B)?',['5 percentage points','15 percentage points','25 percentage points','35 percentage points']),
  q('Researchers select people with and without a disease, then ask about past exposure. Which measure would they usually report for the link between exposure and disease?',['Risk difference','Incidence proportion','Odds ratio','Prevalence ratio']),
@@ -47,10 +48,10 @@ const quizExplanations=[
  'This is a case-control study. Researchers compare the odds of past exposure in cases with the odds in controls. The measure is the odds ratio.',
  'Modified Poisson regression uses a log link to estimate adjusted risk ratios. Robust standard errors account for the binary outcome.'
 ];
-export const quizPoints=n=>n+(n===1?' point':' points');
+export const quizPoints=n=>(n<0?'−':'')+Math.abs(n)+(Math.abs(n)===1?' point':' points');
 function quizMark(s,score,answer){
  const correct=answer.q===key[s];
- return {score:score+(correct?1:-1),correct,explanation:quizExplanations[s]};
+ return {score:score+(correct?quizReward:-quizPenalty),correct,explanation:quizExplanations[s]};
 }
 export function quizReview(packet,answer){
  const {level,history=[]}=packet.quiz;

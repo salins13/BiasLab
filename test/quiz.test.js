@@ -13,7 +13,7 @@ test('A7 opens with the absolute risk difference and explains it privately',()=>
  assert.equal(m.key[0],'5 percentage points');
  for(const q of p.fields[0].options){
   const next=prompt(1,[{q}]);
-  assert.equal(next.quiz.score,q==='5 percentage points'?4:2);
+  assert.equal(next.quiz.score,q==='5 percentage points'?4:1);
   const review=quizReview(next,SKIP);
   assert.match(review.items[0].explanation,/20% − 15% = 5 percentage points/);
  }
@@ -31,7 +31,7 @@ test('A7 keeps the first answer separate from the later decision',()=>{
   assert.equal(demo.quiz.score,3+i);
  }
 });
-test('A7 gains or loses a point per response and keeps the score on either exit',()=>{
+test('A7 awards one point or deducts two per response and keeps the score on either exit',()=>{
  for(let mask=0;mask<8;mask++){
   const own=[];
   let score=3;
@@ -51,11 +51,11 @@ test('A7 gains or loses a point per response and keeps the score on either exit'
    const answer={q:correct?m.key[i]:p.fields[0].options.find(v=>v!==m.key[i])};
    assert.ok(valid(p,answer));
    own.push(answer);
-   score+=correct?1:-1;
+   score+=correct?1:-2;
    const feedback=quizFeedback(p,answer);
    assert.ok(feedback.startsWith(correct?'Correct!':'Incorrect.'));
    assert.ok(feedback.includes(quizPoints(score)+'.'));
-   assert.ok(score>=0&&score<=6);
+   assert.ok(score>=-3&&score<=6);
    if(i===2)assert.equal(quizReview(p,answer).score,score);
   }
  }

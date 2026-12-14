@@ -115,7 +115,7 @@ test('90 live assignments, private scores, presenter reconnect and delayed recal
  const wrong=room.packets.member0.quiz_0.fields[0].options.find(q=>q!==modules.A7.key[0]);
  await submit(i=>({q:i===0?wrong:modules.A7.key[0]}));
  await open({...quiz,stage:1});
- assert.equal(room.packets.member0.quiz_1.quiz.score,2);
+ assert.equal(room.packets.member0.quiz_1.quiz.score,1);
  await submit(i=>i===0?SKIP:{q:modules.A7.key[1]});
  await open({...quiz,stage:2});
  await reconnect();

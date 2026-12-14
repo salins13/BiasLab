@@ -376,7 +376,7 @@ test('A7 introduces scoring, harder questions, stopping and privacy before the f
  for(const screen of [hostPreview,phone,projector]){
   const html=screen.html().replace(/<[^>]+>/g,' ');
   assert.match(html,/You start with +3 points/);
-  assert.match(html,/gain 1 point for each correct answer and lose 1 point for each wrong answer/);
+  assert.match(html,/gain 1 point for each correct answer and lose 2 points for each wrong answer/);
   assert.match(html,/next question will be harder/);
   assert.match(html,/Skip +at any level to end the challenge and keep your current score/);
   assert.match(html,/Your individual score won’t be shown to the group/);

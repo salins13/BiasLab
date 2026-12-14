@@ -101,7 +101,10 @@ test('A7 participants progress independently after one start, including reload, 
  await skipped.click('pass');
  await sync();
  assert.equal(host.node('stats').textContent,'3 joined · 2 in progress · 0 finished · 1 stopped or skipped');
- assert.match(stopped.screen(),/Your score is 2 points/);
+ assert.match(stopped.screen(),/Your score is 1 point\./);
+ assert.match(stopped.screen(),/A wrong answer costs 2 points/);
+ assert.match(stopped.screen(),/If you answer correctly.*2 points.*If you answer incorrectly.*−1 point</s);
+ assert.match(phones[0].screen(),/Correct \+1.*Incorrect −2/);
  assert.match(skipped.screen(),/Final score · 3 points.*0 of 3 answered/);
  assert.match(phones[0].screen(),/Level 2 of 3/);
 
@@ -114,14 +117,15 @@ test('A7 participants progress independently after one start, including reload, 
  assert.match(phones[0].screen(),/Level 3 of 3/);
  await stopped.click('quizStop');
  await sync();
- assert.match(stopped.screen(),/Final score · 2 points.*1 of 3 answered/);
+ assert.match(stopped.screen(),/Final score · 1 point.*1 of 3 answered/);
+ assert.match(stopped.screen(),/Incorrect \(−2\)/);
  assert.doesNotMatch(stopped.screen(),/quizNext|Odds ratio|Modified Poisson/);
  await phones[0].answer(modules.A7.key[2]);
  await sync();
  assert.equal(host.node('stats').textContent,'3 joined · 0 in progress · 1 finished · 2 stopped or skipped');
  assert.match(phones[0].screen(),/Final score · 6 points.*3 of 3 answered/);
  assert.doesNotMatch(phones[0].screen(),/25 percentage points/);
- assert.match(stopped.screen(),/Final score · 2 points/);
+ assert.match(stopped.screen(),/Final score · 1 point</);
 
  await host.click('close');
  assert.doesNotMatch(host.screen(),/id="stage"/);
