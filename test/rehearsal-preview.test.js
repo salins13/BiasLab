@@ -226,11 +226,13 @@ test('Contextual headings appear on phones for each group and every assigned rou
     const phone=await page('?role=participant&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]),session);
     assert.ok(phone.html().includes('<h1>'+title+'</h1>'),turn+' '+arm);
     assert.doesNotMatch(phone.html(),/Make your observation|\bQuestion\s+\d+\b/i,turn+' '+arm);
-    if(id==='B7'){
-     for(const screen of [preview,phone]){
-      const fields=screen.node('fields').innerHTML;
-      assert.doesNotMatch(screen.html()+fields,/Optional\.|contact details|identifying information/i);
-      assert.match(fields,/value="Yes".*value="No".*>Skip</);
+    for(const screen of [preview,phone]){
+     const fields=screen.node('fields').innerHTML;
+     assert.doesNotMatch(screen.html()+fields,/Please do not enter names|contact details|identifying information/i,turn+' '+arm);
+     if(packet.sensitive){
+      assert.doesNotMatch(screen.html(),/Optional\./);
+      assert.match(fields,/>Skip<\/button>/);
+      if(id==='B7'||id==='B8')assert.match(fields,/value="Yes".*value="No"/);
      }
     }
     screens.add(turn);

@@ -563,7 +563,6 @@ function showQuestion(p,send,status,viewKey){
   p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',p.questionTitle||modules.A7.title)+scorePanel(p.quiz):
   heading(mode,title||'Question');
  app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+questionHeading+
- (p.sensitive&&p.showPrivacyNotice!==false?'<p class="muted">Optional. Please do not enter names, contact details or other identifying information.</p>':'')+
  (p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(p.visual?'<div class="stimulus" id="visual"></div>':'')+
  '<div id="fields"></div>'+status+(pollClass?'</div>':''));
  const showFields=()=>{if(!active)return;el('fields').innerHTML=formHTML(p,false,preview?'Continue':'Submit answer');
