@@ -149,7 +149,7 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
   assert.equal(phoneState(room.state).votes,undefined);
   assert.match(host.html(),/Reveal infographic/);
   for(const pane of [host,projector]){
-   assert.match(pane.html(),/Audience results.*Would you attend/);
+   assert.match(pane.html(),/Audience results.*Do you think attending a workshop is a useful way to learn how to conduct a systematic review\?/);
    assert.doesNotMatch(pane.html(),/Who was available|workshop-sample|Views unknown|NaN/);
    if(!yes)assert.match(pane.html(),/No responses to show/);
    else if(no)assert.match(pane.html(),/Yes.*30 \(76\.9%\).*No.*9 \(23\.1%\).*39 responses/);
