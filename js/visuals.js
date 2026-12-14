@@ -4,7 +4,6 @@ import {medicationFlow} from './medication.js';
 import {renderStreet} from './street.js';
 import {renderHelmets} from './helmets.js';
 import {renderFollowup} from './followup.js';
-import {renderAdmissions} from './admissions.js';
 import {renderSampling} from './sampling.js';
 import {renderNets} from './nets.js';
 import {renderHospital} from './hospital.js';
@@ -69,7 +68,6 @@ case 'workshopSample':return workshopSample();
 case 'nets':return renderNets(v);
 case 'helmets':return renderHelmets(v,motion);
 case 'followup':return renderFollowup(v,motion);
-case 'admissions':return renderAdmissions(v,motion);
 case 'hospital':return renderHospital(v,motion);
 case 'medication':{const chart=medicationFlow(v.stage);return svg(chart.body,chart.alt,chart.height);}
 case 'rowSample':return renderSampling(v,motion);

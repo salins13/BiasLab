@@ -80,7 +80,6 @@ test('case prompts and map labels read naturally after the workshop introduction
     const visual=p.visual?renderVisual(p.visual,{motion:false}):'';
     const text=[p.caption,p.questionTitle,JSON.stringify(p.fields),visual].join(' ');
     assert.doesNotMatch(text,/\b(simulat(?:ed|ion)|fictional|synthetic|fictitious|hypothetical)\b/i,id+' '+group+' '+stage);
-    if(id==='A10')assert.match(p.caption,/outbreak at a college hostel in Chennai, 12 students from the same wing/);
     if(id==='B10')assert.match(visual,/WARD MAP/);
    }
   }

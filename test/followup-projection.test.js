@@ -88,4 +88,8 @@ test('A8 shows four reveals on the dashboard and projector and keeps votes and n
  assert.ok((await click('teach')).teach);
  assert.equal((await click('back')).result.frame.visual.stage,'traced');
  assert.deepEqual(read().answers,current.answers);
+ const next=await click('next');
+ assert.equal(next.poll,'A10B');
+ assert.match(phone.screen.innerHTML,/Helmets and Leg Injuries/);
+ assert.match(projector.screen.innerHTML,/data-rider=/);
 });

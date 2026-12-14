@@ -59,6 +59,8 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  const presenterOptions=choices(host,'module'),phoneOptions=choices(phone,'choosePreview');
  assert.deepEqual(Object.keys(presenterOptions).sort(),Object.keys(modules).sort());
  assert.deepEqual(Object.keys(phoneOptions),Object.keys(presenterOptions));
+ assert.equal(presenterOptions.A10,undefined);
+ assert.equal(phoneOptions.A10B,modules.A10B.title);
  for(const id of Object.keys(modules)){
   const code=id==='B6Final'?'B6 · Closing':id;
   assert.ok(presenterOptions[id].startsWith(code+' · '),id);
@@ -66,6 +68,15 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  }
  assert.equal(phone.rooms.size,0);
  assert.deepEqual(JSON.parse(host.rooms.get(key)),room);
+});
+
+test('Resuming a retired A10 session preserves its answers without starting A10B',async()=>{
+ const room={owner:'rehearsal-owner',run:{id:'old',module:'A10',stage:0},state:{phase:'open',turn:'old_0'},
+  members:{guest:{joined:true}},answers:{old_0:{guest:JSON.stringify({q:'Students with fever'})}}};
+ const rooms=new Map([[key,JSON.stringify(room)]]);
+ const host=await page('?role=presenter&mode=local&room='+sid,rooms);
+ assert.match(host.html(),/Earlier workshop version/);
+ assert.deepEqual(JSON.parse(rooms.get(key)),room);
 });
 
 test('An old rehearsal link in a different browser offers a sample without creating an orphan room',async()=>{
@@ -309,7 +320,6 @@ test('Contextual headings appear on phones for each group and every assigned rou
   A5B:'The Three Red Roofs',
   A6:'Five Years After Starting Treatment',
   A8:'Physiotherapy follow-up',
-  A10:'An Outbreak in a College Hostel',
   A10B:'Helmets and Leg Injuries',
   B1:'Estimating Vehicle Speed',
   B2:'You’re the Examiner',
@@ -357,7 +367,7 @@ test('Contextual headings appear on phones for each group and every assigned rou
    }
   }
  }
- assert.equal(screens.size,29);
+ assert.equal(screens.size,28);
 });
 
 test('A7 introduces scoring, harder questions, stopping and privacy before the first answer',async()=>{

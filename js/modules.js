@@ -4,7 +4,6 @@ import {aerial} from './aerial.js';
 import {streetVote,streetChoices,streetQuestion,streetFrames,streetButtons} from './street.js';
 import {helmetExercise} from './helmets.js';
 import {followupExercise} from './followup.js';
-import {admissionsExercise} from './admissions.js';
 import {samplingFrame} from './sampling.js';
 import {netExercise} from './nets.js';
 import {sleepTimes,firstUse} from './sleep.js';
@@ -143,8 +142,6 @@ A7:{title:'The methodology challenge',startingScore:quizStart,stages:3,kind:'qui
  card:card('Cohorts and longitudinal surveys','Preserve follow-up and compare baseline predictors in retained and lost participants.','Inspect missingness by group and baseline prognosis, and assess sensitivity analyses.',nh([13]),'A small live sample cannot establish a population retention effect.')},
 A8:{...followupExercise,
  card:card('Longitudinal cohorts','Follow up all participants and prespecify analysis and sensitivity analyses for missing outcomes.','Check proportions and reasons for loss by group, outcome tracing and missing-data assumptions.',nh([11,13]),'Do not assume missing outcomes are all unfavourable in real studies.')},
-A10:{...admissionsExercise,questionTitle:'An Outbreak in a College Hostel',
- card:card('Hospital-based cross-sectional and case-control studies','Clarify referral and admission mechanisms; choose controls that represent the exposure distribution in the source population.','Ask how sampling through a hospital depends on both conditions.',nh([2,4],[2,4,5]),'This is one simplified form of Berkson selection, not a model of all hospital studies.')},
 A10B:{...helmetExercise,questionTitle:'Helmets and Leg Injuries',
  card:card('Hospital-based injury studies','Include riders who were not admitted. Link hospital data to a crash register that covers all riders in the study population.','Could helmet use and injury type both influence which riders entered the hospital sample?',nh([2,4],[2,4,5]),'The numbers are simulated. They cannot establish what helmets do to injury risk in real crashes.')},
 A11:activitySurvey,

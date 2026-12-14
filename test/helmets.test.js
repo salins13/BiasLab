@@ -10,9 +10,10 @@ import {summarize} from '../js/results.js';
 const m=modules.A10B,p=makePrompt(m,'All',0,{},defaults);
 const spoilers=/\b(?:20|30)\s*%|Berkson|collider|head\s+injur(?:y|ies)|\b80\s+riders/i;
 
-test('A10B asks one question after A10 and counts only valid votes',()=>{
- const order=Object.keys(modules),i=order.indexOf('A10');
- assert.deepEqual(order.slice(i,i+4),['A10','A10B','A11','B1']);
+test('A10B follows A8 and counts only valid votes',()=>{
+ const order=Object.keys(modules),i=order.indexOf('A8');
+ assert.ok(!order.includes('A10'));
+ assert.deepEqual(order.slice(i,i+4),['A8','A10B','A11','B1']);
  assert.equal(m.kind,'helmets');
  assert.equal(m.stages||1,1);
  assert.equal(p.fields.length,1);

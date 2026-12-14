@@ -41,9 +41,6 @@ export function workshopActions(state={},run,module,hasNext){
   const matched=!!state.result?.frame?.visual?.equal;
   return [['toggleHeads',module.comparisonLabels[Number(matched)]],restart,['teach','Teaching takeaway'],forward];
  }
- if(module.kind==='admissions'&&state.phase==='revealed'&&!state.teach&&state.frame<2){
-  return [['revealNext',state.frame===0?'Who was missing?':'Include all 16 students']];
- }
  if(module.kind==='nets'){
   if(state.phase==='closed')return canAdvance?[['stage','Show net use and reopen voting']]:[['show','Compare malaria risk']];
   if(state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Explain the difference']];
