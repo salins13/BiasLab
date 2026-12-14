@@ -30,7 +30,7 @@ const fixed=[
  [246,180],[230,181],[237,164],[198,169],[217,171],[199,184],[181,162],[180,190],[253,165],[171,200],
  [374,67],[414,109],[495,91],[433,132],[402,101],[478,73],[362,55],[461,135],[462,121],[432,68],
  [446,173],[421,186],[398,151],[460,187],[492,206],[498,182],[492,119],[470,167],
- [331,136],[361,135],[330,153],[316,148],[348,148],[347,125],[363,149],[347,100],[315,132],[341,180],[334,167],[328,94],
+ [361,135],[330,153],[316,148],[347,125],[363,149],[347,100],[315,132],[341,180],[334,167],[328,94],
  [157,270],[90,226],[83,241],[123,267],[138,240],[95,265],[124,286],
  [202,253],[227,278],[256,281],[229,241],[222,296],[312,327],[261,232],[244,235],[208,237],
  [403,281],[350,296],[381,320],[341,329],[312,223],[417,285],[380,267],[328,267],[403,336],[352,253],
@@ -43,7 +43,7 @@ export function hotspotMap(arm,stage=0){
 }
 function mapAlt(map){
  const context=map.lastYear?' The outlined ward is shaded '+(map.lastYear[focus]===38?'deep red for a higher':'pale yellow for a lower')+' total last year.':'';
- return 'Dengue cases in Kadalpuram. Each dot is one new dengue case this week. Ninety small dots are spread across ten wards. Twelve are in the outlined central ward, several close together. Other wards have between seven and ten dots.'+context;
+ return 'Dengue cases in Kadalpuram. Each dot is one new dengue case this week. The map shows '+map.dots.length+' dots across ten wards. The outlined central ward has ten dots, two near the top, six across the middle and two near the bottom. Other wards have between seven and ten dots.'+context;
 }
 const coast='M510,-5 508,12 505,27 509,39 521,58 527,59 525,70 522,75 526,84 521,95 517,110 525,133 531,146 531,160 526,172 522,187 521,205 525,214 531,219 532,225 531,232 532,242 538,255 537,272 543,294 551,320 554,335 567,357 580,382 584,405 660,410 660,-5Z';
 const river='M-12,197 10,196 25,190 40,192 56,205 80,212 93,213 116,204 131,206 146,216 170,219 185,217 204,224 222,224 245,211 267,212 290,215 305,211 326,202 346,205 365,218 379,221 390,221 407,218 417,222 424,230 441,234 464,224 478,226 496,235 506,235 521,228 536,227 550,229';

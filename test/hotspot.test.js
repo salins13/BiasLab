@@ -11,8 +11,9 @@ test('All readers see one set of current cases, then only the target ward’s hi
  assert.deepEqual(a,b);
  assert.ok(!('lastYear' in a.visual));
  const first=renderVisual(a.visual);
- assert.equal(circles(first).length,90);
- assert.equal(new Set(a.visual.dots.map(p=>p.join(','))).size,90);
+ assert.equal(circles(first).length,88);
+ assert.equal(new Set(a.visual.dots.map(p=>p.join(','))).size,88);
+ assert.match(first,/88 dots across ten wards\. The outlined central ward has ten dots/);
  assert.ok(circles(first).every(c=>c.includes('r="4.15"')));
  assert.equal(first.match(/data-ward="/g).length,10);
  assert.doesNotMatch(first,/Three dots are inside/);
@@ -45,7 +46,7 @@ test('All readers see one set of current cases, then only the target ward’s hi
  assert.deepEqual(a.fields[0].options,['Yes','No']);
  const reveal=renderVisual(modules.B10.frames[0].visual);
  assert.equal(reveal.match(/<svg /g).length,2);
- assert.equal(circles(reveal).length,circles(first).length*2);
+ assert.deepEqual(circles(reveal),[...circles(first),...circles(first)]);
  assert.match(reveal,/Higher total last year/);
  assert.match(reveal,/Lower total last year/);
  assert.doesNotMatch(reveal,/hotspot present|no hotspot|<table|correct/i);
