@@ -117,17 +117,20 @@ test('A10B presenter can advance all four frames and compare both scenarios with
   {stage:0,module:'A10B'},m,true
  ).map(([action])=>action);
  assert.equal(actions('closed')[0],'show');
+ for(const phase of ['open','closed'])assert.ok(!actions(phase).includes('restartHelmets'));
  for(const i of [0,1,2]){
   const buttons=actions('revealed',i);
   assert.equal(buttons[0],'revealNext');
+  assert.equal(buttons.includes('restartHelmets'),i>0);
   assert.ok(!buttons.includes('toggleHeads'));
  }
  for(const equal of [false,true]){
   const buttons=actions('revealed',3,equal);
-  for(const action of ['toggleHeads','teach','next'])assert.ok(buttons.includes(action));
+  for(const action of ['toggleHeads','restartHelmets','teach','next'])assert.ok(buttons.includes(action));
   assert.ok(!buttons.includes('revealNext'));
   const teaching=actions('revealed',3,equal,true);
   assert.ok(teaching.includes('back'));
+  assert.ok(teaching.includes('restartHelmets'));
   assert.ok(!teaching.includes('toggleHeads'));
  }
 });
@@ -169,6 +172,9 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
   await button.click({currentTarget:button});
   projector.refresh();phone.refresh();
   const state=read().state;
+  for(const screen of [phone.screen,projector.screen]){
+   assert.doesNotMatch(screen.innerHTML,/restartHelmets|Start explanation again/);
+  }
   if(state.phase==='closed'||state.phase==='revealed'){
    const text=phone.screen.innerHTML;
    assert.match(text,/Please look at the projector\./);
@@ -193,8 +199,12 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
  assert.equal((await click('close')).phase,'closed');
  async function check(id,stage,equal=false){
   const state=await click(id);
+  assert.equal(state.phase,'revealed');
+  assert.equal(state.turn,open.turn);
+  assert.equal(state.teach,false);
   assert.equal(state.frame,stage-1);
   assert.equal(state.result.frame.visual.equal,equal);
+  assert.equal(host.screen.innerHTML.includes('Start explanation again'),stage>1);
   for(const screen of screens){
    const html=screen.innerHTML;
    assert.equal((html.match(/data-rider=/g)||[]).length,80);
@@ -203,10 +213,22 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
   }
  }
  await check('show',1);
- for(const stage of [2,3,4])await check('revealNext',stage);
+ const first=read().state.result;
+ async function replay(){
+  await check('restartHelmets',1);
+  assert.deepEqual(read().state.result,first);
+  assert.deepEqual(read().answers,current.answers);
+  for(const stage of [2,3,4])await check('revealNext',stage);
+ }
+ await check('revealNext',2);
+ await replay();
+ await check('toggleHeads',4,true);
+ await replay();
  await check('toggleHeads',4,true);
  assert.ok((await click('teach')).teach);
  await check('back',4,true);
  await check('toggleHeads',4,false);
+ assert.ok((await click('teach')).teach);
+ await replay();
  assert.deepEqual(read().answers,current.answers);
 });

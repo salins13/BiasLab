@@ -26,11 +26,15 @@ export function workshopActions(state={},run,module,hasNext){
   return [['resample','Draw again'],['replaySample','Replay same draw'],['teach','Teaching takeaway'],
     ...(hasNext?[['next','Start next demonstration']]:[])];
  }
- if(module.kind==='helmets'&&state.phase==='revealed'&&!state.teach){
-  if(state.frame<module.frames.length-1)return [['revealNext',module.advanceLabels[state.frame]]];
+ if(module.kind==='helmets'&&state.phase==='revealed'){
+  const restart=['restartHelmets','Start explanation again'];
+  const forward=hasNext?['next','Start next demonstration']:['start','Start selected demonstration'];
+  if(state.teach)return [forward,['back','Back to results'],restart];
+  if(state.frame<module.frames.length-1){
+   return [['revealNext',module.advanceLabels[state.frame]],...(state.frame>0?[restart]:[])];
+  }
   const matched=!!state.result?.frame?.visual?.equal;
-  return [['toggleHeads',module.comparisonLabels[Number(matched)]],['teach','Teaching takeaway'],
-   ...(hasNext?[['next','Start next demonstration']]:[['start','Start selected demonstration']])];
+  return [['toggleHeads',module.comparisonLabels[Number(matched)]],restart,['teach','Teaching takeaway'],forward];
  }
  if(module.kind==='admissions'&&state.phase==='revealed'&&!state.teach&&state.frame<2){
   return [['revealNext',state.frame===0?'Who was missing?':'Include all 16 students']];
