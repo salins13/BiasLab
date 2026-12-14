@@ -218,6 +218,11 @@ async function presenter(){
     return;
    }
    const box=el('previewBox');
+   if(readOnce(p)){
+    box.innerHTML='<section class="preview"><p class="eyebrow">Participant preview</p><h2>'+escape(p.questionTitle)+'</h2><div id="previewStep">'+accountHTML(p)+'</div></section>';
+    bind('showQuestion',()=>{el('previewStep').innerHTML=formHTML(p,true);});
+    return;
+   }
    showScene(box,p?.visual,()=>{
     box.innerHTML=p?'<section class="preview"><p class="eyebrow">Participant preview'+(p.preselected?' · Example first answer is '+escape(p.preselected):'')+(p.duration?' · '+p.duration/1000+' seconds':'')+'</p>'+(p.questionTitle?'<h2>'+escape(p.questionTitle)+'</h2>':'')+(p.quiz?.previous?quizDecision(p.quiz,true):'')+(p.quiz?scorePanel(p.quiz):'')+'<p class="question-context">'+questionCaption(p)+'</p>'+(p.visual?'<div class="stimulus">'+renderVisual(p.visual,{motion:p.visual.kind==='cars'})+'</div>':'')+formHTML(p,true)+'</section>':'<p class="muted">This version does not receive a question at this step.</p>';
     if(p?.visual?.kind==='cars')mountCollision(box.querySelector('.stimulus'));
@@ -441,6 +446,13 @@ async function presenter(){
  if(sid)await attach(sid);else home();
 }
 
+// Keep B15's wire format intact for workshops already in progress.
+const readOnce=p=>p?.visual?.kind==='study'&&p.visual.name==='kiosk';
+function accountHTML(p,allowSkip=false){
+ return '<p class="question-context">'+questionCaption(p)+'</p><div class="stimulus">'+renderVisual(p.visual)+'</div>'+
+  '<p class="muted">Read the account carefully. It will disappear when you tap <strong>Show question</strong>.</p>'+
+  row(btn('Show question','showQuestion')+(allowSkip?btn('Skip','skipAccount',true):''));
+}
 function questionCaption(p){return escape(p.caption)+(p.captionStrong?' <strong>'+escape(p.captionStrong)+'</strong>':'');}
 function formHTML(p,preview=false,submitLabel='Submit answer'){return (preview?'<fieldset disabled class="preview-fields">':'<form id="answerForm">')+p.fields.map((f,i)=>'<fieldset class="question-field"><legend><strong>'+escape(f.text)+'</strong></legend>'+(f.hint?'<p class="muted" id="hint-'+i+'" style="margin:0 0 .5rem">'+escape(f.hint)+'</p>':'')+(f.type==='choice'?'<div class="answer-options '+(p.drinkRecall?'drinks-list':f.options.length===2?'answer-pair':'')+'">'+f.options.map((v,j)=>'<label class="choice"><input required type="radio" name="'+f.key+'" value="'+escape(v)+'" id="'+(preview?'preview-':'')+'f'+i+'_'+j+'"'+(p.preselected===v?' checked':'')+'><span>'+escape(v)+'</span></label>').join('')+'</div>'+(p.selectionHint?'<p class="muted" style="margin:.6rem 0 0">'+escape(p.selectionHint)+'</p>':''):f.type==='number'?'<input aria-label="'+escape(f.text)+'" '+(f.hint?'aria-describedby="hint-'+i+'" ':'')+'required name="'+f.key+'" type="number" inputmode="numeric" min="'+f.min+'" max="'+f.max+'" step="1">':'<input aria-label="'+escape(f.text)+'" name="'+f.key+'" maxlength="160" autocomplete="off">')+'</fieldset>').join('')+(preview?'</fieldset>':row('<button type="submit">'+escape(submitLabel)+'</button>'+btn('Skip','pass',true))+'</form>');}
 function quizIntro(){
@@ -611,7 +623,7 @@ function showQuestion(p,send,status,viewKey){
   app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+'<div id="drinks" class="drinks"></div>'+status);
   return mountDrinks(el('drinks'),send,error);
  }
- const hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
+ const once=readOnce(p),hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
  const pollClass=nets?'mn-poll':hospital?'hc-poll':'';
  const mode=preview?'Preview':local?'Rehearsal':'';
  const tag=mode?mode+' · ':'';
@@ -621,12 +633,29 @@ function showQuestion(p,send,status,viewKey){
   p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',p.questionTitle||modules.A7.title)+scorePanel(p.quiz):
   heading(mode,title||'Question');
  app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+(pollClass?'<div class="'+pollClass+'">':'')+questionHeading+
- (p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(p.visual?'<div class="stimulus" id="visual"></div>':'')+
+ (!once&&p.caption?'<p class="question-context">'+questionCaption(p)+'</p>':'')+(!once&&p.visual?'<div class="stimulus" id="visual"></div>':'')+
  '<div id="fields"></div>'+status+(pollClass?'</div>':''));
  const showFields=()=>{if(!active)return;el('fields').innerHTML=formHTML(p,false,preview?'Continue':'Submit answer');
  el('answerForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;const f=new FormData(e.target),v={};for(const x of p.fields)v[x.key]=x.type==='number'?Number(f.get(x.key)):clean(f.get(x.key));if(!valid(p,v)){error(new Error('Check your responses or skip this question.'));if(b)b.disabled=false;return;}try{await send(v);}catch(x){error(x);if(b?.isConnected)b.disabled=false;}};
  bind('pass',()=>send(SKIP));};
- if(isTimed&&!viewed){
+ if(once){
+  // Replace the entire account, including the illness cue, in one step.
+  // A preview uses just this history entry. Workshop attempts are scoped to the turn.
+  const shown=preview?history.state?.questionShown:sessionStorage.getItem(viewKey)==='1';
+  if(shown)showFields();
+  else{
+   el('fields').innerHTML=accountHTML(p,true);
+   bind('skipAccount',()=>send(SKIP));
+   bind('showQuestion',()=>{
+    if(!active)return;
+    if(preview)history.replaceState({...history.state,questionShown:true},'');
+    else sessionStorage.setItem(viewKey,'1');
+    showFields();
+    const question=el('fields').querySelector('legend');
+    if(question){question.tabIndex=-1;question.focus();}
+   });
+  }
+ }else if(isTimed&&!viewed){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // Prepare markup off screen. Animation and exposure still begin only on tap.
  let prepared;

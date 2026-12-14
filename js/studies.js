@@ -61,7 +61,7 @@ export const kioskInterview={
    '“Did you drink any water from that bottle?” Three of the six students with unclear reports in each group said yes. The apparent association disappeared.',
    visual('kiosk',3))
  ],
- presenterNote:'Keep the two versions private until voting closes. Compare the Yes percentages even if they are identical. The next two screens use fictional study records, separate from the audience votes.',
+ presenterNote:'Ask participants to read the account once and tap Show question. It disappears when the question opens. Keep the two versions private until voting closes. Compare the Yes percentages even if they are identical. The next two screens use fictional study records, separate from the audience votes.',
  card:review('Case-control studies and outbreak investigations',
   'Blind exposure assessors to illness status where feasible. Use a common coding rule and the same follow-up questions.',
   'Could an assessor’s knowledge of case status have influenced how they recorded past exposure?',[],[10,11],

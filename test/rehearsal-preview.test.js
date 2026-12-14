@@ -374,3 +374,48 @@ test('A7 introduces scoring, harder questions, stopping and privacy before the f
  assert.match(hostPreview.html(),/Final score · 3 points/);
  assert.match(hostPreview.html(),/0 of 3 answered/);
 });
+
+test('B15 shows the account first and removes both the statement and the illness label before answering',async()=>{
+ for(const [arm,cue] of [['A','developed diarrhoea'],['B','remained well']]){
+  const phone=await page('?role=preview&mode=local&exercise=B15&version='+arm);
+  const fields=phone.node('fields');
+  assert.ok(fields.innerHTML.includes(cue));
+  assert.match(fields.innerHTML,/I filled my bottle.*Show question/s);
+  assert.doesNotMatch(fields.innerHTML,/did the student drink|type="radio"|Cannot determine/);
+  const next=phone.node('showQuestion');
+  await next.click({currentTarget:next});
+  assert.doesNotMatch(phone.html()+fields.innerHTML,/I filled|diarrhoea|remained well|Interview record|Show question/i);
+  assert.match(fields.innerHTML,/did the student drink water from the kiosk\?/);
+  assert.deepEqual([...fields.innerHTML.matchAll(/type="radio" name="q" value="([^"]+)"/g)].map(x=>x[1]),['Yes','No','Cannot determine']);
+  await phone.node('pass').click({currentTarget:phone.node('pass')});
+  assert.match(phone.html(),/Preview complete/);
+ }
+});
+
+test('B15 survives a participant refresh, resets for a new turn and ignores an old button after closing',async()=>{
+ const store=new Map([['biaslab.participant.'+sid,'guest'],['biaslab.consent.'+sid,'1']]);
+ const session={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+ const link='?role=participant&mode=local&room='+sid;
+ const packet=makePrompt(modules.B15,'B',0,{},defaults);
+ const room={members:{guest:{joined:true}},packets:{guest:{r_0:packet,next_0:packet}},state:{phase:'open',turn:'r_0',step:1,activity:'B15'}};
+ const rooms=new Map([[key,JSON.stringify(room)]]);
+ const first=await page(link,rooms,session);
+ const next=first.node('showQuestion');
+ await next.click({currentTarget:next});
+ assert.match(first.node('fields').innerHTML,/Submit answer/);
+ assert.equal(JSON.parse(rooms.get(key)).answers,undefined);
+ const phone=await page(link,rooms,session);
+ const fields=phone.node('fields');
+ assert.match(fields.innerHTML,/did the student drink.*Submit answer/s);
+ assert.doesNotMatch(phone.html()+fields.innerHTML,/bottle|remained well|Show question/);
+ room.state.turn='next_0';
+ rooms.set(key,JSON.stringify(room));phone.events.storage();
+ assert.match(fields.innerHTML,/remained well.*I filled my bottle.*Show question/s);
+ const stale=phone.node('showQuestion');
+ room.state.phase='closed';
+ rooms.set(key,JSON.stringify(room));phone.events.storage();
+ await stale.click({currentTarget:stale});
+ assert.match(phone.html(),/Please look at the projector/);
+ assert.doesNotMatch(fields.innerHTML,/type="radio"/);
+ assert.equal(store.has('biaslab.viewed.'+sid+'.next_0'),false);
+});
