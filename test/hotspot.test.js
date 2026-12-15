@@ -59,6 +59,8 @@ test('The follow-up meal history changes only whether the student ate chicken bi
  assert.doesNotMatch(a.caption,/biryani|counter|exposure/i);
  const [yes,no]=['A','B'].map(g=>ask('B11',g,1,{0:{q:'No'}}));
  assert.match(yes.caption,/follow-up interview revealed that the student had eaten chicken biryani/);
+ assert.match(no.caption,/the student had not eaten chicken biryani/);
+ for(const followup of [yes,no])assert.doesNotMatch(followup.caption,/loose stools|vomited|24 hours/);
  assert.deepEqual({...no,caption:no.caption.replace('had not eaten','had eaten')},yes);
  assert.match(modules.B11.frames[0].text,/No in both rounds/);
 });

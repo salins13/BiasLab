@@ -35,7 +35,7 @@ export function quizCounts(room,run){
  return counts;
 }
 // Read the initial answer from the open slot until the dashboard saves it.
-// Both B8 and B10 ask Yes/No in both rounds. A missing or skipped follow-up
+// These exercises ask Yes/No in both rounds. A missing or skipped follow-up
 // never changes the first answer, even if the presenter closes mid-transition.
 function* followupEntries(room,run){
  const turn=run.id+'_0',history=room.answers?.[progressKey(run.id)];
@@ -247,7 +247,7 @@ export function simulateFollowup(run,ids,room,mode){
   const record=followupHistory(run.module,run.assign[uid],answer.q);
   if(record){
    updates['answers/'+progressKey(run.id)+'/'+uid]=record;
-   const yesRate=run.module==='B10'?.5:.4;
+   const yesRate=run.module==='B8'?.4:.5;
    updates[slot]=stepSubmission(2,rand()<(mode==='sparse'?.5:.1)?SKIP:{q:rand()<yesRate?'Yes':'No'});
   }else updates[slot]=stepSubmission(1,answer);
  }

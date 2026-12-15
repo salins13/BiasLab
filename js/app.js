@@ -17,7 +17,7 @@ import {localStore,firebaseStore,code} from './store.js';
 import {consent} from './entry.js';
 import {decodePrompt,phoneState} from './packets.js';
 import {quizPath,quizAdvances,quizPromptFor} from './challenge.js';
-import {selfPaced,supportsSelfPacing,hasFollowup,progressKey,progressForTurn,stepSubmission,readFollowup} from './progress.js';
+import {selfPaced,supportsSelfPacing,hasFollowup,pairedFollowup,progressKey,progressForTurn,stepSubmission,readFollowup} from './progress.js';
 import {isNeighbourhood,prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
@@ -366,9 +366,11 @@ async function presenter(){
  if(selfPaced(r)){
   if(hasFollowup(r.module)){
    const {complete,pending,skipped}=followupCounts(room,r);
-   el('stats').textContent=r.module==='B10'
-    ?eligible.length+' joined · '+complete+' answered both maps · '+pending+(phase==='open'?' on the coloured map':' left the second map unfinished')+' · '+skipped+' skipped'
-    :eligible.length+' joined · '+(complete+skipped)+' complete (includes skips) · '+pending+(phase==='open'?' answering follow-up':' incomplete follow-ups');
+   if(pairedFollowup(r.module)){
+    const map=r.module==='B10',unit=map?'map':'question';
+    const pendingLabel=phase==='open'?(map?'on the coloured map':'on the second question'):'left the second '+unit+' unfinished';
+    el('stats').textContent=eligible.length+' joined · '+complete+' answered both '+unit+'s · '+pending+' '+pendingLabel+' · '+skipped+' skipped';
+   }else el('stats').textContent=eligible.length+' joined · '+(complete+skipped)+' complete (includes skips) · '+pending+(phase==='open'?' answering follow-up':' incomplete follow-ups');
    return;
   }
   const {inProgress,finished,stopped}=quizCounts(room,r);
@@ -646,7 +648,7 @@ async function participant(){
   if(answer){
    const item=parse(answer);
    // The saved judgement and cleared slot can arrive in either order.
-   const advancing=level===1&&!item?.skip&&(state.activity==='B10'||(item?.q==='No'&&packets[t].a===1));
+   const advancing=level===1&&!item?.skip&&(pairedFollowup(state.activity)||(item?.q==='No'&&packets[t].a===1));
    if(item?.level!==level||advancing){
     app.innerHTML=panel('<p role="status">Saving your answer…</p>'+status);
    }else app.innerHTML=waiting('Response recorded',item.skip?'You skipped this question.':'Your answer was submitted.');

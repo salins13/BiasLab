@@ -216,7 +216,7 @@ B11:{title:'Food poisoning in a medical college hostel',questionTitle:'Investiga
   const rule='For this investigation, a case is a student who had three or more loose stools within 24 hours.';
   const symptoms='A student had two loose stools and vomited once during that period.';
   const context=s?'A follow-up interview revealed that the student had '+(a==='A'?'':'not ')+'eaten chicken biryani from the food counter suspected to be the source of the outbreak.':'A food poisoning outbreak is being investigated in a medical college hostel.';
-  return p([q(s?'Based on this additional information, would you classify the student as a case?':'Would you classify this student as a case?',yn)],{caption:[context,rule,symptoms].join('\n\n')});
+  return p([q(s?'Based on this additional information, would you classify the student as a case?':'Would you classify this student as a case?',yn)],{caption:s?context:[context,rule,symptoms].join('\n\n')});
  },
  frames:[{title:'Did the meal history change your decision?',showOnDashboard:true,
   text:'The correct answer is No in both rounds. The student had two loose stools. Vomiting does not count as a third loose stool under this definition.\n\nGroup A heard that the student ate the biryani. Group B heard that the student did not. If knowing who ate the suspected food makes investigators more likely to label those students as cases, the food can appear more strongly linked to illness than it really is. This is differential misclassification of the outcome.'}],

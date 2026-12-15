@@ -275,3 +275,47 @@ test('B10 opens each coloured ward map independently and pairs only completed ju
   assert.doesNotMatch(phone.screen(),/ward-map|Paired n|<table/);
  }
 });
+
+test('B11 opens the assigned meal history after either answer without repeating the case details',async t=>{
+ const users=['one','two','three','four'];
+ const {host,projector,phones,run,room,sync,tab}=await startWorkshop(t,'B11',users);
+ const {assign}=room().run;
+ const group=arm=>phones.filter((_,i)=>assign[users[i]]===arm);
+ const [ate,skipFirst]=group('A'),[didNotEat,skipSecond]=group('B');
+ function checkFollowup(phone,meal){
+  assert.match(phone.screen(),meal);
+  const fields=phone.node('fields').innerHTML;
+  assert.match(fields,/Based on this additional information/);
+  assert.doesNotMatch(phone.screen()+fields,/loose stools|24 hours|vomited| checked/);
+ }
+ await ate.answer('No');
+ await skipFirst.click('pass');
+ await sync();
+ checkFollowup(ate,/had eaten chicken biryani/);
+ assert.doesNotMatch(skipFirst.screen(),/biryani|id="fields"/);
+ assert.match(didNotEat.screen(),/three or more loose stools.*two loose stools and vomited once/s);
+ assert.doesNotMatch(didNotEat.screen(),/biryani/);
+
+ const i=phones.indexOf(ate);
+ phones[i]=await tab('participant',users[i]);
+ checkFollowup(phones[i],/had eaten chicken biryani/);
+ await phones[i].answer('Yes');
+ await didNotEat.answer('Yes');
+ await skipSecond.answer('No');
+ await sync();
+ checkFollowup(didNotEat,/had not eaten chicken biryani/);
+ checkFollowup(skipSecond,/had not eaten chicken biryani/);
+ await didNotEat.answer('No');
+ await skipSecond.click('pass');
+ await sync();
+ assert.doesNotMatch(projector.screen(),/biryani|Paired n/);
+ await host.click('close');
+ assert.doesNotMatch(host.screen(),/id="stage"/);
+ await host.click('show');
+ const summary=room().exports[run].summary;
+ assert.equal(summary.total,3);
+ assert.deepEqual(summary.table.rows,[
+  ['Ate chicken biryani',1,'0/1 · 0%','1/1 · 100%','1/1 · 100%','—'],
+  ['Did not eat chicken biryani',1,'1/1 · 100%','0/1 · 0%','—','1/1 · 100%']
+ ]);
+});
