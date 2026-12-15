@@ -828,6 +828,49 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .projector .stimulus:has(.study-smoking){max-width:min(820px,100vh)}
 .projector .stimulus:has(.study-coffee,.study-factory){max-width:min(760px,85vh)}
 .projector .panel:has(.study-chart) details{font-size:.82em}
+.projector .stimulus:has(.coffee-weights){max-width:1240px}
+.projector .panel:has(.coffee-weights) h1{font-size:1.52em}
+.projector .panel:has(.coffee-weights) .study-explanation{text-wrap:balance}
+.coffee-weights,.coffee-ratios{font-size:clamp(13px,1.59cqw,20px);background:white}
+.coffee-weights{min-width:520px}
+.coffee-weights caption{text-align:left;background:transparent;padding-bottom:.6em;color:#405766}
+.coffee-weights caption strong{color:var(--teal)}
+.coffee-weights :is(th,td){text-align:center;padding:.44em .3em}
+.coffee-weights .coffee-risk+.coffee-risk{border-left:1px solid #cde5de}
+.coffee-weights thead{background:#18344b;color:white}
+.coffee-weights thead th+th{border-left:1px solid #ffffff38}
+.coffee-weights th[scope=row]{text-align:left;padding-left:.6em}
+.coffee-weights td{white-space:nowrap}
+.coffee-weights .coffee-weight{background:#e6f0fa;color:#204e7c}
+.coffee-weights .coffee-risk{background:#e9f6f2;color:#075347}
+.coffee-weights tfoot{background:#eef3f6;font-weight:750}
+.coffee-weights tfoot td:nth-last-child(-n+2){background:#cdece3;color:#064e44}
+.coffee-ratios{display:grid;grid-template-columns:1fr 1.2fr 1.3fr;text-align:center;margin:.7em 0 0}
+.coffee-ratios div{display:grid;align-content:space-between;gap:.32em;padding:.5em .25em;background:#f1f5f7}
+.coffee-ratios div+div{border-left:2px solid white}
+.coffee-ratios div:last-child{background:var(--teal);color:white}
+.coffee-ratios dt{font-weight:650}
+.coffee-ratios dd{margin:0}
+.coffee-ratios strong{font-size:1.18em;white-space:nowrap}
+@container(max-width:930px){
+ .coffee-weights thead th[rowspan]{width:16%}
+ .coffee-weights td :is(span,strong){display:block}
+ .coffee-weights :is(th,td){padding:.36em .22em}
+}
+@container(max-width:575px){
+ .coffee-ratios{grid-template-columns:1fr}
+ .coffee-ratios div{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.6em;padding:.55em}
+ .coffee-ratios div+div{border:0;border-top:2px solid white}
+ .coffee-ratios dd{white-space:nowrap}
+ .coffee-weights caption{max-width:100cqw;position:sticky;left:0}
+ .coffee-weights th[scope=row]{position:sticky;left:0;background:#f3f7f9}
+ .coffee-weights thead tr:first-child th:first-child{position:sticky;left:0;background:#18344b}
+}
+@media(prefers-reduced-motion:no-preference){
+ .study-animate .coffee-weight{animation:coffee-highlight .95s ease-out backwards}
+ .study-animate .coffee-risk{animation:coffee-highlight .95s .85s ease-out backwards}
+}
+@keyframes coffee-highlight{0%{background:white}40%{background:#ffedc1}}
 @container(max-width:460px){
  .study-table th,.study-table td{padding:.45em .1em}
  .study-title{font-size:15px}

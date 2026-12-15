@@ -87,13 +87,43 @@ test('B15 keeps the statement identical and excludes skips and invalid answers f
  assert.equal(studyExplanation({visual:{name:'kiosk',stage:2},text:'Simulated study'}),modules.B15.frames[0].text);
  assert.doesNotMatch(JSON.stringify(modules.B15),/odds ratio|simulated study|show how coding changes/i);
 });
-test('C2 uses a common distribution and D2 reveals no future event counts during voting',()=>{
- assert.match(renderVisual(prompt('C2').visual),/47 \/ 1,000.*23 \/ 1,000.*2\.04/);
- assert.match(chart('C2'),/40 \/ 400.*10 \/ 100.*10%/);
+// Ignore line breaks and emphasis inside a cell, but verify each group's calculation.
+const compact=html=>html.replace(/<[^>]*>|&nbsp;|\s/g,'');
+function checkCoffeeWeights(html){
+ const text=compact(html);
+ assert.doesNotMatch(html,/study-mix/);
+ assert.doesNotMatch(text,/expectedcases|standardisednumberofpeople|25\/250/i);
+ const headers='Observed cases / total (risk) Standard weight Weighted risk Coffee No coffee Coffee No coffee';
+ assert.ok(text.includes(compact(headers)),headers);
+ const rows=[...html.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs)].map(([,row])=>
+  [...row.matchAll(/<t[hd]\b[^>]*>(.*?)<\/t[hd]>/gs)].map(([,cell])=>compact(cell)));
+ for(const [label,coffee,noCoffee,weight,contribution] of [
+  ['Never','5/500(1%)','5/500(1%)','1,000/2,000=0.50','0.50×1%=0.5%'],
+  ['Lighter','2/100(2%)','8/400(2%)','500/2,000=0.25','0.25×2%=0.5%'],
+  ['Heavier','40/400(10%)','10/100(10%)','500/2,000=0.25','0.25×10%=2.5%'],
+  ['Total','47/1,000(4.7%)','23/1,000(2.3%)','1.00','3.5%']
+ ]){
+  const row=rows.find(cells=>cells[0]?.startsWith(label));
+  assert.deepEqual(row?.slice(1),[coffee,noCoffee,weight,contribution,contribution],label);
+ }
+ for(const calculation of [
+  'Crude RR 4.7% ÷ 2.3% = 2.04',
+  'Adjusted for smoking status 4.7% ÷ 2.3% = 2.04',
+  'Adjusted for smoking intensity 3.5% ÷ 3.5% = 1.00'
+ ])assert.ok(text.includes(compact(calculation)),calculation);
+}
+test('C2 applies pooled weights to the original coffee and no-coffee risks',()=>{
+ assert.equal(modules.C2.frames.length,2);
+ const initial=compact(renderVisual(prompt('C2').visual)),observed=chart('C2');
+ assert.match(initial,/47\/1,000.*23\/1,000.*2\.04/);
  assert.match(prompt('C2').caption,/The analysis adjusted for smoking status\.$/);
- assert.doesNotMatch(renderVisual(prompt('C2').visual),/intensity|3\.5%|1\.00/);
- assert.match(chart('C2',1),/25 \/ 250.*25 \/ 250.*5 \+ 5 \+ 25 = 35 expected cases per 1,000/);
- assert.match(chart('C2',1),/1\.00.*RR adjusted for smoking intensity = 3\.5% ÷ 3\.5%/);
+ assert.doesNotMatch(initial,/intensity|3\.5%|1\.00/i);
+ assert.match(observed,/study-mix/);
+ assert.match(compact(observed),/40\/400.*10\/100.*10%/);
+ assert.doesNotMatch(compact(observed),/3\.5%|1\.00/);
+ checkCoffeeWeights(chart('C2',1));
+});
+test('D2 reveals no future event counts during voting',()=>{
  const factory=prompt('D2');
  assert.equal(factory.caption,'A factory introduced a new chemical to the manufacturing pathway. Researchers followed 10,000 newly exposed workers and 10,000 comparable unexposed workers. All attended the six-month assessment.');
  assert.equal(factory.fields[0].text,'Do these results rule out a difference in cancer risk?');
@@ -219,6 +249,7 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
      assert.doesNotMatch(html,/Audience votes|id="revealNext"|simulated study|odds ratio/i);
     }else assert.match(pane.html(),/Audience votes/);
     if(id==='A11')assert.match(pane.html(),/16 of all 40 doctors met the target.*Only 4 of the other 24/s);
+    if(id==='C2'&&i===1)checkCoffeeWeights(pane.html());
    }
    if(f.visual.value!==undefined){
     const path='state/result/frame/visual/value';

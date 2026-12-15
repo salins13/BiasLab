@@ -81,10 +81,10 @@ export const coffeeStudy={
    'Four times as many coffee drinkers smoked heavily. Within each smoking category, both groups had the same risk of lung cancer. What would happen if the two groups had the same mix of smokers?',
    visual('coffee',1)),
   reveal('What is the risk ratio after adjusting for smoking intensity?',
-   'Adjusting for smoking status alone left the risk ratio at 2.04. When we gave both groups the same distribution of smoking intensity, the risk ratio fell to 1.00. This illustrates residual confounding.',
+   'Half of each group smoked, but more coffee drinkers smoked heavily. Adjusting for smoking status alone left residual confounding.',
    visual('coffee',2))
  ],
- presenterNote:'Compare coffee drinkers with non-drinkers. Both groups have 50% smokers. Apply the pooled smoking distribution to each group and add the expected cases. Ask participants to divide the two risks.',
+ presenterNote:'Start with heavier smokers. There were 400 in the coffee group and 100 in the other group, so their weight is 500/2,000 = 0.25. Multiply each group’s 10% risk by 0.25. Add the three contributions in each column (0.5% + 0.5% + 2.5% = 3.5%), then divide the two risks.',
  card:review('Observational cohort and case-control studies',
   'Measure important confounders in enough detail and model their relationships with the outcome appropriately.',
   'Which smoking variables were measured and how were they included in the analysis?',[14],[12],

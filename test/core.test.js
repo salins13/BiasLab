@@ -24,7 +24,10 @@ test('All 30 workshop steps have prompts, renderable stages, and valid NHLBI map
     assert.equal((report.match(/class="fu-meter"/g)||[]).length,2);
    }else if(p.visual)assert.match(renderVisual(p.visual),/<svg/);
   }
-  for(const f of m.frames)if(f.visual)assert.match(renderVisual(f.visual),/<svg/);
+  for(const f of m.frames)if(f.visual){
+   const weightedTable=id==='C2'&&f.visual.stage===2;
+   assert.match(renderVisual(f.visual),weightedTable?/<table class="coffee-weights">/:/<svg/,id);
+  }
   for(const k of ['obs','cc'])for(const i of m.card.items[k])assert.ok(itemNotes[k][i],id);
  }
 });

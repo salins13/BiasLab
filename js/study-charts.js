@@ -86,24 +86,58 @@ function kiosk(){
 const categories=['Never','Lighter','Heavier'];
 const risks=[1,2,10];
 const mix=[[500,100,400],[500,400,100]];
-const pooled=mix[0].map((n,i)=>(n+mix[1][i])/2);
+const sum=values=>values.reduce((a,b)=>a+b,0);
+const count=n=>n.toLocaleString('en-US');
 function coffee({stage}){
- const names=['Coffee','No coffee'],standard=stage===2;
- const values=standard?[pooled,pooled]:mix;
- const cases=values.map(group=>group.map((n,i)=>risks[i]*n/100));
- const totals=cases.map(counts=>counts.reduce((a,b)=>a+b,0));
- const rates=totals.map((total,i)=>100*total/values[i].reduce((a,b)=>a+b,0));
- const rr=result(ratio(...rates),standard?'RR adjusted for smoking intensity = '+rates.map(p=>p.toFixed(1)+'%').join(' ÷ '):'Crude risk ratio');
+ const names=['Coffee','No coffee'];
+ const cases=mix.map(group=>group.map((n,i)=>risks[i]*n/100));
+ const sizes=mix.map(sum),totals=cases.map(sum);
+ const rates=totals.map((total,i)=>100*total/sizes[i]);
+ if(stage===2)return coffeeWeights(cases,sizes,totals,rates);
+ const rr=result(ratio(...rates),'Crude risk ratio');
  if(!stage)return title('New lung cancer diagnoses')+two(...names.map((name,i)=>
-  tile(i?'person':'cup',name,totals[i]+' / 1,000','50% smoked')))+rr;
- const segment=(n,i)=>`<span class="${['grey','blue','amber'][i]}" style="width:${n/10}%">${n}</span>`;
- const bars=values.map((group,i)=>`<div class="study-mix"><strong>${names[i]}</strong><div aria-hidden="true">${group.map(segment).join('')}</div></div>`).join('');
+  tile(i?'person':'cup',name,totals[i]+' / '+count(sizes[i]),'50% smoked')))+rr;
+ const bars=mix.map((group,g)=>{
+  const segment=(n,i)=>`<span class="${['grey','blue','amber'][i]}" style="width:${100*n/sizes[g]}%">${n}</span>`;
+  return `<div class="study-mix"><strong>${names[g]}</strong><div aria-hidden="true">${group.map(segment).join('')}</div></div>`;
+ }).join('');
  const row=(a,b,c,d)=>`<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
- const rows=categories.map((name,i)=>row(name,...values.map((v,g)=>cases[g][i]+' / '+v[i]),risks[i]+'%')).join('');
- return title(icon('cup')+(standard?'Standardised':'Observed')+' number of people by smoking intensity')+
+ const rows=categories.map((name,i)=>row(name,...mix.map((v,g)=>cases[g][i]+' / '+v[i]),risks[i]+'%')).join('');
+ return title(icon('cup')+'Observed number of people by smoking intensity')+
   bars+legend(key('grey','Never'),key('blue','Lighter'),key('amber','Heavier'))+
-  `<table class="study-table"><caption>${standard?'Expected':'Observed'} cases / people in each category</caption><thead><tr><th>Smoking</th><th>Coffee</th><th>No coffee</th><th>Risk in both</th></tr></thead><tbody>${rows}</tbody></table>`+
-  (standard?legend('<strong>'+cases[0].join(' + ')+' = '+totals[0]+' expected cases per 1,000 in each group</strong>'):'')+rr;
+  `<table class="study-table"><caption>Observed cases / people in each category</caption><thead><tr><th>Smoking</th><th>Coffee</th><th>No coffee</th><th>Risk in both</th></tr></thead><tbody>${rows}</tbody></table>`+rr;
+}
+
+function coffeeWeights(cases,sizes,totals,rates){
+ const population=sum(sizes);
+ const pooled=categories.map((_,i)=>sum(mix.map(group=>group[i])));
+ const weights=pooled.map(n=>n/population);
+ // Smoking status combines lighter and heavier smokers into a single category.
+ const status=cases.map(([never,...smokers],g)=>
+  weights[0]*100*never/mix[g][0]+(1-weights[0])*100*sum(smokers)/(sizes[g]-mix[g][0]));
+ const weighted=cases.map((group,g)=>group.map((n,i)=>weights[i]*100*n/mix[g][i]));
+ const adjusted=weighted.map(sum);
+ const observed=(n,total,risk)=>`<td>${count(n)}/${count(total)} <span>(${risk}%)</span></td>`;
+ const rows=categories.map((name,i)=>{
+  const weight=weights[i].toFixed(2);
+  return `<tr><th scope="row">${name}</th>
+   ${cases.map((group,g)=>observed(group[i],mix[g][i],risks[i])).join('')}
+   <td class="coffee-weight">${count(pooled[i])}/${count(population)} <strong>= ${weight}</strong></td>
+   ${weighted.map(group=>`<td class="coffee-risk">${weight} × ${risks[i]}% <strong>= ${group[i].toFixed(1)}%</strong></td>`).join('')}
+  </tr>`;
+ }).join('');
+ const comparison=(label,values)=>`<div><dt>${label}</dt><dd>${values.map(n=>n.toFixed(1)+'%').join(' ÷ ')} <strong>= ${ratio(...values)}</strong></dd></div>`;
+ return `<div class="scroll" role="region" aria-label="Smoking intensity calculations" tabindex="0"><table class="coffee-weights">
+  <caption><strong>Direct standardisation</strong> · Each weight is the share of all ${count(population)} participants in that smoking category.</caption>
+  <colgroup></colgroup><colgroup span="2"></colgroup><colgroup></colgroup><colgroup span="2"></colgroup>
+  <thead><tr><th scope="col" rowspan="2">Smoking intensity</th><th scope="colgroup" colspan="2">Observed cases / total (risk)</th>
+   <th scope="col" rowspan="2">Standard weight</th><th scope="colgroup" colspan="2">Weighted risk</th></tr>
+   <tr><th scope="col">Coffee</th><th scope="col">No coffee</th><th scope="col">Coffee</th><th scope="col">No coffee</th></tr></thead>
+  <tbody>${rows}</tbody>
+  <tfoot><tr><th scope="row">Total</th>${totals.map((n,g)=>observed(n,sizes[g],rates[g].toFixed(1))).join('')}
+   <td>${sum(weights).toFixed(2)}</td>${adjusted.map(n=>`<td>${n.toFixed(1)}%</td>`).join('')}</tr></tfoot>
+ </table></div>
+ <dl class="coffee-ratios">${comparison('Crude RR',rates)}${comparison('Adjusted for smoking status',status)}${comparison('Adjusted for smoking intensity',adjusted)}</dl>`;
 }
 
 const times=['6 months','5 years','10 years','20 years'];
