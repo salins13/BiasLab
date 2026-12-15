@@ -80,7 +80,7 @@ function missingAircraftComparison(){
     const dots = records.flatMap((marks,i)=>marks.map(([cx,cy])=>
       `<circle data-mark="${zones[i].id}" cx="${cx}" cy="${cy}" r="5" fill="#b31b26" stroke="white" stroke-width="1.3"/>`
     )).join('');
-    return `<g transform="translate(${x} 48)">
+    return `<g transform="translate(${x} 6)">
       <rect width="240" height="195" rx="8" fill="#ffffff" stroke="#bec7c8"/>
       <text x="120" y="25" text-anchor="middle" font-size="19" font-weight="700">${label}</text>
       <g transform="translate(3 33) scale(.468)">
@@ -90,18 +90,17 @@ function missingAircraftComparison(){
   }).join('');
   const columns = zones.map((zone,i)=>{
     const x=[260,390,463][i], observed=zone.marks.length, missing=hypotheticalMarks[i].length;
-    return `<g text-anchor="middle"><text x="${x}" y="276" font-size="15" font-weight="700">${zone.name}</text>
-      <text x="${x}" y="304">${observed}</text><text x="${x}" y="331">${missing}</text>
-      <text x="${x}" y="363" font-weight="700">${observed+missing}</text></g>`;
+    return `<g text-anchor="middle"><text x="${x}" y="234" font-size="15" font-weight="700">${zone.name}</text>
+      <text x="${x}" y="262">${observed}</text><text x="${x}" y="289">${missing}</text>
+      <text x="${x}" y="321" font-weight="700">${observed+missing}</text></g>`;
   }).join('');
   return `<g font-family="system-ui,sans-serif" fill="#173648">
-    <rect width="500" height="378" fill="#ffffff"/>
-    <text x="250" y="30" text-anchor="middle" font-size="22" font-weight="700">One simulated damage pattern</text>
+    <rect width="500" height="336" fill="#ffffff"/>
     ${panels}<g font-size="17">
-    <rect x="7" y="340" width="486" height="34" rx="5" fill="#deebe7"/>
-    <text x="17" y="276" font-weight="700">Damage marks</text>
-    <text x="17" y="304">Returned planes</text><text x="17" y="331">Missing planes</text>
-    <text x="17" y="363" font-weight="700">All planes</text>${columns}</g></g>`;
+    <rect x="7" y="298" width="486" height="34" rx="5" fill="#deebe7"/>
+    <text x="17" y="234" font-weight="700">Damage marks</text>
+    <text x="17" y="262">Returned planes</text><text x="17" y="289">Missing planes</text>
+    <text x="17" y="321" font-weight="700">All planes</text>${columns}</g></g>`;
 }
 
 const comparisonAlt = 'Simulated comparison. In engines and cockpit, wings, and tail order, returned planes have '+

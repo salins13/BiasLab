@@ -102,7 +102,7 @@ case 'cars':{
  return svg(collisionScene(v.showStar,motion), alt, 230);
 }
 case 'art':return svg(painting(),'Broad strokes of deep blue and vermilion meet on a textured cream background, crossed by fine curved lines.',294.19);
-case 'missingAircraft':return svg(missingAircraftComparison(),comparisonAlt,378);
+case 'missingAircraft':return svg(missingAircraftComparison(),comparisonAlt,336);
 case 'aircraft':s+=aircraftScene(v.reveal);break;
 case 'street':return renderStreet(v,motion);
 case 'building':s+=survivorScene(v);break;
