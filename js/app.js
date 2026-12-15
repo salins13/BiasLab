@@ -157,7 +157,7 @@ function dashboardReveal(st){
 }
 function summaryHTML(s){if(!s)return '';let html=displayTable(s.table)+Object.values(asObj(s.extraTables)).map(t=>'<h3>'+escape(t.title)+'</h3>'+displayTable(t)).join('');
  const bars=Object.values(asObj(s.bars));if(bars.length)html+='<details><summary>Show response distribution</summary>'+bars.map(([name,n,p])=>'<div><span>'+escape(name)+' · '+escape(n)+' ('+escape(fmt(p))+'%)</span><div class="bar" style="width:'+Math.max(0,Math.min(100,Number(p)||0))+'%"></div></div>').join('')+'</details>';
- const clouds=Object.values(asObj(s.clouds));if(clouds.length)html+='<div class="grid">'+clouds.map(c=>panel('<h3>'+escape(c.group)+'</h3><p>Analyzable responses: '+escape(c.n??'suppressed')+' / '+escape(c.offered??'suppressed')+' assigned<br>Recall any food: '+escape(c.remember)+'<br>Mean items: '+escape(c.meanItems)+'</p><div class="cloud">'+Object.values(asObj(c.terms)).map(([w,p])=>'<span style="font-size:'+(.9+Math.sqrt(Number(p)/100)*1.9)+'em">'+escape(w)+' <small>'+fmt(p)+'%</small></span>').join('')+'</div>')).join('')+'</div>';return html;}
+ const clouds=Object.values(asObj(s.clouds));if(clouds.length)html+='<div class="grid">'+clouds.map(c=>panel('<h3>'+escape(c.group)+'</h3><p>Analyzable responses: '+escape(c.n??'—')+' / '+escape(c.offered??'—')+' assigned<br>Recall any food: '+escape(c.remember)+'<br>Mean items: '+escape(c.meanItems)+'</p><div class="cloud">'+Object.values(asObj(c.terms)).map(([w,p])=>'<span style="font-size:'+(.9+Math.sqrt(Number(p)/100)*1.9)+'em">'+escape(w)+' <small>'+fmt(p)+'%</small></span>').join('')+'</div>')).join('')+'</div>';return html;}
 function teachingHTML(card,ref){if(!card)return '';return '<p><strong>Designs</strong> · '+escape(card.design)+'</p><p><strong>Prevent or minimize</strong> · '+escape(card.prevent)+'</p><p><strong>Review the report</strong> · '+escape(card.review)+'</p><p><strong>Qualification</strong> · '+escape(card.caveat)+'</p>'+
  [['obs','Observational cohort / cross-sectional'],['cc','Case-control']].map(([k,n])=>{const ids=Object.values(asObj(card.items?.[k]));return ids.length?'<p><strong>NHLBI '+n+'</strong> · '+ids.map(i=>'Q'+i+' '+escape(itemNotes[k][i])).join(' · ')+'</p>':'';}).join('')+
  '<p class="muted">Use design-appropriate judgment. Not reported, cannot determine and not applicable are distinct. Do not count Yes / No boxes as a score.</p>'+
@@ -462,7 +462,7 @@ async function presenter(){
   // Freeze submissions before counting so a vote arriving at close is included.
   const final=await backend.get(sid);
   if(final.state.phase!=='closed'||final.state.turn!==live.state.turn)return;
-  const summary=summarize(modules[id],final,final.run,local);
+  const summary=summarize(modules[id],final,final.run);
   await backend.patch(sid,{'state/votes':projectorSummary(summary),['exports/'+final.run.id]:{module:id,title:modules[id].title,summary}});
  }
  }
@@ -470,7 +470,7 @@ async function presenter(){
  if(selfPaced(r)||live.state.phase!=='closed'||r.stage>=(m.stages||1))throw new Error('Close the current question first.');
  if(m.kind==='reverse'&&!Object.values(roundData(live,r,0)).some(v=>v?.q==='Yes'))return reveal(0);
  await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,activity:r.module,...(r.module==='C1'?{poll:r.module}:{})}});}
- async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r,local);let frame=m.frames[i];
+ async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r);let frame=m.frames[i];
  if(m.kind==='study'&&live.state.frame===i&&live.state.result?.frame?.visual?.kind==='study'){
   frame=live.state.result.frame;
  }

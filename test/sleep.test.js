@@ -4,13 +4,14 @@ import {SKIP} from '../js/core.js';
 import {modules,makePrompt,defaults} from '../js/modules.js';
 import {summarize,simulateFollowup,roundData,followupCounts} from '../js/results.js';
 import {workshopActions} from '../js/presentation.js';
+import {sleepFrame} from '../js/sleep.js';
 
 const m=modules.D1;
 const [short,medium,long,unknown]=['Less than 15 minutes','15–30 minutes','More than 30 minutes','Cannot remember'];
 const prompt=(stage,answer)=>makePrompt(m,'All',stage,{0:answer},defaults);
 const first=(q,latency)=>({q,latency});
 
-function report(rows,{stage=1,mock=true}={}){
+function report(rows,{stage=1}={}){
  const room={answers:{d_0:{},d_1:{}},packets:{}};
  const run={id:'d',module:'D1',stage,assign:{}};
  rows.forEach(([answer,reason],i)=>{
@@ -24,7 +25,7 @@ function report(rows,{stage=1,mock=true}={}){
   room.packets[id].d_1=follow;
   room.answers.d_1[id]=JSON.stringify(reason===SKIP?SKIP:{q:follow.fields[0].options[reason]});
  });
- return summarize(m,room,run,mock);
+ return summarize(m,room,run);
 }
 
 test('D1 invites only people who used their phone, even if they forgot the time to sleep',()=>{
@@ -61,23 +62,27 @@ test('D1 timing uses only linked follow-ups from phone users who took over 30 mi
  assert.ok(!report(users,{stage:0}).extraTables?.length);
 });
 
-test('D1 protects both live cells if either count is small, and releases balanced rows',()=>{
+test('D1 shows small live counts, distinguishing a zero count from an empty group',()=>{
  const row=(q,latency,n)=>Array.from({length:n},()=>[first(q,latency)]);
- const small=report(row('Yes',medium,1),{mock:false});
- assert.equal(small.total,null);
- assert.deepEqual(small.table.rows,[['Yes','Suppressed','Suppressed'],['No','—','—']]);
+ const small=report(row('Yes',medium,1));
+ assert.equal(small.total,1);
+ assert.deepEqual(small.table.groupSizes,[1,0]);
+ assert.deepEqual(small.table.rows,[['Yes','1 (100%)','0 (0%)'],['No','—','—']]);
+ assert.equal(sleepFrame(m.frames[1],1,small).table,undefined);
  const r=report([...row('Yes',medium,4),...row('Yes',long,2),
-  ...row('No',medium,3),...row('No',long,3)],{mock:false});
- assert.deepEqual(r.table.rows,[['Yes','Suppressed','Suppressed'],['No','3 (50%)','3 (50%)']]);
+  ...row('No',medium,3),...row('No',long,3)]);
+ assert.deepEqual(r.table.rows,[['Yes','4 (66.7%)','2 (33.3%)'],['No','3 (50%)','3 (50%)']]);
 });
 
-test('D1 protects sparse timing responses in live workshops',()=>{
+test('D1 projects timing counts even when just one person completes the follow-up',()=>{
  const group=[0,1,2].map(reason=>[first('Yes',long),reason]);
+ const single=sleepFrame(m.frames[1],1,report([group[0]]));
+ assert.match(single.caption,/One phone user/);
+ assert.deepEqual(single.table.rows.map(row=>row[1]),['1 (100%)','0 (0%)','0 (0%)']);
  const early=Array.from({length:3},()=>[first('Yes',short),0]);
- const small=report([...early,...group],{mock:false});
- const released=small.extraTables?.[0]?.rows||[];
- assert.ok(released.every(row=>!row.some(cell=>/\d/.test(cell))));
- const full=report([...early,...group,...group,...group],{mock:false});
+ const small=report([...early,...group]);
+ assert.deepEqual(small.extraTables[0].rows.map(row=>row[1]),Array(3).fill('1 (33.3%)'));
+ const full=report([...early,...group,...group,...group]);
  assert.deepEqual(full.extraTables[0].rows.map(row=>row[1]),Array(3).fill('3 (33.3%)'));
 });
 
@@ -104,6 +109,6 @@ test('D1 rehearses both questions in one action for a 40-person room',()=>{
  assert.equal(followupCounts(room,run).pending,0);
  const eligible=users.filter(uid=>initial[uid].latency===long&&timing[uid]!==SKIP);
  assert.ok(eligible.length>0&&eligible.length<users.length);
- const report=summarize(m,room,run,true);
- assert.ok(report.extraTables[0].title.includes('Among the '+eligible.length+' phone users'));
+ const report=summarize(m,room,run);
+ assert.ok(report.extraTables[0].title.includes(eligible.length===1?'One phone user':'Among the '+eligible.length+' phone users'));
 });

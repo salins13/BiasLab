@@ -71,7 +71,7 @@ export function projectorSummary(summary){
 }
 export function facilitatorNotes(summary){
  if(!summary)return [];
- return ['First-round valid responses: '+(summary.total??'suppressed')+'.',summary.note].filter(Boolean);
+ return [summary.total==null?null:'First-round valid responses: '+summary.total+'.',summary.note].filter(Boolean);
 }
 
 // Both screens use the same scale and the same counts. Keep the values in
@@ -85,7 +85,7 @@ export function handwashingView(frame,escape){
   const values=show?
    '<div class="hw-track" aria-hidden="true"><div class="hw-fill" style="width:'+percent(yes,total)+'%"></div></div>'+
    '<div class="hw-rate"><strong>'+pct(yes,total)+'</strong><span>'+yes+'/'+total+' answered Yes</span></div>':
-   '<div class="hw-unavailable">'+(result.empty?'No responses':'Too few responses to display')+'</div>';
+   '<div class="hw-unavailable">'+(result.empty?'No responses':'Result unavailable')+'</div>';
   return '<li class="hw-group hw-'+arm+'">'+name+values+'</li>';
  }
  const prompt=frame.intro?'Only Group B saw the sentence “'+escape(frame.intro)+'”':

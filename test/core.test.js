@@ -121,13 +121,26 @@ test('Valid input and conditional branching',()=>{
  assert.ok(valid(p,SKIP));assert.ok(valid(p,{q:'Watermelon Juice'}));assert.ok(!valid(p,{q:'I don’t remember'}));
  assert.ok(valid(makePrompt(modules.B6Final,'A',0,{},defaults),{q:'I don’t remember'}));
 });
-test('Aggregate reporting ignores invalid values and handles sparse and null results',()=>{
+test('B8 shows sparse live counts, ignores invalid replies and distinguishes zero from missing follow-ups',()=>{
  const m=modules.B8,r={id:'r',assign:{a:'A',b:'B',c:'B'}};const packets={},answers={r_0:{a:'{"q":"Yes"}',b:'{"q":"No"}',c:'{"q":"invalid"}'},r_1:{b:'{"q":"Yes"}'}};
  for(const [u,a] of Object.entries(r.assign)){packets[u]={r_0:makePrompt(m,a,0,{},defaults)};if(u==='b')packets[u].r_1=makePrompt(m,a,1,{0:{q:'No'}},defaults);}
  const room={packets,answers};
  assert.deepEqual(Object.keys(roundData(room,r,0)),['a','b']);
- assert.equal(summarize(m,room,r).total,null);
- assert.equal(summarize(m,room,r,true).table.rows[1][2],'1/1 · 100%');
+ const summary=summarize(m,room,r);
+ assert.equal(summary.total,2);
+ assert.deepEqual(summary.table.rows,[
+  ['Group A','1/1 · 100%','1/1 · 100%','Not probed',0],
+  ['Group B','0/1 · 0%','1/1 · 100%','1/1 · 100%',0]
+ ]);
+ assert.deepEqual(summary,summarize(m,room,r,true));
+ delete answers.r_1.b;
+ assert.deepEqual(summarize(m,room,r).table.rows[1],['Group B','0/1 · 0%','—','—',1]);
+ const empty=summarize(m,{},r);
+ assert.equal(empty.total,0);
+ assert.deepEqual(empty.table.rows[1],['Group B','—','—','—',0]);
+});
+test('Empty results are handled for welcome drinks and the rapid test',()=>{
+ const r={id:'r',assign:{}};
  assert.doesNotThrow(()=>summarize(modules.B6,{},r));
  assert.doesNotThrow(()=>summarize(modules.B9,{},r));
 });

@@ -117,23 +117,24 @@ function results(a,b,mock=false){
  return {frame,html:handwashingView(frame,String),summary};
 }
 
-test('B7 live projector withholds small cells and shares no counts with participant phones',()=>{
- for(const a of [[2,18],[18,2],[4,0]]){
-  const {frame,html,summary}=results(a,[4,5]);
-  assert.deepEqual(frame.handwashing,{A:{suppressed:true},B:{yes:4,total:9}});
-  assert.equal(summary.table.rows[0][1],'Suppressed');
-  assert.match(html,/Too few responses to display/);
-  assert.match(html,/44\.4%/);
-  assert.match(html,/4\/9 answered Yes/);
-  assert.equal((html.match(/hw-fill/g)||[]).length,1);
+test('B7 shows small counts and percentages on the live projector and keeps phones free of results',()=>{
+ for(const [yes,no,rate] of [[1,2,'33.3%'],[2,18,'10%'],[18,2,'90%'],[0,1,'0%'],[1,0,'100%']]){
+  const total=yes+no;
+  const {frame,html,summary}=results([yes,no],[2,1]);
+  assert.deepEqual(frame.handwashing,{A:{yes,total},B:{yes:2,total:3}});
+  assert.equal(summary.total,total+3);
+  assert.ok(summary.table.rows.every(([,answer])=>['Yes','No'].includes(answer)));
+  assert.match(html,/66\.7%/);
+  assert.match(html,/2\/3 answered Yes/);
+  assert.ok(html.includes('<strong>'+rate+'</strong><span>'+yes+'/'+total+' answered Yes'));
+  assert.equal((html.match(/hw-fill/g)||[]).length,2);
+  assert.doesNotMatch(html,/Too few responses|Suppressed/i);
   const patch=liveUpdate({state:{turn:'wash_0',phase:'revealed',frame:0,result:{frame}}});
   assert.deepEqual(patch.state,{turn:'wash_0',phase:'revealed'});
   assert.deepEqual(patch['control/projection'].result.frame,frame);
   assert.doesNotMatch(JSON.stringify(patch['control/projection']),/guest_|Social Desirability/i);
  }
- const rehearsal=results([2,18],[18,2],true);
- assert.match(rehearsal.html,/2\/20 answered Yes/);
- assert.match(rehearsal.html,/18\/20 answered Yes/);
+ assert.deepEqual(results([1,0],[0,1]),results([1,0],[0,1],true));
 });
 
 test('B7 distinguishes absent responses from zero percent and handles unanimous replies',()=>{

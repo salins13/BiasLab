@@ -7,7 +7,6 @@ import {selfPaced,progressKey,stepSubmission,hasFollowup,followupHistory,readFol
 const spec=(head,rows)=>({head,rows});
 const ratio=(n,d)=>d?n+'/'+d+' · '+pct(n,d):'—';
 const groupName=a=>choiceLabels[a]||a;
-const privateRatio=(n,d,mock)=>!mock&&(d<5||n<3||d-n<3)?'Suppressed':ratio(n,d);
 // The latest submitted choice can still be awaiting acknowledgement when
 // the presenter closes the challenge. Count it together with saved choices.
 function* challengeEntries(room,run){
@@ -96,8 +95,7 @@ export function roundData(room,run,s){
  }return out;
 }
 export function individual(room,run,uid,s){return Object.fromEntries(Array.from({length:s},(_,i)=>[i,roundData(room,run,i)[uid]]));}
-function dist(values,group,sensitive,mock){let vals=values.map(v=>v.q);const usable=vals.filter(x=>x!=='Not applicable'), list=[...new Set(vals)].sort();
- if(sensitive&&!mock&&(vals.length<5||list.some(x=>vals.filter(y=>y===x).length<3)))return [[group,'Suppressed',vals.length,'—',null]];
+function dist(values,group){const vals=values.map(v=>v.q);const usable=vals.filter(x=>x!=='Not applicable'), list=[...new Set(vals)].sort();
  return list.map(value=>{const d=value==='Not applicable'?vals.length:usable.length;const n=vals.filter(x=>x===value).length;return [group,value,n,pct(n,d),percent(n,d)];});}
 function numeric(values){const a=values.map(v=>v.q);return [a.length,fmt(mean(a)),fmt(median(a)),a.length?Math.min(...a)+'–'+Math.max(...a):'—'];}
 function pairedReaders(d,run,groups){
@@ -113,20 +111,18 @@ export function quizFrame(frame,summary,i){
   'Using only finishers would put first-question accuracy '+fmt(Math.abs(gap))+' percentage points '+(gap>0?'higher':'lower')+' than the figure for everyone who started.';
  return {...frame,text:contrast+' '+frame.text,table:{head:summary.table.head,rows:[finished,stopped,all]}};
 }
-// Build the comparison from the same privacy-filtered counts used for export.
-// Do not send a denominator or bar width for a suppressed arm.
+// Use the same valid Yes and No counts on the projector and in the export.
 export function handwashingFrame(frame,summary){
  const handwashing={};
  for(const arm of modules.B7.arms){
-  const rows=summary.table.rows.filter(([group])=>group===groupName(arm));
+  const rows=summary.table.rows.filter(([group,answer])=>group===groupName(arm)&&(answer==='Yes'||answer==='No'));
   const total=rows.reduce((sum,[,,count])=>sum+count,0);
   if(!total)handwashing[arm]={empty:true};
-  else if(rows.some(([,answer])=>answer==='Suppressed'))handwashing[arm]={suppressed:true};
   else handwashing[arm]={yes:rows.find(([,answer])=>answer==='Yes')?.[2]??0,total};
  }
  return {...frame,handwashing};
 }
-export function summarize(m,room,run,mock=false){
+export function summarize(m,room,run){
  const data=selfPaced(run)?pacedRounds(room,run):Array.from({length:m.stages||1},(_,s)=>roundData(room,run,s));
  const d=data.map(z=>Object.fromEntries(Object.entries(z).filter(([,v])=>v!==SKIP))), rows=(s,g)=>Object.entries(d[s]||{}).filter(([u])=>!g||run.assign?.[u]===g).map(([,v])=>v);
  if(m.kind==='drinkRecall')return recallResults(room,run,d[0]);
@@ -159,10 +155,10 @@ export function summarize(m,room,run,mock=false){
    table=spec(['Group','Initial Yes','Final Yes','Initial No → Yes among known follow-ups','Unresolved after probe'],groups.map(g=>{
      const entries=Object.entries(d[0]).filter(([u])=>run.assign?.[u]===g), ini=entries.filter(([,v])=>v.q==='Yes').length, probed=g==='B'?entries.filter(([,v])=>v.q==='No'):[];
      const newYes=probed.filter(([u])=>d[1][u]?.q==='Yes').length,resolved=probed.filter(([u])=>d[1][u]).length,missing=probed.length-resolved;
-     return [groupName(g),privateRatio(ini,entries.length,mock),privateRatio(ini+newYes,entries.length-missing,mock),g==='B'?privateRatio(newYes,resolved,mock):'Not probed',mock||missing>=3?missing:'—'];
+     return [groupName(g),ratio(ini,entries.length),ratio(ini+newYes,entries.length-missing),g==='B'?ratio(newYes,resolved):'Not probed',missing];
    }));
  }else if(m.kind==='nonresponse'){
-   table=spec(['Respondents','Physical activity threshold met'],[[ 'Initial',privateRatio(rows(0).filter(v=>v.q==='Yes').length,rows(0).length,mock)],['Reached on second request',privateRatio(rows(1).filter(v=>v.q==='Yes').length,rows(1).length,mock)]]);
+   table=spec(['Respondents','Physical activity threshold met'],[[ 'Initial',ratio(rows(0).filter(v=>v.q==='Yes').length,rows(0).length)],['Reached on second request',ratio(rows(1).filter(v=>v.q==='Yes').length,rows(1).length)]]);
  }else if(m.kind==='reverse'){
    const counts=[[0,0],[0,0]],timing=[0,0,0];
    const timingOpen=selfPaced(run)||run.stage===1;
@@ -174,7 +170,7 @@ export function summarize(m,room,run,mock=false){
      const reason=firstUse.indexOf(d[1][uid]?.q);
      if(reason>=0)timing[Math.min(reason,2)]++;
    }
-   const results=sleepTables(counts,timing,mock);
+   const results=sleepTables(counts,timing);
    table=results.table;
    extraTables=results.extraTables||[];
    note='Each row includes only people who remembered their time to fall asleep. The second table uses only phone users who took over 30 minutes and answered the follow-up. Other and uncertain reasons stay in its denominator.';
@@ -207,13 +203,11 @@ export function summarize(m,room,run,mock=false){
    const interpretation=map?'Compare how often each group changed its judgement.':'Every Yes is a false positive under the case definition.';
    note=pairs.length?interpretation+' Yes rates use everyone in the group who answered both rounds. Each change rate uses only those who gave the starting answer. A dash means nobody was eligible.':'No valid paired responses. Both rounds are required to compare answers.';
  }else{
-   const x=groups.flatMap(g=>dist(rows(0,g),groupName(g),m.sensitive,mock));
+   const x=groups.flatMap(g=>dist(rows(0,g),groupName(g)));
    table=spec(['Group','Answer','Count','Percent of applicable answers'],x.map(r=>r.slice(0,4)));
-   bars=x.filter(r=>r[4]!==null).map(r=>[r[0]+' · '+r[1],r[2],r[4]]);
+   bars=x.map(r=>[r[0]+' · '+r[1],r[2],r[4]]);
  }
- const total=Object.keys(d[0]).length,health=m.sensitive||['probe','reverse','nonresponse'].includes(m.kind);
- const releasedTotal=health&&!mock&&total<5?null:total;
- return {table,bars,clouds,...(extraTables.length?{extraTables}:{}),note,total:releasedTotal};
+ return {table,bars,clouds,...(extraTables.length?{extraTables}:{}),note,total:Object.keys(d[0]).length};
 }
 // Rehearsal generates each mock participant's entire attempt in one action.
 export function simulateChallenge(run,ids,mode){

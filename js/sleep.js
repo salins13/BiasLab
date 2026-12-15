@@ -9,30 +9,24 @@ export const firstUse=[
 const timingLabels=['Before trying to sleep','Because they couldn’t fall asleep','Other reason or unsure'];
 const percent=(n,total)=>Number((100*n/total).toFixed(1))+'%';
 const cell=(n,total)=>total?n+' ('+percent(n,total)+')':'—';
-export function sleepTables(counts,timing,mock=false){
- const hidden=counts.map(([short,long])=>!mock&&short+long>0&&Math.min(short,long)<3);
+export function sleepTables(counts,timing){
  const table={head:['Phone use in bed','Fell asleep within 30 minutes','Took more than 30 minutes to fall asleep'],
-  groupSizes:counts.map(([short,long],i)=>hidden[i]?0:short+long),
+  groupSizes:counts.map(([short,long])=>short+long),
   rows:counts.map(([short,long],i)=>
-  [i?'No':'Yes',...(hidden[i]?['Suppressed','Suppressed']:[cell(short,short+long),cell(long,short+long)])])};
+  [i?'No':'Yes',cell(short,short+long),cell(long,short+long)])};
  const total=timing.reduce((a,b)=>a+b,0);
  if(!total)return {table};
- // Never let a nested breakdown reconstruct protected cells in the first table.
- const protect=hidden[0]||(!mock&&(total<5||timing.some(n=>n>0&&n<3)));
- const breakdown={title:'Phone users who took over 30 minutes to fall asleep and answered the follow-up',
+ const breakdown={title:total===1?'One phone user took over 30 minutes to fall asleep and answered the follow-up.':
+   'Among the '+total+' phone users who took over 30 minutes to fall asleep and answered the follow-up',
   head:['First phone use in bed','Phone users'],
-  rows:timingLabels.map((label,i)=>[label,protect?'Suppressed':cell(timing[i],total)])};
- if(!protect){
-  breakdown.title='Among the '+total+' phone users who took over 30 minutes to fall asleep and answered the follow-up';
-  if(timing[0]&&timing[1])breakdown.interpretation='For '+percent(timing[0],total)+', phone use came first and could have delayed sleep. For '+percent(timing[1],total)+', difficulty sleeping prompted phone use. This suggests reverse causation.';
- }
+  rows:timingLabels.map((label,i)=>[label,cell(timing[i],total)])};
+ if(timing[0]&&timing[1])breakdown.interpretation='For '+percent(timing[0],total)+', phone use came first and could have delayed sleep. For '+percent(timing[1],total)+', difficulty sleeping prompted phone use. This suggests reverse causation.';
  return {table,extraTables:[breakdown]};
 }
 export function sleepFrame(frame,index,summary){
  const table=index?summary.extraTables?.[0]:summary.table;
- const hasResults=table&&!table.rows.every(r=>r[1]==='Suppressed');
- return {...frame,sleepResult:true,caption:index&&hasResults?table.title:index?'':frame.caption,
-  text:table?.interpretation||frame.text,...(table&&(!index||hasResults)?{table}:{})};
+ return {...frame,sleepResult:true,caption:index?(table?.title||''):frame.caption,
+  text:table?.interpretation||frame.text,...(table?{table}:{})};
 }
 function sleepAssociation(table,escape){
  const rows=table.rows.map(([used,short,long],i)=>{

@@ -455,10 +455,9 @@ test('D1 preserves sleep latency and privately advances only phone users on the 
  await host.patch(sid,{state:{...state,phase:'closed'}});
  const closed=await host.get(sid);
  assert.deepEqual(followupAdvances(closed),{});
- const summary=summarize(m,closed,run,true);
+ const summary=summarize(m,closed,run);
  assert.equal(summary.total,10);
  assert.deepEqual(summary.table.rows,[['Yes','2 (25%)','6 (75%)'],['No','0 (0%)','1 (100%)']]);
  assert.deepEqual(summary.extraTables[0].rows.map(row=>row[1]),['1 (50%)','1 (50%)','0 (0%)']);
- assert.ok(summarize(m,closed,run).extraTables[0].rows.every(row=>row[1]==='Suppressed'));
  resume();
 });

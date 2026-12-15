@@ -46,5 +46,6 @@ test('Projection keeps result tables and charts while facilitator text stays on 
  const s={total:1,note:'Descriptive classroom results. A difference is not guaranteed.',table:{head:['Group'],rows:[['A']]},bars:[['A',1,100]],clouds:[],extraTables:[{title:'Follow-up',head:['Change'],rows:[['Increased']]}]};
  assert.deepEqual(projectorSummary(s),{table:s.table,bars:s.bars,clouds:[],extraTables:s.extraTables});
  assert.deepEqual(facilitatorNotes(s),['First-round valid responses: 1.',s.note]);
- assert.deepEqual(facilitatorNotes({...s,total:null}),['First-round valid responses: suppressed.',s.note]);
+ assert.deepEqual(facilitatorNotes({...s,total:0}),['First-round valid responses: 0.',s.note]);
+ assert.deepEqual(facilitatorNotes({...s,total:null}),[s.note]);
 });
