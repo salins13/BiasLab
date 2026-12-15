@@ -412,7 +412,7 @@ export const aerial=(()=>{
    <input aria-label="Neighbourhood timeline from 1926 to 2026" type="range" min="0" max="${duration*100}" step="1" value="${t*100}" aria-valuetext="${c.year}">
    <button type="button" data-end-street>Show 2026</button></div>
    <div class="street-conclusion" ${motion?'hidden':''}><strong>Survivorship bias</strong> Only 3 of the 20 original houses are still standing (15%). Judging the whole generation by those three leaves out the 17 that were demolished.</div>
-   <p class="street-context" ${motion?'hidden':''}>Visible wear does not tell us why a house came down. Even a sound house can be cleared for redevelopment. To compare durability, follow both generations from construction and record why each building came down.</p>`:'';
+   <p class="street-context" ${motion?'hidden':''}>A house may have been demolished to make way for a new building, even if it was still in good condition. To fairly compare the durability of older and newer houses, we need to know how long each house stood and why it was demolished.</p>`:'';
   return `<div class="street-demo ae-demo" data-aerial-stage="${stage}" data-street-stage="${stage}" data-street-autoplay="${moving&&motion?'yes':'no'}"><div class="ae-bar"><strong data-year>${c.year}</strong>${meter}</div><div class="street-window">${map(k,t,stage)}</div>${controls}</div>`;
  }
  function attach(box){
