@@ -17,7 +17,7 @@ import {localStore,firebaseStore,code} from './store.js';
 import {consent} from './entry.js';
 import {decodePrompt,phoneState} from './packets.js';
 import {quizPath,quizAdvances,quizPromptFor} from './challenge.js';
-import {selfPaced,supportsSelfPacing,hasFollowup,pairedFollowup,progressKey,progressForTurn,stepSubmission,readFollowup} from './progress.js';
+import {selfPaced,supportsSelfPacing,hasFollowup,pairedFollowup,progressKey,progressForTurn,stepSubmission,followupHistory,readFollowup} from './progress.js';
 import {isNeighbourhood,prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
@@ -648,13 +648,14 @@ async function participant(){
   if(answer){
    const item=parse(answer);
    // The saved judgement and cleared slot can arrive in either order.
-   const advancing=level===1&&!item?.skip&&(pairedFollowup(state.activity)||(item?.q==='No'&&packets[t].a===1));
+   const arm=(modules[state.activity].arms||['All'])[packets[t].a??0];
+   const advancing=level===1&&followupHistory(state.activity,arm,item);
    if(item?.level!==level||advancing){
     app.innerHTML=panel('<p role="status">Saving your answer…</p>'+status);
    }else app.innerHTML=waiting('Response recorded',item.skip?'You skipped this question.':'Your answer was submitted.');
    return;
   }
-  const prompt=saved?makePrompt(modules[state.activity],saved.arm,1,[{q:saved.q}],defaults):p;
+  const prompt=saved?makePrompt(modules[state.activity],saved.arm,1,[saved.answer],defaults):p;
   cancelQuestion=showQuestion(prompt,value=>{
    if(priorChoices!==history)throw new Error('This question has already been answered.');
    return sendRaw(stepSubmission(level,value));

@@ -1,7 +1,7 @@
 import {recallResults} from './drinks.js';
 import {sleepTimes,firstUse,sleepTables} from './sleep.js';
 import {SKIP,asObj,parse,valid,mean,median,fmt,pct,percent,rng} from './core.js';
-import {choiceLabels,modules} from './modules.js';
+import {choiceLabels,modules,makePrompt} from './modules.js';
 import {quizPath,quizPromptFor} from './challenge.js';
 import {selfPaced,progressKey,stepSubmission,hasFollowup,followupHistory,readFollowup} from './progress.js';
 const spec=(head,rows)=>({head,rows});
@@ -35,8 +35,8 @@ export function quizCounts(room,run){
  return counts;
 }
 // Read the initial answer from the open slot until the dashboard saves it.
-// These exercises ask Yes/No in both rounds. A missing or skipped follow-up
-// never changes the first answer, even if the presenter closes mid-transition.
+// Validate each answer against its own question. Missing or skipped follow-ups
+// never change the first answer, even if the presenter closes mid-transition.
 function* followupEntries(room,run){
  const turn=run.id+'_0',history=room.answers?.[progressKey(run.id)];
  for(const [uid,arm] of Object.entries(run.assign||{})){
@@ -48,11 +48,14 @@ function* followupEntries(room,run){
   const item=raw==null?null:parse(raw);
   let value;
   if(item?.level===(saved?2:1)){
-   if(item.skip===true&&item.q===undefined)value=SKIP;
-   else if(item.skip===undefined&&valid(initial,item))value={q:item.q};
+   if(item.skip===true&&item.q===undefined&&item.latency===undefined)value=SKIP;
+   else if(item.skip===undefined){
+    const prompt=saved?makePrompt(modules[run.module],arm,1,[saved.answer],run.opts):initial;
+    if(prompt&&valid(prompt,item))value=Object.fromEntries(prompt.fields.map(({key})=>[key,item[key]]));
+   }
   }
-  const first=saved?{q:saved.q}:value;
-  if(first)yield {uid,first,followup:saved?value:undefined,record:prior??followupHistory(run.module,arm,first.q),saved};
+  const first=saved?saved.answer:value;
+  if(first)yield {uid,first,followup:saved?value:undefined,record:prior??followupHistory(run.module,arm,first),saved};
  }
 }
 export function followupAdvances(room){
@@ -171,11 +174,12 @@ export function summarize(m,room,run,mock=false){
    table=spec(['Respondents','Physical activity threshold met'],[[ 'Initial',privateRatio(rows(0).filter(v=>v.q==='Yes').length,rows(0).length,mock)],['Reached on second request',privateRatio(rows(1).filter(v=>v.q==='Yes').length,rows(1).length,mock)]]);
  }else if(m.kind==='reverse'){
    const counts=[[0,0],[0,0]],timing=[0,0,0];
+   const timingOpen=selfPaced(run)||run.stage===1;
    for(const [uid,v] of Object.entries(d[0])){
      const t=sleepTimes.indexOf(v.latency);
      if(t<0||t>2)continue;
      counts[v.q==='Yes'?0:1][t===2?1:0]++;
-     if(run.stage!==1||v.q!=='Yes'||t!==2)continue;
+     if(!timingOpen||v.q!=='Yes'||t!==2)continue;
      const reason=firstUse.indexOf(d[1][uid]?.q);
      if(reason>=0)timing[Math.min(reason,2)]++;
    }
@@ -244,11 +248,16 @@ export function simulateFollowup(run,ids,room,mode){
  const initial=simulate(modules[run.module],run,ids,0,room,mode),rand=rng(4936),updates={};
  for(const [uid,raw] of Object.entries(initial)){
   const answer=parse(raw),slot='answers/'+run.id+'_0/'+uid;
-  const record=followupHistory(run.module,run.assign[uid],answer.q);
+  const record=followupHistory(run.module,run.assign[uid],answer);
   if(record){
    updates['answers/'+progressKey(run.id)+'/'+uid]=record;
+   if(rand()<(mode==='sparse'?.5:.1)){
+    updates[slot]=stepSubmission(2,SKIP);
+    continue;
+   }
    const yesRate=run.module==='B8'?.4:.5;
-   updates[slot]=stepSubmission(2,rand()<(mode==='sparse'?.5:.1)?SKIP:{q:rand()<yesRate?'Yes':'No'});
+   const q=run.module==='D1'?firstUse[Math.floor(rand()*firstUse.length)]:rand()<yesRate?'Yes':'No';
+   updates[slot]=stepSubmission(2,{q});
   }else updates[slot]=stepSubmission(1,answer);
  }
  return updates;

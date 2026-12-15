@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SKIP} from '../js/core.js';
 import {modules,makePrompt,defaults} from '../js/modules.js';
-import {summarize} from '../js/results.js';
+import {summarize,simulateFollowup,roundData,followupCounts} from '../js/results.js';
 import {workshopActions} from '../js/presentation.js';
 
 const m=modules.D1;
@@ -87,4 +87,23 @@ test('D1 goes directly to the follow-up and then reveals association before timi
  assert.equal(actions(1,{phase:'closed'})[0],'show');
  assert.equal(actions(1,{phase:'revealed',frame:0})[0],'revealNext');
  assert.equal(actions(1,{phase:'revealed',frame:1})[0],'teach');
+});
+
+test('D1 rehearses both questions in one action for a 40-person room',()=>{
+ const ids=Array.from({length:40},(_,i)=>'mock_'+i);
+ const run={id:'d',module:'D1',stage:0,selfPaced:true,opts:defaults,assign:Object.fromEntries(ids.map(uid=>[uid,'All']))};
+ const room={answers:{d_0:{},d_progress:{}},packets:Object.fromEntries(ids.map(uid=>[uid,{d_0:prompt(0)}]))};
+ for(const [path,value] of Object.entries(simulateFollowup(run,ids,room,'neutral'))){
+  const [,key,uid]=path.split('/');
+  room.answers[key][uid]=value;
+ }
+ const initial=roundData(room,run,0),timing=roundData(room,run,1);
+ const users=Object.keys(initial).filter(uid=>initial[uid].q==='Yes');
+ assert.ok(users.length>0&&users.length<Object.keys(initial).length);
+ assert.deepEqual(Object.keys(timing),users);
+ assert.equal(followupCounts(room,run).pending,0);
+ const eligible=users.filter(uid=>initial[uid].latency===long&&timing[uid]!==SKIP);
+ assert.ok(eligible.length>0&&eligible.length<users.length);
+ const report=summarize(m,room,run,true);
+ assert.ok(report.extraTables[0].title.includes('Among the '+eligible.length+' phone users'));
 });

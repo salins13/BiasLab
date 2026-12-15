@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as delay, setImmediate as flush} from 'node:timers/promises';
 import {modules} from '../js/modules.js';
 import {hotspotMap,renderHotspot} from '../js/hotspot.js';
+import {firstUse,sleepTimes} from '../js/sleep.js';
 
 const sid='7'.repeat(24),roomKey='biaslab.rehearsal.'+sid;
 let serial=0;
@@ -61,11 +62,12 @@ async function startWorkshop(t,exercise,users){
     await node(id).click({currentTarget:node(id)});
     ok();
    },
-   async answer(q){
+   async answer(q,extra={}){
     focus();
     assert.match(screen(),/id="fields"/);
-    assert.ok(node('fields').innerHTML.includes('value="'+q+'"'),uid+' should be offered '+q);
-    await node('answerForm').onsubmit({target:{q},preventDefault(){}});
+    const target={q,...extra};
+    for(const value of Object.values(target))assert.ok(node('fields').innerHTML.includes('value="'+value+'"'),uid+' should be offered '+value);
+    await node('answerForm').onsubmit({target,preventDefault(){}});
     ok();
    }
   };
@@ -318,4 +320,65 @@ test('B11 opens the assigned meal history after either answer without repeating 
   ['Ate chicken biryani',1,'0/1 · 0%','1/1 · 100%','1/1 · 100%','—'],
   ['Did not eat chicken biryani',1,'1/1 · 100%','0/1 · 0%','—','1/1 · 100%']
  ]);
+});
+
+test('D1 asks every phone user about timing independently and keeps the two results separate',async t=>{
+ const users=['before','after','short','medium','unsure','nonuser','skip','skipTiming','pending'];
+ const {host,projector,phones,run,room,sync,tab}=await startWorkshop(t,'D1',users);
+ const [,after,short,medium,unsure,nonuser,skip,skipTiming,pending]=phones;
+ const timing=/when did you first use your phone in bed/;
+ const fields=phone=>phone.node('fields').innerHTML;
+ const long={latency:sleepTimes[2]};
+ await phones[0].answer('Yes',long);
+ await sync();
+ assert.match(fields(phones[0]),timing);
+ assert.match(fields(after),/name="latency"/);
+ assert.doesNotMatch(fields(after),timing);
+ phones[0]=await tab('participant',users[0]);
+ assert.match(fields(phones[0]),timing);
+ await phones[0].answer(firstUse[0]);
+ await after.answer('Yes',long);
+ await short.answer('Yes',{latency:sleepTimes[0]});
+ await medium.answer('Yes',{latency:sleepTimes[1]});
+ await unsure.answer('Yes',{latency:sleepTimes[3]});
+ await nonuser.answer('No',long);
+ await skip.click('pass');
+ await skipTiming.answer('Yes',long);
+ await pending.answer('Yes',long);
+ await sync();
+ for(const phone of [after,short,medium,unsure,skipTiming,pending]){
+  assert.match(fields(phone),timing);
+  assert.doesNotMatch(fields(phone),/name="latency"/);
+ }
+ for(const phone of [phones[0],nonuser,skip])assert.doesNotMatch(phone.screen(),/id="fields"/);
+ await after.answer(firstUse[1]);
+ for(const phone of [short,medium,unsure])await phone.answer(firstUse[2]);
+ await skipTiming.click('pass');
+ await sync();
+ assert.match(pending.screen(),/id="fields"/);
+ for(const phone of phones.slice(0,-1))assert.doesNotMatch(phone.screen(),/id="fields"/);
+ assert.doesNotMatch(projector.screen(),/when did you first use|reverse causation/i);
+ await host.click('close');
+ assert.doesNotMatch(host.screen(),/id="stage"|Ask phone users/);
+ pending.refresh();
+ assert.doesNotMatch(pending.screen(),/id="fields"/);
+ await host.click('show');
+ projector.refresh();
+ // Skipped and pending follow-ups still contribute to the association.
+ const summary=room().exports[run].summary;
+ assert.deepEqual(summary.table.rows,[
+  ['Yes','2 (33.3%)','4 (66.7%)'],
+  ['No','0 (0%)','1 (100%)']
+ ]);
+ assert.match(projector.screen(),/Time taken to fall asleep.*4 \(66\.7%\)/s);
+ assert.doesNotMatch(projector.screen(),/Before trying to sleep|reverse causation/i);
+ await host.click('revealNext');
+ projector.refresh();
+ // Only linked timing answers from those who took over 30 minutes are eligible.
+ assert.match(projector.screen(),/Among the 2 phone users.*Before trying to sleep.*1 \(50%\).*Because they couldn’t fall asleep.*1 \(50%\).*reverse causation/s);
+ for(const phone of phones){
+  phone.refresh();
+  assert.match(phone.screen(),/Please look at the projector\./);
+  assert.doesNotMatch(phone.screen(),/<table|reverse causation/i);
+ }
 });

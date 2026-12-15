@@ -6,7 +6,7 @@ import {defaults,makePrompt,modules} from '../js/modules.js';
 import {decodePrompt} from '../js/packets.js';
 import {drinks,forgotten,openingChoices} from '../js/drinks.js';
 import {SKIP} from '../js/core.js';
-import {followupAdvances,roundData,summarize} from '../js/results.js';
+import {followupAdvances,followupCounts,roundData,summarize} from '../js/results.js';
 import {stepSubmission} from '../js/progress.js';
 import {projectorSummary} from '../js/presentation.js';
 
@@ -397,5 +397,68 @@ test('B10 saves each plain-map answer before accepting its coloured-map answer o
   ['Higher total',2,'1/2 · 50%','2/2 · 100%','1/1 · 100%','0/1 · 0%'],
   ['Lower total',2,'1/2 · 50%','0/2 · 0%','0/1 · 0%','1/1 · 100%']
  ]);
+ resume();
+});
+
+test('D1 preserves sleep latency and privately advances only phone users on the same live turn',async()=>{
+ const db=database(),host=livePresenter(db),m=modules.D1;
+ const packet=makePrompt(m,'All',0,{},defaults);
+ const [short,medium,long,unknown]=packet.fields[1].options;
+ const yes=latency=>({q:'Yes',latency});
+ const first={short:yes(short),medium:yes(medium),unknown:yes(unknown),before:yes(long),after:yes(long),
+  pending:yes(long),skipSecond:yes(long),badTiming:yes(long),no:{q:'No',latency:long},skip:SKIP};
+ const ids=[...Object.keys(first),'missing','invalid','early','late'];
+ const assign=Object.fromEntries(ids.map(uid=>[uid,'All']));
+ const run={id:'sleep',stage:0,module:'D1',opts:defaults,assign,selfPaced:true};
+ const state={turn:'sleep_0',phase:'open',step:1,activity:'D1',selfPaced:true};
+ const submit=(level,answers)=>db.patch(sid,Object.fromEntries(Object.entries(answers).map(
+  ([uid,value])=>['answers/sleep_0/'+uid,stepSubmission(level,value)])));
+ await host.patch(sid,{'':{owner:host.user,state:waiting}});
+ const stop=host.watch(sid,()=>{},assert.fail);
+ await host.get(sid);
+ const fields={run,state};
+ for(const uid of ids){
+  fields['members/'+uid]={joined:true};
+  fields['packets/'+uid+'/sleep_0']=packet;
+ }
+ await host.patch(sid,fields);
+ const wire=db.snapshot(sid+'/packets/before/sleep_0');
+ assert.equal(wire.v,2);
+ assert.deepEqual(decodePrompt(wire),packet);
+ const [before,after]=makePrompt(m,'All',1,[yes(long)],defaults).fields[0].options.map(q=>({q}));
+ await submit(1,{...first,missing:{q:'Yes'},invalid:yes('invalid')});
+ await submit(2,{early:before});
+ const initial=await host.get(sid);
+ assert.deepEqual(roundData(initial,run,0),first);
+ assert.deepEqual(roundData(initial,run,1),{});
+ assert.deepEqual(followupCounts(initial,run),{complete:1,pending:8,skipped:1});
+ const patch=followupAdvances(initial);
+ const eligible=Object.keys(first).filter(uid=>first[uid].q==='Yes');
+ assert.deepEqual(Object.keys(patch).sort(),eligible.flatMap(uid=>['answers/sleep_progress/'+uid,'answers/sleep_0/'+uid]).sort());
+ await host.patch(sid,patch);
+ stop();
+ const resume=host.watch(sid,()=>{},assert.fail);
+ const restored=await host.get(sid);
+ assert.deepEqual(roundData(restored,run,0),first);
+ assert.deepEqual(followupAdvances(restored),{});
+ const second={short:before,medium:before,unknown:before,before,after,skipSecond:SKIP};
+ await submit(2,{...second,badTiming:{q:'Yes'}});
+ await submit(1,{pending:first.no});
+ const answered=await host.get(sid);
+ assert.deepEqual(roundData(answered,run,0),first);
+ assert.deepEqual(roundData(answered,run,1),second);
+ assert.deepEqual(followupCounts(answered,run),{complete:6,pending:2,skipped:2});
+ assert.deepEqual(followupAdvances(answered),{});
+ assert.deepEqual(db.snapshot(sid+'/state'),state);
+ assert.deepEqual(db.snapshot(sid+'/control/projection'),state);
+ await submit(1,{late:yes(long)});
+ await host.patch(sid,{state:{...state,phase:'closed'}});
+ const closed=await host.get(sid);
+ assert.deepEqual(followupAdvances(closed),{});
+ const summary=summarize(m,closed,run,true);
+ assert.equal(summary.total,10);
+ assert.deepEqual(summary.table.rows,[['Yes','2 (25%)','6 (75%)'],['No','0 (0%)','1 (100%)']]);
+ assert.deepEqual(summary.extraTables[0].rows.map(row=>row[1]),['1 (50%)','1 (50%)','0 (0%)']);
+ assert.ok(summarize(m,closed,run).extraTables[0].rows.every(row=>row[1]==='Suppressed'));
  resume();
 });
