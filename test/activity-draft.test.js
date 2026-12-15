@@ -8,6 +8,7 @@ test('The standalone A11 preview reveals four additional doctors meeting the tar
  const nodes=Object.fromEntries([...source.matchAll(/id="([^"]+)"/g)].map(([,id])=>[id,{}]));
  const {poll,chart,reveal}=nodes;
  assert.doesNotMatch(source,/slider|type="range"/i);
+ assert.match(source,/emailed all 40 doctors a link to a survey on physical activity/);
  assert.match(source,/Only 4 of the other 24 doctors met the target/);
  poll.reset=()=>{poll.elements={vote:{value:''}};};
  nodes.heading.focus=()=>{};
@@ -22,7 +23,7 @@ test('The standalone A11 preview reveals four additional doctors meeting the tar
  poll.onsubmit({preventDefault(){}});
  assert.equal(reveal.hidden,false);
  assert.deepEqual(counts(),[16,24,0]);
- assert.match(chart.innerHTML,/After contacting the other 24 doctors/);
+ assert.match(chart.innerHTML,/After contacting the other 24 doctors by phone/);
  assert.match(chart.innerHTML,/16 met the target.*24 fell short/);
  assert.match(chart.innerHTML,/40%.*16 of all 40 doctors met the target/);
  nodes.reset.onclick();

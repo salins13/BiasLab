@@ -11,17 +11,17 @@ const common={kind:'study',ref:'nhlbi'};
 export const activitySurvey={
  ...common,title:'The doctors’ activity survey',questionTitle:'The Doctors’ Activity Survey',
  prompt:()=>poll('activity',
-  'A medical college invited all 40 doctors to a survey on physical activity. Of the 16 who responded, 12 met the weekly activity target.',
+  'A medical college emailed all 40 doctors a link to a survey on physical activity. Of the 16 who responded, 12 met the weekly activity target.',
   'Did more than half of the medical college doctors meet the target?',
   ['Yes','No','Cannot tell from these responses']),
  revealLabel:'Show the other 24 doctors',
  frames:[reveal('Who answered the survey?',
-  'Only 4 of the other 24 doctors met the target. Among the respondents, 12 of 16 (75%) met it. Across the college, 16 of 40 (40%) met it. Doctors who met the target were more likely to respond. This is nonresponse bias.',
+  'Only 4 of the other 24 doctors met the target. Among those who responded to the emailed survey, 12 of 16 (75%) met it. Across the college, 16 of 40 (40%) met it. Doctors who met the target were more likely to respond. This is nonresponse bias.',
   visual('activity',1))],
- presenterNote:'In the workshop, who chose to attend? Here, all 40 doctors were invited. Nonresponse bias arises because doctors who met the target were more likely to reply. How did relying on the first 16 responses affect the estimate?',
+ presenterNote:'In the workshop, who chose to attend? Here, the college emailed the survey link to all 40 doctors. Nonresponse bias arises because doctors who met the target were more likely to reply. How did relying on the first 16 responses affect the estimate?',
  card:review('Cross-sectional surveys',
   'Record how many eligible people respond. Follow up a sample of nonrespondents and compare them with respondents.',
-  'Who was invited, who replied and how could their activity levels differ?',[3],[],
+  'Who was sent the survey link, who replied and how could their activity levels differ?',[3],[],
   'The response rate was 16 of 40 (40%). Low participation alone cannot tell us the size or direction of bias.')
 };
 export const smokingHistory={

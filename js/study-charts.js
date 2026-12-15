@@ -26,8 +26,8 @@ function survey({stage}){
   return `<span class="study-person ${colour}" style="--order:${Math.max(i-16,0)}">${icon('person')}</span>`;
  });
  const group=(label,start,end)=>`<div class="study-group"><strong>${label}</strong><div class="study-people" aria-hidden="true">${people.slice(start,end).join('')}</div></div>`;
- return (stage?title('After contacting the other 24 doctors'):'')+
-  two(group('16 responded',0,16),group(stage?'24 contacted later':'24 did not respond',16,40))+
+ return (stage?title('After contacting the other 24 doctors by phone'):'')+
+  two(group('16 responded',0,16),group(stage?'24 contacted by phone':'24 did not respond',16,40))+
   legend(key('met',met+' met the target'),key('missed',(known-met)+' fell short'),stage?'':key('unknown','24 unknown'))+
   result(100*met/known+'%',met+(stage?' of all 40 doctors':' of 16 respondents')+' met the target');
 }

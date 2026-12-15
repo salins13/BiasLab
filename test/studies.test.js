@@ -40,10 +40,13 @@ test('Five one-vote studies have neutral titles, separate figures and explicit a
 test('A11 reveals four additional doctors and a fixed 40% without a slider',()=>{
  const counts=html=>['met','missed','unknown'].map(c=>html.split('class="study-person '+c+'"').length-1);
  const initial=renderVisual(prompt('A11').visual),reveal=chart('A11');
+ assert.match(prompt('A11').caption,/emailed all 40 doctors a link to a survey on physical activity/);
+ assert.doesNotMatch(initial+prompt('A11').caption,/by phone/);
+ assert.match(reveal,/After contacting the other 24 doctors by phone/);
  assert.deepEqual(counts(initial),[12,4,24]);
  assert.match(initial,/75%.*12 of 16 respondents met the target/);
  assert.deepEqual(counts(reveal),[16,24,0]);
- assert.deepEqual(counts(reveal.split('24 contacted later')[1]),[4,20,0]);
+ assert.deepEqual(counts(reveal.split('24 contacted by phone')[1]),[4,20,0]);
  assert.match(reveal,/40%.*16 of all 40 doctors met the target/);
  const frame=modules.A11.frames[0];
  assert.equal(frame.visual.value,undefined);

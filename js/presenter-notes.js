@@ -17,7 +17,7 @@ export const presenterNotes={
   name:'Nonresponse bias',
   definition:'The estimate is distorted when people who reply differ from those who do not on the very thing being measured.',
   example:'All parents receive a vaccination survey. Parents of fully vaccinated children reply more often, making coverage look higher than it is.',
-  question:'Who chose to attend the workshop? Who was invited to the survey, and who replied?'
+  question:'Who chose to attend the workshop? Who was emailed the survey link, and who replied?'
  },
  A3:{
   name:'Survivorship bias',

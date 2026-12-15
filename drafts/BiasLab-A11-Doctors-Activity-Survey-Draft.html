@@ -59,7 +59,7 @@ summary{font-weight:bold;color:var(--teal)}
 <header><div><b>BiasLab</b><span>A11 · Draft</span></div></header>
 <main>
 <h1 id="heading" tabindex="-1">The Doctors’ Activity Survey</h1>
-<p>A medical college invited all 40 doctors to a survey on physical activity. Of the 16 who responded, 12 met the weekly activity target.</p>
+<p>A medical college emailed all 40 doctors a link to a survey on physical activity. Of the 16 who responded, 12 met the weekly activity target.</p>
 <div id="chart" class="study-chart" aria-live="polite"></div>
 <form id="poll">
  <fieldset>
@@ -72,12 +72,12 @@ summary{font-weight:bold;color:var(--teal)}
 </form>
 <section id="reveal" hidden>
  <p id="choice"></p>
- <p>Only 4 of the other 24 doctors met the target. Among the respondents, 12 of 16 (75%) met it. Across the college, 16 of 40 (40%) met it. Doctors who met the target were more likely to respond. This is nonresponse bias.</p>
+ <p>Only 4 of the other 24 doctors met the target. Among those who responded to the emailed survey, 12 of 16 (75%) met it. Across the college, 16 of 40 (40%) met it. Doctors who met the target were more likely to respond. This is nonresponse bias.</p>
  <details><summary>Teaching takeaway</summary>
   <p>The first 16 responses alone could not tell us whether a majority of the doctors met the target.</p>
   <p><strong>Nonresponse bias.</strong> People who respond may differ from those who do not. A low response rate alone cannot tell us the size or direction of bias.</p>
   <p><strong>NHLBI cohort and cross-sectional studies · Q3</strong></p>
-  <p>Who was invited, who replied and how could their activity levels differ? Record the response rate and follow up a sample of nonrespondents to compare the groups.</p>
+  <p>Who was sent the survey link, who replied and how could their activity levels differ? Record the response rate and follow up a sample of nonrespondents to compare the groups.</p>
  </details>
  <button type="button" id="reset">Try again</button>
 </section>
@@ -97,8 +97,8 @@ function survey(stage){
   return `<span class="study-person ${colour}" style="--order:${Math.max(i-16,0)}">${icon('person')}</span>`;
  });
  const group=(label,start,end)=>`<div class="study-group"><strong>${label}</strong><div class="study-people" aria-hidden="true">${people.slice(start,end).join('')}</div></div>`;
- return (stage?title('After contacting the other 24 doctors'):'')+
-  two(group('16 responded',0,16),group(stage?'24 contacted later':'24 did not respond',16,40))+
+ return (stage?title('After contacting the other 24 doctors by phone'):'')+
+  two(group('16 responded',0,16),group(stage?'24 contacted by phone':'24 did not respond',16,40))+
   legend(key('met',(stage?12+extra:12)+' met the target'),key('missed',(stage?28-extra:4)+' fell short'),stage?'':key('unknown','24 unknown'))+
   (stage?result((12+extra)*2.5+'%',(12+extra)+' of all 40 doctors met the target') : result('75%','12 of 16 respondents met the target'));
 }
