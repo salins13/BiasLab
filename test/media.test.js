@@ -23,7 +23,7 @@ const images=html=>[...new Set([...html.matchAll(/(?:href|src)="(assets\/[^"]+)"
 
 test('each hint matches exactly the public question art for both arms',t=>{
  const requests=browser(t);
- for(const id of ['A3','A4','A5','A5B','B3','B6','B9']){
+ for(const id of ['A3','A5B','B3','B6','B9']){
   requests.length=0;
   prepareMedia(id);
   prepareMedia(id);
@@ -36,10 +36,8 @@ test('each hint matches exactly the public question art for both arms',t=>{
  }
  requests.length=0;
  for(const id of ['B6Final','B4','B5','A7','constructor','../private'])prepareMedia(id);
- prepareMedia('A4','presenter');
+ for(const id of ['A4','A5'])for(const role of ['participant','presenter','projector'])prepareMedia(id,role);
  assert.equal(requests.length,0);
- prepareMedia('A4','projector');
- assert.deepEqual(requests.map(r=>r.src),images(renderVisual(modules.A4.frames[0].visual)));
 });
 
 test('narrow-screen preloading uses only the smaller aerial atlas',async t=>{
@@ -95,7 +93,7 @@ test('A5B loads on demand with data saving and retries only a failed layer witho
 test('save data and slow connections skip speculation but still load the actual question',async t=>{
  const connection={saveData:true};
  const requests=browser(t,connection);
- prepareMedia('A4');
+ prepareMedia('A3');
  connection.saveData=false;
  connection.effectiveType='2g';
  prepareMedia('B3');
@@ -108,20 +106,20 @@ test('a visible question reuses pending JPEG decoding, then retries a failed ima
  const requests=browser(t);
  let reject;
  Image.prototype.decode=()=>new Promise((_,fail)=>{reject=fail;});
- prepareMedia('A4');
- const pending=readyVisual({kind:'motor'});
+ prepareMedia('A3');
+ const pending=readyVisual({kind:'aircraft'});
  assert.equal(requests.length,1);
  assert.equal(requests[0].fetchPriority,'high');
  reject(new Error('Unavailable'));
  await assert.rejects(pending,/check your connection/i);
  delete Image.prototype.decode;
- const retry=readyVisual({kind:'motor'});
+ const retry=readyVisual({kind:'aircraft'});
  assert.equal(requests.length,2);
  requests[1].onload();
  await retry;
  assert.equal(readyVisual({kind:'hidden'}),null);
  assert.equal(readyVisual({kind:'bloodSpots'}),null);
- assert.equal(readyVisual({kind:'motor',reveal:true}),null);
+ assert.equal(readyVisual({kind:'aircraft',reveal:true}),null);
 });
 
 test('non-browser rehearsal and tests never wait for a decoder',()=>{

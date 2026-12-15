@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BiasLab · A4 · Motorcycle lifespan · Draft</title>
+<style>
+:root{font:17px/1.5 system-ui,sans-serif;color:#14253a;background:#f0f5f7;--teal:#07665e;--line:#c3d1d8}
+*{box-sizing:border-box}
+body{margin:0}
+header{background:#112940;color:white}
+header div,main{width:min(94%,880px);margin:auto}
+header div,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header div{padding:14px 0}
+header b{font-size:24px}
+main{margin:clamp(12px,3vw,34px) auto;padding:clamp(14px,4vw,34px);background:white;border:1px solid var(--line);border-radius:16px}
+.eyebrow{font-size:.81rem;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);font-weight:800;margin:0 0 8px}
+h1{line-height:1.15;letter-spacing:-.03em;margin:0 0 .55em;font-size:clamp(26px,5vw,40px)}
+h2{font-size:1.05rem}
+figure{margin:0 auto 1.1em;border-radius:10px;overflow:hidden;background:#faf4e8;text-align:center;color:#183748}
+img{width:100%;height:auto;display:block}
+figcaption{padding:10px;font-weight:650}
+figure div{padding:8px 0;font-weight:650}
+figcaption small{display:block;font-weight:500;margin-top:2px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+fieldset{padding:0;border:0;min-width:0;margin:0}
+legend{font-size:1.08rem;line-height:1.35;font-weight:650;margin-bottom:12px;padding:0}
+label,button{cursor:pointer}
+label{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:9px;padding:11px}
+label:has(:checked){border-color:var(--teal);background:#e1f3ef}
+input{accent-color:var(--teal);height:18px;width:18px;margin:0}
+footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+button{background:white;color:#18344b;border:1px solid #758692;border-radius:9px;padding:10px 16px;font:inherit;font-weight:650;min-height:44px}
+#next{background:var(--teal);color:white;border-color:var(--teal);margin-left:auto}
+:focus-visible{outline:3px solid #b35c16;outline-offset:3px}
+.muted{color:#4c5f6e;font-size:.9em}
+@media(max-width:520px){fieldset .pair{grid-template-columns:1fr}figcaption.pair,button{font-size:15px}button{padding:9px 12px}}
+</style>
+</head>
+<body>
+<header><div><b>BiasLab</b><span>A4 · Draft</span></div></header>
+<main>
+<p class="eyebrow">Motorcycle lifespan</p>
+<section id="question">
+ <h1 tabindex="-1">Which Motorcycle Will Last Longer?</h1>
+ <figure>
+  <img src="assets/motorcycles.jpg" width="1800" height="600" alt="A red 1980 cruiser on the left and a blue 2025 sports bike on the right.">
+  <figcaption class="pair"><span>1980 cruiser</span><span>2025 sports bike</span></figcaption>
+ </figure>
+ <fieldset>
+  <legend>If both motorcycles were brand new, which would you expect to last longer with daily use?</legend>
+  <div class="pair">
+   <label><input type="radio" name="q" value="1980 cruiser">1980 cruiser</label>
+   <label><input type="radio" name="q" value="2025 sports bike">2025 sports bike</label>
+  </div>
+ </fieldset>
+</section>
+<section id="reveal" hidden>
+ <h1 tabindex="-1">The scrapyard is missing</h1>
+ <figure>
+  <div>Outside the picture</div>
+  <img src="assets/salvage.jpg" width="1000" height="332" alt="Scrapped motorcycles in a salvage yard.">
+  <figcaption>Scrapped motorcycles<small>These were missing from the original comparison.</small></figcaption>
+ </figure>
+ <p>This 1980 cruiser is still on the road. The cruisers that wore out and went to the scrapyard are missing from the picture. To compare lifespans fairly, we would need to follow both groups from when they were new and include the bikes that wore out early.</p>
+ <p id="answer" class="muted"></p>
+</section>
+<section id="teaching" hidden>
+ <h1 tabindex="-1">Researcher → Reviewer</h1>
+ <p><strong>Designs</strong> · Retrospective cohorts</p>
+ <p><strong>Prevent or minimize</strong> · Track all models from a common starting point.</p>
+ <p><strong>Review the report</strong> · Ask whether the cohort includes discarded or failed units and whether follow-up is comparable.</p>
+ <p><strong>Qualification</strong> · Typical lifespan depends on how long motorcycles across each generation stayed in use.</p>
+ <h2>NHLBI Observational cohort / cross-sectional</h2>
+ <ul>
+  <li>Q2 Define study population</li>
+  <li>Q4 Comparable source populations and uniform eligibility</li>
+  <li>Q13 Loss to follow-up</li>
+ </ul>
+ <p class="muted">Use design-appropriate judgment. Not reported, cannot determine and not applicable are distinct. Do not count Yes / No boxes as a score.</p>
+</section>
+<footer>
+ <button type="button" id="back" hidden>Previous</button>
+ <button type="button" id="next">Reveal</button>
+</footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const pages=['question','reveal','teaching'].map(byId);
+const choices=document.querySelectorAll('input[name="q"]');
+const back=byId('back'),next=byId('next');
+let page=0;
+function display(index){
+ page=index;
+ pages.forEach((section,i)=>{section.hidden=i!==page;});
+ back.hidden=page===0;
+ next.textContent=['Reveal','Teaching takeaway','Try again'][page];
+ const choice=Array.from(choices).find(option=>option.checked);
+ byId('answer').textContent=choice?'Your answer · '+choice.value:'';
+ pages[page].querySelector('h1').focus();
+ window.scrollTo(0,0);
+}
+back.onclick=()=>display(page-1);
+next.onclick=()=>{
+ if(page===pages.length-1){
+  for(const option of choices)option.checked=false;
+  display(0);
+ }else display(page+1);
+};
+</script>
+</body>
+</html>

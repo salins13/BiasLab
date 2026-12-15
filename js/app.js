@@ -79,7 +79,7 @@ function hospitalVotes(st){
  return '<section class="hc-votes"><h2>'+(st.step===1?'Round 1 votes':'Votes before and after seeing severity')+'</h2>'+displayTable(st.votes.table)+(st.votes.pairedVotes?'<p>'+escape(st.votes.pairedVotes)+'</p>':'')+'</section>';
 }
 // A single common question can be projected. The two B15 notes stay private.
-const sharedQuestions=['A11','A5','A5B','A8','A10B','B14','C2','D2'];
+const sharedQuestions=['A11','A5B','A8','A10B','B14','C2','D2'];
 const sharedPolls=['A7','C1',...sharedQuestions];
 const neighbourhoodLoading='<p role="status">Loading neighbourhood…</p>';
 // The projector and presenter can change frames mid-download. Only the
@@ -309,13 +309,15 @@ async function presenter(){
  }}));
  bind('delete',()=>queue(async()=>{if(confirm('Permanently delete this workshop and invalidate its join link?')){await backend.patch(sid,{'':null});stopWatching?.();stopFeed();room=null;sid='';hostShell=false;statsKey='';history.replaceState(null,'',url('presenter'));home();}}));}
  function render(){if(previousRun(room)){
-  if(room.run.module==='E1'){
+  if(['A4','A5','E1'].includes(room.run.module)){
+   const previousId=room.run.id;
    app.innerHTML=panel(heading('Earlier workshop version','This exercise is now a draft','Your responses are saved. End the exercise to continue in this room.')+btn('End earlier exercise','endEarlierExercise')+'<p id="status"></p>');
    bind('endEarlierExercise',()=>queue(async()=>{
     const current=await backend.get(sid);
-    if(current.run?.module!=='E1')return;
+    if(current.run?.id!==previousId)return;
     hostShell=false;statsKey='';
-    selected=current.drinks?.opening&&!current.drinks.closing&&Object.keys(openingChoices(current,current.drinks.opening)).length?'B6Final':'D2';
+    const recall=current.drinks?.opening&&!current.drinks.closing&&Object.keys(openingChoices(current,current.drinks.opening)).length;
+    selected=current.run.module==='E1'?(recall?'B6Final':'D2'):'A5B';
     await clear(false);
    }));
    return;
@@ -496,9 +498,10 @@ async function presenter(){
   }
  }
  // "Start next demonstration" bypasses the dropdown. Prepare the aerial
- // view while the preceding house exercise is being explained.
- const nextIsAerial=r.module==='A5'&&selected==='A5'||r.module!=='A5B'&&selected==='A5B';
- const upcoming=nextIsAerial?{upcoming:'A5B'}:{};
+ // view during the aircraft explanation, or when the presenter selects it.
+ const order=Object.keys(modules);
+ const next=selected===r.module?order[order.indexOf(r.module)+1]:selected;
+ const upcoming=next==='A5B'?{upcoming:next}:{};
  await backend.patch(sid,{...privateResults,state:{phase:'revealed',turn:stageKey(r,r.stage),frame:i,teach,result,...upcoming},['exports/'+r.id]:{module:r.module,title:m.title,summary:summ}});}
  async function clear(purge){const live=await backend.get(sid),r=live.run;if(!r)return;notice='';const changes={run:null,state:empty()};if(purge){
  if(r.module==='B6')changes.drinks=null;

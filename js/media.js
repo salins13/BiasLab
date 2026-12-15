@@ -5,17 +5,14 @@ import {illustrations} from './illustrations.js';
 const small=typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches;
 const shared={
  A3:[aircraftImage],
- A5:['assets/house-sky.webp','assets/house-facades.webp'],
  A5B:['houses','land','trees'].map(n=>'assets/aerial-'+n+(small?'-sm':'')+'.webp'),
  B9:['assets/rapid-test.webp']
 };
 const questions={
  ...shared,
- A4:[illustrations.motorcycles],
  B3:[illustrations.abstractPainting],
  B6:['assets/drinks-a.webp','assets/drinks-b.webp']
 };
-const projector={...questions,A4:[illustrations.salvage]};
 
 // Retain only one activity's decoded artwork. A failed hint must never prevent
 // an actual question from requesting the file again.
@@ -49,7 +46,7 @@ function load(src,priority){
 // Only prepare public artwork. Never infer a participant's assignment,
 // prepare a private outcome, or start a timed exposure here.
 export function prepareMedia(id,role='participant'){
- const files=role==='projector'?projector:role==='presenter'?shared:questions;
+ const files=role==='presenter'?shared:questions;
  const sources=Object.hasOwn(files,id)?files[id]:[];
  for(const src of prepared.keys())if(!sources.includes(src))prepared.delete(src);
  const network=globalThis.navigator?.connection;
@@ -64,7 +61,7 @@ export const isNeighbourhood=visual=>visual?.kind==='street'&&visual.view==='aer
 export function readyVisual(visual){
  if(typeof Image!=='function'||!visual)return null;
  const id=isNeighbourhood(visual)?'A5B':visual.reveal?null:
-  visual.kind==='art'?'B3':visual.kind==='motor'?'A4':visual.kind==='aircraft'?'A3':null;
+  visual.kind==='art'?'B3':visual.kind==='aircraft'?'A3':null;
  if(!id)return null;
  const sources=questions[id];
  for(const previous of prepared.keys())if(!sources.includes(previous))prepared.delete(previous);

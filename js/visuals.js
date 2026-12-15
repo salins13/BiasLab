@@ -105,12 +105,12 @@ case 'art':return svg(painting(),'Broad strokes of deep blue and vermilion meet 
 case 'missingAircraft':return svg(missingAircraftComparison(),comparisonAlt,378);
 case 'aircraft':s+=aircraftScene(v.reveal);break;
 case 'street':return renderStreet(v,motion);
-case 'motor':case 'building':s+=survivorScene(v);break;
+case 'building':s+=survivorScene(v);break;
 case 'dag':{const ys=v.pattern==='confound'?[65,200,200]:[145,145,145],xs=v.pattern==='confound'?[250,120,380]:[85,250,415];const pairs=v.pattern==='confound'?[[0,1],[0,2],[1,2]]:v.pattern==='collider'?[[0,1],[2,1]]:[[0,1],[1,2]];
 s+='<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#07665e"/></marker></defs>';
 for(const [i,j] of pairs){const dx=xs[j]-xs[i],dy=ys[j]-ys[i],d=Math.hypot(dx,dy),r=dy===0?70:38;s+='<line x1="'+(xs[i]+dx*r/d)+'" y1="'+(ys[i]+dy*r/d)+'" x2="'+(xs[j]-dx*r/d)+'" y2="'+(ys[j]-dy*r/d)+'" stroke="#07665e" stroke-width="3" marker-end="url(#arrow)"/>';}
 for(const [i,n] of v.nodes.entries())s+='<rect x="'+(xs[i]-66)+'" y="'+(ys[i]-22)+'" width="132" height="44" rx="8" fill="#c7eae3" stroke="#07665e"/><text x="'+xs[i]+'" y="'+(ys[i]+5)+'" text-anchor="middle" font-family="system-ui" font-size="13">'+esc(n)+'</text>';break;}
 case 'hotspot':case 'hotspotReview':return renderHotspot(v);
 }
-const alts={hidden:v.alt||'Visual search scene. You may skip this visual exercise.',map:'Map of the survey area. Red dots show people with the disease and black dots show people without it.',aircraft:aircraftAlt(v.reveal),motor:v.reveal?'Scrapped motorcycles in a salvage yard.':'A red 1980 cruiser on the left and a blue 2025 sports bike on the right.',building:v.reveal?'A house being demolished.':'A century-old house on the left and a contemporary house on the right.',scatter:'Scatter plot of academic and sporting scores.',dag:'Causal diagram. All arrows are explained in the accompanying text.'};
-return svg(s,alts[v.kind]||'Teaching illustration',v.kind==='aircraft'?(v.reveal?485:405):['motor','building'].includes(v.kind)&&!v.reveal?230:290);}
+const alts={hidden:v.alt||'Visual search scene. You may skip this visual exercise.',map:'Map of the survey area. Red dots show people with the disease and black dots show people without it.',aircraft:aircraftAlt(v.reveal),building:v.reveal?'A house being demolished.':'A century-old house on the left and a contemporary house on the right.',scatter:'Scatter plot of academic and sporting scores.',dag:'Causal diagram. All arrows are explained in the accompanying text.'};
+return svg(s,alts[v.kind]||'Teaching illustration',v.kind==='aircraft'?(v.reveal?485:405):v.kind==='building'&&!v.reveal?230:290);}

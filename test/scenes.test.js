@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
 import {modules,defaults,makePrompt} from '../js/modules.js';
 import {renderVisual} from '../js/visuals.js';
 test('B4 keeps an identical sky and rings every star once',()=>{
@@ -33,13 +32,6 @@ test('B5 keeps time and spot shapes fixed across lighting conditions and reveals
   assert.doesNotMatch(reveal,/simulat/i);
   assert.equal(shapes(reveal).length,2*spots);
   assert.deepEqual(Array.from(reveal.matchAll(/data-answer-ring="true" cx="(\d+)" cy="(\d+)"/g),m=>[+m[1],+m[2]]),a.visual.points);
- }
-});
-test('Survivorship artwork is bundled and missing cases are introduced at reveal',()=>{
- for(const [id,file] of [['A4','motorcycles']]){
-  assert.ok(existsSync(new URL('../assets/'+file+'.jpg',import.meta.url)));
-  assert.ok(!renderVisual(makePrompt(modules[id],'All',0,{},defaults).visual).includes('Outside the picture'));
-  assert.ok(renderVisual(modules[id].frames[0].visual).includes('Outside the picture'));
  }
 });
 test('A3 offers the three labelled zones and reveals counts on the same diagram',()=>{

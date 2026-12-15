@@ -1,7 +1,6 @@
 import {activitySurvey,smokingHistory,kioskInterview,coffeeStudy,factoryStudy} from './studies.js';
 import {opening,closing} from './drinks.js';
 import {aerial} from './aerial.js';
-import {streetVote,streetChoices,streetQuestion,streetFrames,streetButtons} from './street.js';
 import {helmetExercise} from './helmets.js';
 import {followupExercise} from './followup.js';
 import {samplingFrame} from './sampling.js';
@@ -127,12 +126,6 @@ A3:{title:'Returned aircraft',questionTitle:'Assessing Aircraft Damage',frames:[
  {...frame('What if we had the missing records?','In this hypothetical example, adding the missing records changes the pattern. The first picture showed only survivors. How did relying on that group shape your decision?',{kind:'missingAircraft'}),showOnDashboard:true}],
  prompt:()=>p([q('If you could reinforce just one zone before the next flight, which would you choose?',aircraftChoices)],{caption:'As planes return to the airfield from a mission over a war zone, inspectors check each one for damage. They plot their findings on a single diagram, using one red dot for each mark. The rectangles outline the three zones.',visual:{kind:'aircraft'}}),
  card:card('Prevalent cohorts and other studies restricted to survivors','Define time zero and include eligible units regardless of later survival.','Look for who had to survive to be observed and whether that affects the estimate.',nh([2,4,13]),'The diagram alone does not establish hit probabilities or optimal armour placement.')},
-A4:{title:'Motorcycle lifespan',questionTitle:'Which Motorcycle Will Last Longer?',frames:[frame('The scrapyard is missing','This 1980 cruiser is still on the road. The cruisers that wore out and went to the scrapyard are missing from the picture. To compare lifespans fairly, we would need to follow both groups from when they were new and include the bikes that wore out early.',{kind:'motor',reveal:true})],
- prompt:()=>p([q('If both motorcycles were brand new, which would you expect to last longer with daily use?',['1980 cruiser','2025 sports bike'])],{visual:{kind:'motor'}}),
- card:card('Retrospective cohorts','Track all models from a common starting point.','Ask whether the cohort includes discarded or failed units and whether follow-up is comparable.',nh([2,4,13]),'Typical lifespan depends on how long motorcycles across each generation stayed in use.')},
-A5:{title:'House lifespan',questionTitle:'Built to Last?',kind:'street',frames:streetFrames,revealLabel:streetButtons[0],
- prompt:()=>p([q(streetVote,[...streetChoices,'Cannot tell from these examples'])],{caption:streetQuestion,visual:{kind:'street',stage:'today'}}),
- card:card('Retrospective cohorts','Include buildings identified from historical construction records, not only current inventories.','Look for exclusions caused by demolition, collapse, redevelopment or missing records.',nh([2,4,13]),'Maintenance and redevelopment can influence survival independently of initial quality.')},
 A5B:{title:aerial.title,questionTitle:'The Three Red Roofs',kind:'street',frames:aerial.frames,revealLabel:aerial.buttons[0],animationLabel:aerial.buttons[1],
  prompt:()=>p([q(aerial.vote,aerial.choices)],{caption:aerial.question,visual:aerial.visual('today')}),
  card:card('Retrospective cohorts','Follow all 20 houses from 1926, including those since demolished.','Ask whether the study could have included a building that disappeared before the survey.',nh([2,4,13]),'The newer buildings have had less time to fail. Demolition may reflect redevelopment, so these counts alone cannot establish durability.')},

@@ -27,3 +27,11 @@ test('A5B uses one set of three WebP assets for each screen size',async()=>{
   }
  } finally {if(prev===undefined)delete globalThis.matchMedia;else globalThis.matchMedia=prev;}
 });
+
+test('The active cache keeps the aircraft and red roofs and excludes A4 and A5 artwork',()=>{
+ const manifest=readFileSync(new URL('../cache-index.js',import.meta.url),'utf8');
+ assert.doesNotMatch(manifest,/motorcycles\.jpg|salvage\.jpg|house-(sky|facades)\.webp|drafts\//);
+ for(const src of ['aircraft-zones.jpg','aerial-land.webp','aerial-trees.webp','aerial-houses.webp']){
+  assert.ok(manifest.includes('assets/'+src),src);
+ }
+});

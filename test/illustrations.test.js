@@ -20,7 +20,6 @@ test('Illustrations use local JPEGs that resolve relative to the workshop page',
 
 test('Each question and reveal references only its own artwork',()=>{
  const pictures=[
-  ['motor',illustrations.motorcycles,illustrations.salvage],
   ['building',illustrations.buildings,illustrations.demolition],
   ['aircraft',aircraftImage,aircraftImage],
   ['missingAircraft',aircraftImage,aircraftImage]

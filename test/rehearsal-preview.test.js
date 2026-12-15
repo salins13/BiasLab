@@ -61,11 +61,12 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  const presenterOptions=choices(host,'module'),phoneOptions=choices(phone,'choosePreview');
  assert.deepEqual(Object.keys(presenterOptions).sort(),Object.keys(modules).sort());
  assert.deepEqual(Object.keys(phoneOptions),Object.keys(presenterOptions));
- assert.equal(presenterOptions.A10,undefined);
- assert.equal(presenterOptions.E1,undefined);
- assert.equal(phoneOptions.E1,undefined);
+ for(const id of ['A4','A5','A10','E1']){
+  assert.equal(presenterOptions[id],undefined);
+  assert.equal(phoneOptions[id],undefined);
+ }
  const order=Object.keys(presenterOptions);
- assert.deepEqual(order.slice(order.indexOf('A2'),order.indexOf('A3')+1),['A2','A11','A3']);
+ assert.deepEqual(order.slice(order.indexOf('A2'),order.indexOf('A6')+1),['A2','A11','A3','A5B','A6']);
  assert.equal(phoneOptions.A10B,modules.A10B.title);
  for(const id of Object.keys(modules)){
   const code=id==='B6Final'?'B6 · Closing':id;
@@ -128,6 +129,25 @@ test('The presenter can end an earlier A7 without losing responses and restart i
  assert.equal(state.turn,run.id+'_0');
  assert.deepEqual(packets.guest[state.turn],makePrompt(modules.A7,'All',0,{},defaults));
  assert.deepEqual(answers,room.answers);
+});
+
+test('Older A4 and A5 rooms can continue to the three red roofs with prior votes preserved',async()=>{
+ for(const [id,choice] of [['A4','1980 cruiser'],['A5','Cannot tell from these examples']]){
+  const room={owner:'rehearsal-owner',run:{id:'old',module:id,stage:0},
+   state:{phase:'open',turn:'old_0',activity:id},members:{guest:{joined:true}},
+   answers:{old_0:{guest:JSON.stringify({q:choice})}}};
+  const rooms=new Map([[key,JSON.stringify(room)]]),read=()=>JSON.parse(rooms.get(key));
+  const host=await page('?role=presenter&mode=local&room='+sid,rooms);
+  assert.match(host.html(),/This exercise is now a draft/);
+  assert.deepEqual(read(),room);
+  const click=action=>host.node(action).click({currentTarget:host.node(action)});
+  await click('endEarlierExercise');
+  assert.equal(read().state.phase,'waiting');
+  assert.equal(host.node('module').value,'A5B');
+  await click('start');
+  assert.equal(read().run.module,'A5B');
+  assert.deepEqual(read().answers,room.answers);
+ }
 });
 
 test('An older E1 room can continue to drink recall without losing any votes',async()=>{
@@ -396,8 +416,6 @@ test('Contextual headings appear on phones for each group and every assigned rou
   A1:'Estimate the disease prevalence',
   A2:'Learning Systematic Reviews',
   A3:'Assessing Aircraft Damage',
-  A4:'Which Motorcycle Will Last Longer?',
-  A5:'Built to Last?',
   A5B:'The Three Red Roofs',
   A6:'Five Years After Starting Treatment',
   A8:'Physiotherapy follow-up',
@@ -447,7 +465,7 @@ test('Contextual headings appear on phones for each group and every assigned rou
    }
   }
  }
- assert.equal(screens.size,26);
+ assert.equal(screens.size,24);
 });
 
 test('A7 introduces scoring, harder questions, stopping and privacy before the first answer',async()=>{

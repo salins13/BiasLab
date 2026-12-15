@@ -12,10 +12,9 @@ const list=(s,re)=>Array.from(s.matchAll(re),x=>x[1]);
 const ids=s=>list(s,/data-home-id="([^"]+)"/g);
 const sites=s=>list(s,/data-plot="\d+" transform="([^"]+)"/g);
 const stills=s=>Array.from(s.matchAll(/data-plot="(\d+)" transform="([^"]+)"><g data-house="original" data-home-id="([^"]+)"/g),x=>x.slice(1));
-test('A5B follows A5, keeps 3 homes fixed, and replaces 17 others with 25 buildings',()=>{
+test('A5B follows the returned aircraft, keeps 3 homes fixed, and replaces 17 others with 25 buildings',()=>{
  const keys=Object.keys(modules);
- assert.deepEqual(keys.slice(keys.indexOf('A5'),keys.indexOf('A6')+1),['A5','A5B','A6']);
- assert.equal(modules.A5.frames[0].visual.view,undefined);
+ assert.deepEqual(keys.slice(keys.indexOf('A3'),keys.indexOf('A6')+1),['A3','A5B','A6']);
  for(const img of ['aerial-land','aerial-houses','aerial-trees'])assert.ok(existsSync(new URL('../assets/'+img+'.webp',import.meta.url)));
  const p=makePrompt(m,'All',0,{},defaults);
  assert.deepEqual(p.fields[0].options,['Yes','No','Unsure']);

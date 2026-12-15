@@ -409,7 +409,7 @@ body:has(#answerForm .question-field):has(.hc-chart) main{max-width:900px;paddin
  .workspace .paper:has(.hp-reveal){padding-inline:clamp(18px,2vw,30px)}
 }
 
-/* A5 · The same seven sites across a century. */
+/* A5B · Neighbourhood animation and timeline controls */
 .visual:has(.street-demo),.stimulus:has(.street-demo),.projector .stimulus:has(.street-demo){border:0;background:none;max-width:1150px;overflow:visible;margin:14px auto}
 .street-demo{font:500 clamp(16px,1.4vw,21px)/1.45 system-ui,sans-serif;text-align:left;color:#183937;width:100%;container-type:inline-size}
 .street-window{width:100%;border-radius:12px;overflow:hidden;background:#c3dedb}

@@ -69,11 +69,10 @@ export function bloodScene(points,ultraviolet,mark=false){
 }
 const title=(x,y,t)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="650" fill="#183748">'+t+'</text>';
 export function survivorScene(v){
- const bike=v.kind==='motor',file=bike?'motorcycles':'buildings';
- let s='<rect width="500" height="290" fill="#faf4e8"/><image href="'+illustrations[file]+'" xlink:href="'+illustrations[file]+'" x="0" y="12" width="500" height="177" preserveAspectRatio="xMidYMid meet"/>'+title(125,212,bike?'1980 cruiser':'Century-old house')+title(375,212,bike?'2025 sports bike':'Contemporary house');
+ let s='<rect width="500" height="290" fill="#faf4e8"/><image href="'+illustrations.buildings+'" xlink:href="'+illustrations.buildings+'" x="0" y="12" width="500" height="177" preserveAspectRatio="xMidYMid meet"/>'+title(125,212,'Century-old house')+title(375,212,'Contemporary house');
  if(v.reveal){
-  const missing=illustrations[bike?'salvage':'demolition'];
-  s='<rect width="500" height="290" fill="#faf4e8"/>'+title(250,25,'Outside the picture')+'<image href="'+missing+'" x="0" y="38" width="500" height="190" preserveAspectRatio="xMidYMid slice"/>'+title(250,254,bike?'Scrapped motorcycles':'Demolished houses')+title(250,278,'These were missing from the original comparison.');
+  const missing=illustrations.demolition;
+  s='<rect width="500" height="290" fill="#faf4e8"/>'+title(250,25,'Outside the picture')+'<image href="'+missing+'" x="0" y="38" width="500" height="190" preserveAspectRatio="xMidYMid slice"/>'+title(250,254,'Demolished houses')+title(250,278,'These were missing from the original comparison.');
  }
  return s;
 }

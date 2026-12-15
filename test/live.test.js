@@ -178,8 +178,8 @@ test('resuming an earlier room keeps its existing paths, packet history and resp
 test('the aerial preload hint reaches the projector and phones without sharing results',()=>{
  const change=liveUpdate({'state/upcoming':'A5B'});
  assert.deepEqual(change,{'state/upcoming':'A5B','control/projection/upcoming':'A5B'});
- const state={phase:'revealed',turn:'houses_0',result:{frame:modules.A5.frames[0]},upcoming:'A5B'};
- assert.deepEqual(liveUpdate({state}).state,{phase:'revealed',turn:'houses_0',upcoming:'A5B'});
+ const state={phase:'revealed',turn:'aircraft_0',result:{frame:modules.A3.frames[0]},upcoming:'A5B'};
+ assert.deepEqual(liveUpdate({state}).state,{phase:'revealed',turn:'aircraft_0',upcoming:'A5B'});
  assert.equal(liveUpdate({'state/upcoming':'A6'})['control/projection/upcoming'],null);
 });
 
