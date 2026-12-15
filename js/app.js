@@ -80,15 +80,15 @@ function hospitalVotes(st){
  return '<section class="hc-votes"><h2>'+(st.step===1?'Round 1 votes':'Votes before and after seeing severity')+'</h2>'+displayTable(st.votes.table)+(st.votes.pairedVotes?'<p>'+escape(st.votes.pairedVotes)+'</p>':'')+'</section>';
 }
 // A single common question can be projected. The two B15 notes stay private.
-const sharedQuestions=['A11','A5B','A8','A10B','B14','C2','D2'];
+const sharedQuestions=['A11','A3','A5B','A8','A10B','B14','C2','D2'];
 const sharedPolls=['A7','C1',...sharedQuestions];
 const neighbourhoodLoading='<p role="status">Loading neighbourhood…</p>';
 // The projector and presenter can change frames mid-download. Only the
 // original, still-visible loading message may be replaced on completion.
 function showScene(root,visual,draw){
- const pending=isNeighbourhood(visual)&&readyVisual(visual);
+ const pending=(isNeighbourhood(visual)||visual?.kind==='aircraft')&&readyVisual(visual);
  if(!pending){draw();return;}
- root.innerHTML=neighbourhoodLoading;
+ root.innerHTML=isNeighbourhood(visual)?neighbourhoodLoading:'<p role="status">Loading image…</p>';
  const notice=root.firstElementChild;
  const current=()=>root.isConnected!==false&&root.firstElementChild===notice;
  pending.then(()=>{if(current())draw();},err=>{
@@ -105,7 +105,11 @@ function showSharedQuestion(id,step){
  const title=heading(local?'Rehearsal':'',p.questionTitle,p.caption);
  if(sharedQuestions.includes(id)){
   showScene(app,p.visual,()=>{
-   app.innerHTML=panel(title+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p><strong>'+escape(p.fields[0].text)+'</strong></p>');
+   const diagram='<div class="stimulus">'+renderVisual(p.visual)+'</div>';
+   const question='<p><strong>'+escape(p.fields[0].text)+'</strong></p>';
+   app.innerHTML=panel(id==='A3'
+    ?'<div class="aircraft-poll"><div>'+title+question+'</div>'+diagram+'</div>'
+    :title+diagram+question);
   });
   return;
  }

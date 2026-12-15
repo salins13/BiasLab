@@ -30,6 +30,20 @@ body:has(#answerForm) main{max-width:780px}#answerForm .row{margin-top:1.15rem}
 .stimulus{border:1px solid #ccdbe0;background:#eff5f7;border-radius:.75rem}
 .stimulus:empty{display:none}
 .projector .stimulus{max-width:900px}.projector .panel>p:not(.eyebrow){max-width:72ch}
+
+/* Keep the full aircraft and its zone key in view throughout voting. */
+.projector main:has(.aircraft-poll){padding:clamp(12px,2vh,24px)}
+.projector .panel:has(.aircraft-poll){padding:clamp(15px,2.6vh,30px)}
+.aircraft-poll{font-size:clamp(17px,min(1.9vw,3.2vh),28px);line-height:1.4}
+.aircraft-poll h1{font-size:1.75em;text-wrap:balance}
+.aircraft-poll p:last-child{margin:1em 0 0;color:#104f46}
+.projector .aircraft-poll .stimulus{background:white;margin:1em auto 0;width:100%;max-width:min(820px,95vh)}
+.aircraft-poll .stimulus svg{max-height:none}
+@media(min-width:820px) and (orientation:landscape){
+ .aircraft-poll{display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:2vw}
+ .projector .aircraft-poll .stimulus{margin-block:0}
+}
+
 @media(max-width:720px){.presenter-layout{grid-template-columns:1fr}.presenter-layout .panel{margin-bottom:0}.presenter-layout{margin-bottom:1rem}}
 @media(max-width:360px){.answer-options.answer-pair{grid-template-columns:1fr}}
 .target-key{display:flex;align-items:center;gap:.8rem;margin:.8rem 0;padding:.75rem 1rem;background:#eef5f2;border-radius:.7rem}
