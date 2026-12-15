@@ -28,8 +28,8 @@ export const presenterNotes={
  A5B:{
   name:'Survivorship bias',
   definition:'When we start with people who are alive today, we miss those who died earlier.',
-  example:'A medical student meets three people who had a heart attack more than 20 years ago. All three lead active lives. The student concludes that long-term survival is excellent.',
-  question:'Can we estimate 20-year survival after a heart attack by interviewing only those who are alive today?'
+  example:'Suppose you conduct a cross-sectional study among people aged 80 years and above. You find that many are lifelong smokers with no major health problems. You might conclude that smoking has little effect on longevity. But smokers who died before age 80 could never enter your study. By looking only at those who survived despite smoking, you could underestimate its harmful effects.',
+  question:'Can we tell whether smoking affects the chance of reaching 80 by studying only people who have already reached 80?'
  },
  A6:{
   name:'Prevalent-user bias',

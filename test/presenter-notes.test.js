@@ -17,7 +17,8 @@ test('Every demonstration has a private discussion prompt, with drink recall sav
   if(note.related)for(const value of Object.values(note.related))assert.ok(html.includes(value));
   assert.ok(!JSON.stringify(modules[id]).includes(note.example),'Example in shared module '+id);
  }
- assert.match(presenterNotes.A5B.example,/heart attack/i);
+ assert.match(presenterNotes.A5B.example,/cross-sectional study.*80 years.*lifelong smokers.*died before age 80.*underestimate/i);
+ assert.match(presenterNotes.A5B.question,/smoking.*chance of reaching 80/i);
  assert.match(presenterNotes.B3.example,/mineral water/i);
  assert.match(presenterNotes.B2.example,/sanitation award/i);
  assert.match(presenterNotes.B1.related.name,/anchoring/i);
