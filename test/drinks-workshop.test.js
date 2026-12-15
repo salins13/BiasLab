@@ -62,8 +62,13 @@ test('B6 keeps the private cue on the right phone and releases paired choices on
  assert.doesNotMatch(phoneB.html(),/Rose Milk|Lime Soda|poisoning/);
  assert.match(projector.html(),/Welcome to BiasLab!/);
  assert.doesNotMatch(projector.html(),/poisoning|Pondicherry/);
+ assert.doesNotMatch(host.node('controls').innerHTML,/teaching-note|Recall bias/i);
  await host.click('close');
- projector.refresh();
+ refresh();
+ assert.match(projector.html(),/<h1>Welcome drink counter closed !!!<\/h1>/);
+ assert.match(phoneA.html(),/Rose Milk.*suspected food poisoning/);
+ assert.match(phoneB.html(),/An evening in Pondicherry/);
+ assert.doesNotMatch(host.node('controls').innerHTML,/teaching-note|Recall bias/i);
  assert.doesNotMatch(projector.html(),/<img|poisoning|Pondicherry/);
  await host.click('next');
  assert.equal(read().run.module,'A1');
@@ -94,6 +99,8 @@ test('B6 keeps the private cue on the right phone and releases paired choices on
  }
  assert.doesNotMatch(phoneB.html(),/Rose Milk/);
  assert.match(projector.html(),/Suspected food poisoning.*Evening in Pondicherry/);
+ assert.match(host.node('controls').innerHTML,/teaching-note.*Recall bias.*wedding/);
+ assert.doesNotMatch(projector.html()+phoneA.html()+phoneB.html()+JSON.stringify(read()),/teaching-note|wedding.*ice cream/i);
  assert.doesNotMatch(projector.html()+host.node('controls').innerHTML,/Rose Milk|Lime Soda/);
  assert.equal(read().state.result.summary.table.rows[0][3],'1 (100%)');
  assert.equal(read().state.result.summary.table.rows[1][5],'1 (100%)');

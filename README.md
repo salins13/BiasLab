@@ -16,6 +16,10 @@ On a hosted site, scan **Phone preview** to try the selected exercise independen
 
 ## Workshop order
 
+Each reveal automatically adds a **Teaching note** to the presenter controls with a definition, a public health example and a discussion question. The welcome drink note appears only at closing. The presenter renders the notes locally, keeping them out of the shared room, phone and projector views. As with other static site assets, their source code is public.
+
+On the final A10B reveal, the projector draws the paths into hospital admission and highlights where the sample was restricted. Equalising head injuries hides the diagram. Restoring the original counts brings it back. The demonstration also works with reduced motion.
+
 The presenter menu, phone preview and **Start next demonstration** follow this order. The exercise codes stay the same.
 
 | Section | Exercises |

@@ -153,7 +153,7 @@ test('a live room shows consent before starting the app or Firebase',async()=>{
  assert.equal(storage.size,0);
  assert.deepEqual(imported,[]);
  assert.ok(preloads.includes(imports['./js/app.js']));
- for(const file of ['./js/results.js','./js/live.js','./js/projection.js','./js/entry.js'])assert.ok(!preloads.includes(imports[file]),file);
+ for(const file of ['./js/results.js','./js/presenter-notes.js','./js/live.js','./js/projection.js','./js/entry.js'])assert.ok(!preloads.includes(imports[file]),file);
  assert.ok(preloads.every(href=>Object.values(imports).includes(href)));
  await Promise.all([consent.click(),consent.click()]);
  assert.equal(storage.get('biaslab.live-consent.'+sid),'1');

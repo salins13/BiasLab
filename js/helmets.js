@@ -19,7 +19,7 @@ const revealSteps=[
  {title:'The same number of leg injuries',text:'The hospital records alone cannot answer the question. The full crash register shows 12 leg injuries in each group of 40 riders. Eight were serious and four were minor.',focus:'Which group will have more admissions? Look at the serious head injuries.',next:'Admit serious leg injuries'},
  {title:'Which leg injuries lead to admission?',text:'The hospital admits eight riders in each group for serious leg injuries. The four with minor leg injuries in each group receive outpatient care.',focus:'Watch the riders with serious head injuries. They enter hospital next.',next:'Admit serious head injuries'},
  {title:'More head injuries, more admissions',text:'Serious head injuries bring in 2 more riders with helmets and 12 more without helmets. Each group still has eight admissions for leg injuries.',focus:'Twice as many riders without helmets are admitted. Serious head injuries account for all 10 extra admissions.',next:'Compare the hospital records'},
- {title:'What do the hospital records show?',text:'Among all riders, 30% in each group had a leg injury. In hospital, the same eight leg injuries account for 80% of one group and 40% of the other because more riders without helmets were admitted for head injuries.',focus:'This is Berkson’s bias. Selecting only admitted riders created an apparent link between helmet use and leg injuries.'}
+ {title:'What do the hospital records show?',text:'Among all riders, 30% in each group had a leg injury. In hospital, the same eight leg injuries account for 80% of one group and 40% of the other because more riders without helmets were admitted for head injuries.',focus:'Which riders were left out of the hospital records?'}
 ];
 const matched={title:revealSteps[3].title,text:'Now each group has two serious head injuries. The leg injuries stay the same. Both groups have 10 admissions, including eight for leg injuries.',focus:'The difference disappears. In both groups, 80% of admitted riders and 30% of all riders had a leg injury.'};
 const comparisonLabels=['What if both groups had 2 head injuries?','Restore 2 vs 12 head injuries'];
@@ -144,3 +144,20 @@ export function helmetPage(step,selected,esc){
  return title+renderHelmets(f.visual,true,true,response);
 }
 
+
+// This describes the original comparison only. In the alternative scenario
+// the presenter removes the difference in head injuries between groups.
+export function helmetDAG(visual){
+ if(visual?.kind!=='helmets'||visual.stage!==4||visual.equal)return '';
+ return '<figure class="hp-dag">'+
+  '<div class="hp-chain" role="img" aria-label="In this example, helmet use reduces the risk of serious head injury. Serious head injury and serious leg injury can each lead to hospital admission.">'+
+   '<span class="hp-node">Helmet use</span>'+
+   '<span class="hp-arrow hp-risk"><span>Reduces risk of</span></span>'+
+   '<span class="hp-node hp-head-node">Serious head injury</span>'+
+   '<span class="hp-arrow"></span>'+
+   '<span class="hp-node hp-admission">Hospital admission</span>'+
+   '<span class="hp-arrow hp-left"></span>'+
+   '<span class="hp-node hp-leg-node">Serious leg injury</span>'+
+  '</div>'+
+  '<figcaption>What happens when we restrict our analysis to hospitalised riders?</figcaption></figure>';
+}

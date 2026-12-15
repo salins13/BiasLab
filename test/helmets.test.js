@@ -175,6 +175,24 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
   await button.click({currentTarget:button});
   projector.refresh();phone.refresh();
   const state=read().state;
+  const showDiagram=state.phase==='revealed'&&!state.teach&&state.result?.frame?.visual?.stage===4&&!state.result.frame.visual.equal;
+  const projected=projector.screen.innerHTML;
+  assert.doesNotMatch(host.screen.innerHTML,/\bhp-dag\b/);
+  assert.doesNotMatch(phone.screen.innerHTML,/\bhp-dag\b|teaching-note|Berkson|collider/i);
+  assert.doesNotMatch(projected,/teaching-note|hospitalised children/);
+  assert.doesNotMatch(JSON.stringify(read()),/teaching-note|hp-dag|hospitalised children/);
+  assert.equal(projected.includes('hp-dag'),showDiagram);
+  if(showDiagram){
+   const labels=projected.slice(projected.indexOf('hp-dag')).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
+   for(const label of ['Helmet use','Serious head injury','Hospital admission','Serious leg injury','What happens when we restrict our analysis to hospitalised riders?'])assert.ok(labels.includes(label),'Missing diagram text '+label);
+   assert.doesNotMatch(projected,/Berkson|collider/i);
+  }
+  if(state.phase==='revealed'){
+   assert.match(host.screen.innerHTML,/teaching-note/);
+   assert.match(host.screen.innerHTML,/Berkson/);
+   assert.match(host.screen.innerHTML,/collider/i);
+   assert.match(host.screen.innerHTML,/hospitalised children/);
+  }else assert.doesNotMatch(host.screen.innerHTML,/teaching-note/);
   for(const screen of [phone.screen,projector.screen]){
    assert.doesNotMatch(screen.innerHTML,/restartHelmets|Start explanation again/);
   }

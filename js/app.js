@@ -1,5 +1,5 @@
 import {openingChoices,mountDrinks,privateMessage,comparison,countersHTML} from './drinks.js';
-import {helmetFrame} from './helmets.js';
+import {helmetFrame,helmetDAG} from './helmets.js';
 import {mountCollision} from './collision.js';
 import {mountStreet} from './street.js';
 import {mountFollowup} from './followup.js';
@@ -21,6 +21,7 @@ import {isNeighbourhood,prepareMedia,readyVisual} from './media.js';
 const app=document.querySelector('#app'), roleText=document.querySelector('#role');
 const query=new URLSearchParams(location.search),role=query.get('role'),local=query.get('mode')==='local';
 // Phones and projectors do not load the presenter’s analysis or room controls.
+const {teachingNoteHTML}=role==='presenter'?await import('./presenter-notes.js'):{};
 const {summarize,simulate,roundData,quizFrame,quizCounts,simulateChallenge,followupAdvances,followupCounts,simulateFollowup,handwashingFrame}=role==='presenter'?await import('./results.js'):{};
 const {shareProjection,watchProjection}=!local&&['presenter','projector'].includes(role)?await import('./projection.js'):{};
 let sid=query.get('room')||'', backend, connected=true;
@@ -349,6 +350,10 @@ async function presenter(){
  const stageLabel={waiting:'Ready',open:'Accepting responses',closed:'Responses closed',revealed:st.teach?'Teaching takeaway':'Results on projector'}[phase];
  el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+dashboardReveal(st)+closedVotes(st);
  if(m?.presenterNote&&phase!=='revealed')el('controls').insertAdjacentHTML('beforeend','<p class="muted">'+escape(m.presenterNote)+'</p>');
+ if(phase==='revealed'){
+  const note=teachingNoteHTML(r?.module,escape);
+  if(note)el('controls').insertAdjacentHTML('beforeend',note);
+ }
  if(phase==='revealed'&&!st.teach){
   const frame=st.result?.frame,scene=el('controls').querySelector?.('#dashboardScene');
   if(scene)showScene(scene,frame.visual,()=>{scene.innerHTML=revealFrameHTML(frame);mountReveal(scene,frame);});
@@ -846,7 +851,7 @@ async function projector(){
  else if(st?.upcoming==='A5B')prepareMedia('A5B','projector');
  if(st?.welcomeDrinks){
   app.innerHTML=panel(st.phase==='open'?'<div class="drinks">'+countersHTML(true)+'</div>':
-   heading('Welcome to BiasLab!','Drink selection is closed','Read your private message on your phone. Keep it to yourself.'));
+   heading('Welcome to BiasLab!','Welcome drink counter closed !!!','Read your private message on your phone. Keep it to yourself.'));
   return;
  }
  const sample=st?.result?.frame?.visual;
@@ -875,7 +880,7 @@ async function projector(){
  }
  if(['helmets','street'].includes(frame?.visual?.kind)&&!card){
   showScene(app,frame.visual,()=>{
-   app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+'<details><summary>Audience responses</summary>'+summaryHTML(summary)+'</details>');
+   app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+helmetDAG(frame.visual)+'<details><summary>Audience responses</summary>'+summaryHTML(summary)+'</details>');
    mountReveal(app,frame);
   });
   return;

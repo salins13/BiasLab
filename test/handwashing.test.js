@@ -84,7 +84,9 @@ test('B7 compares Yes rates before explaining the bias, with no release to parti
   assert.match(text,/Group B With the introduction 60% 12\/20 answered Yes/);
   const widths=[...html.matchAll(/class="hw-fill"[^>]*width:\s*([\d.]+)%/g)].map(m=>Number(m[1]));
   assert.deepEqual(widths,[30,60]);
-  assert.doesNotMatch(text,/social desirability|Percent of applicable answers|Show response distribution/i);
+  assert.doesNotMatch(text,/Percent of applicable answers|Show response distribution/i);
+  if(tab===host)assert.match(html,/teaching-note.*Social desirability bias.*TB medication/);
+  else assert.doesNotMatch(html,/social desirability|teaching-note|TB medication/i);
  }
  assert.equal((await click('revealNext')).frame,1);
  for(const tab of [host,projector])assert.match(tab.screen(),/Social Desirability Bias/);

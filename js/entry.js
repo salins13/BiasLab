@@ -50,7 +50,7 @@ export function start(){
  if(navigator.connection?.saveData)return;
  const imports=JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports;
  for(const [name,href] of Object.entries(imports)){
-  if(name==='./js/entry.js'||(name==='./js/projection.js'&&(!['presenter','projector'].includes(role)||query.get('mode')==='local'))||(role!=='presenter'&&['./js/live.js','./js/results.js'].includes(name)))continue;
+  if(name==='./js/entry.js'||(name==='./js/projection.js'&&(!['presenter','projector'].includes(role)||query.get('mode')==='local'))||(role!=='presenter'&&['./js/live.js','./js/results.js','./js/presenter-notes.js'].includes(name)))continue;
   const link=document.createElement('link');
   link.rel='modulepreload';link.href=href;
   document.head.append(link);
