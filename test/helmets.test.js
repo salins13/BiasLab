@@ -138,7 +138,7 @@ test('A10B presenter can advance all four frames and compare both scenarios with
  }
 });
 
-test('A10B keeps the dashboard and projector in sync while phones wait and votes stay intact',async()=>{
+for(const withVote of [true,false])test('A10B keeps the dashboard and projector in sync while phones wait '+(withVote?'and votes stay intact':'when nobody voted'),async()=>{
  assert.equal(modules.A10B.kind,'helmets');
  const sid='6'.repeat(24),key='biaslab.rehearsal.'+sid;
  const room={owner:'rehearsal-owner',members:{u:{joined:true}},state:{phase:'waiting',turn:'none'}};
@@ -162,12 +162,13 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
   const url=new URL('http://localhost/?mode=local&room='+sid+'&role='+role);
   function focus(){globalThis.location=url;globalThis.document=doc;globalThis.window=win;}
   focus();
-  await import('../js/app.js?helmets='+role);
+  await import('../js/app.js?helmets='+role+withVote);
   await new Promise(done=>setImmediate(done));
   return {focus,node,screen:node(role==='presenter'?'controls':'app'),refresh(){focus();win.storage();}};
  }
  const host=await tab('presenter'),projector=await tab('projector'),phone=await tab('participant');
  const screens=[host.screen,projector.screen];
+ let originalArrows;
  async function click(id){
   host.focus();
   assert.ok(host.screen.innerHTML.includes('id="'+id+'"'),'Missing presenter action '+id);
@@ -177,15 +178,24 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
   const state=read().state;
   const showDiagram=state.phase==='revealed'&&!state.teach&&state.result?.frame?.visual?.stage===4&&!state.result.frame.visual.equal;
   const projected=projector.screen.innerHTML;
-  assert.doesNotMatch(host.screen.innerHTML,/\bhp-dag\b/);
+  assert.doesNotMatch(host.screen.innerHTML,/<figure[^>]*\bhp-dag\b/);
   assert.doesNotMatch(phone.screen.innerHTML,/\bhp-dag\b|teaching-note|Berkson|collider/i);
   assert.doesNotMatch(projected,/teaching-note|hospitalised children/);
   assert.doesNotMatch(JSON.stringify(read()),/teaching-note|hp-dag|hospitalised children/);
   assert.equal(projected.includes('hp-dag'),showDiagram);
+  for(const action of ['dagAll','dagAdmitted','dagAdjust']){
+   assert.equal(host.screen.innerHTML.includes('id="'+action+'"'),showDiagram,action);
+  }
+  assert.equal(host.screen.innerHTML.includes('id="dagWeights"'),showDiagram&&projected.includes('data-mode="adjust"'));
   if(showDiagram){
    const labels=projected.slice(projected.indexOf('hp-dag')).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
-   for(const label of ['Helmet use','Serious head injury','Hospital admission','Serious leg injury','What happens when we restrict our analysis to hospitalised riders?'])assert.ok(labels.includes(label),'Missing diagram text '+label);
-   assert.doesNotMatch(projected,/Berkson|collider/i);
+   assert.match(labels,/No helmet use.*Serious head injury.*Hospital admission.*Leg injury/);
+   assert.match(labels,/if serious/);
+   assert.doesNotMatch(projected,/Berkson|Reduces risk of/i);
+   const arrows=projected.match(/<path\b[^>]*class="hp-arrow"[^>]*>/g)||[];
+   assert.equal(arrows.length,3);
+   originalArrows??=arrows;
+   assert.deepEqual(arrows,originalArrows,'Conditioning must leave the causal arrows unchanged');
   }
   if(state.phase==='revealed'){
    assert.match(host.screen.innerHTML,/teaching-note/);
@@ -194,7 +204,7 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
    assert.match(host.screen.innerHTML,/hospitalised children/);
   }else assert.doesNotMatch(host.screen.innerHTML,/teaching-note/);
   for(const screen of [phone.screen,projector.screen]){
-   assert.doesNotMatch(screen.innerHTML,/restartHelmets|Start explanation again/);
+   assert.doesNotMatch(screen.innerHTML,/restartHelmets|Start explanation again|id="dag(All|Admitted|Adjust|Weights)"/);
   }
   if(state.phase==='closed'||state.phase==='revealed'){
    const text=phone.screen.innerHTML;
@@ -215,8 +225,10 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
   assert.doesNotMatch(screen.innerHTML,spoilers);
   assert.equal((screen.innerHTML.match(/data-rider=/g)||[]).length,30);
  }
- current.answers={[open.turn]:{u:JSON.stringify({q:prompt.fields[0].options[0]})}};
- data.set(key,JSON.stringify(current));
+ if(withVote){
+  current.answers={[open.turn]:{u:JSON.stringify({q:prompt.fields[0].options[0]})}};
+  data.set(key,JSON.stringify(current));
+ }
  assert.equal((await click('close')).phase,'closed');
  async function check(id,stage,equal=false){
   const state=await click(id);
@@ -235,14 +247,43 @@ test('A10B keeps the dashboard and projector in sync while phones wait and votes
  }
  await check('show',1);
  const first=read().state.result;
+ function diagram(mode,weights=false){
+  const html=projector.screen.innerHTML;
+  assert.ok(html.includes('data-mode="'+mode+'"'),'Expected projector mode '+mode);
+  assert.equal(html.includes('Path blocked at the collider'),mode==='all');
+  assert.equal(html.includes('Non-causal path open'),mode!=='all');
+  const values={all:['12/40','30%'],adm:['8/20','40%','8/10','80%'],adjust:['8/20','8/10','4/20','4/30','13.3%']};
+  for(const value of values[mode])assert.ok(html.includes(value),'Missing '+value+' in '+mode);
+  for(const value of ['27.5%','38.3%'])assert.equal(html.includes(value),weights,value);
+  assert.deepEqual(read().answers,current.answers);
+ }
  async function replay(){
   await check('restartHelmets',1);
   assert.deepEqual(read().state.result,first);
   assert.deepEqual(read().answers,current.answers);
   for(const stage of [2,3,4])await check('revealNext',stage);
+  diagram('all');
  }
  await check('revealNext',2);
  await replay();
+ await check('dagAdmitted',4);
+ diagram('adm');
+ await check('dagAdjust',4);
+ diagram('adjust');
+ await check('dagWeights',4);
+ diagram('adjust',true);
+ assert.ok((await click('teach')).teach);
+ await check('back',4);
+ diagram('adjust',true);
+ await check('toggleHeads',4,true);
+ await check('toggleHeads',4,false);
+ diagram('adjust',true);
+ await check('dagWeights',4);
+ diagram('adjust');
+ await check('dagAll',4);
+ diagram('all');
+ await check('dagAdmitted',4);
+ diagram('adm');
  await check('toggleHeads',4,true);
  await replay();
  await check('toggleHeads',4,true);

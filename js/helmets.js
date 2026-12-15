@@ -24,9 +24,9 @@ const revealSteps=[
 const matched={title:revealSteps[3].title,text:'Now each group has two serious head injuries. The leg injuries stay the same. Both groups have 10 admissions, including eight for leg injuries.',focus:'The difference disappears. In both groups, 80% of admitted riders and 30% of all riders had a leg injury.'};
 const comparisonLabels=['What if both groups had 2 head injuries?','Restore 2 vs 12 head injuries'];
 function story(stage,equal){return stage===4&&equal?matched:revealSteps[stage-1];}
-export function helmetFrame(stage,equal=false,revision=0){
+export function helmetFrame(stage,equal=false,revision=0,dag='all'){
  const {title,text,focus}=story(stage,equal);
- return {title,text:text+' '+focus,visual:{kind:'helmets',stage,equal,revision},showOnDashboard:true};
+ return {title,text:text+' '+focus,visual:{kind:'helmets',stage,equal,revision,...(stage===4?{dag}:{})},showOnDashboard:true};
 }
 export const helmetExercise={
  title:'Helmets and leg injuries',kind:'helmets',revealLabel:'Who was admitted?',
@@ -37,7 +37,7 @@ export const helmetExercise={
  }),
  frames:revealSteps.map((_,i)=>helmetFrame(i+1)),
  advanceLabels:revealSteps.map(s=>s.next).filter(Boolean),comparisonLabels,
- presenterNote:'Ask why the share with leg injuries changes when only admitted riders are counted. On the last reveal, equalise the number of serious head injuries, then restore the original figures. The simulated register assumes no overlapping injuries, outpatient care for minor leg injuries and admission for serious head or leg injuries.'
+ presenterNote:'Ask why the share with leg injuries changes when only admitted riders are counted. On the last reveal, switch from All riders to Admitted riders only. Adjust for admission compares both strata. You can also equalise and restore the head injuries. The simulated register assumes no overlapping injuries, outpatient care for minor leg injuries and admission for serious head or leg injuries.'
 };
 function helmetSymbol(helmet){
  const shape=helmet?
@@ -83,7 +83,7 @@ function pathIcon(r,{stage,equal,revision}){
  const style='--hp-to:'+position(r,admitted)+(animate?';--hp-from:'+position(r,before)+';--hp-wait:'+r.slot%10*32+'ms':'');
  return '<g class="hp-rider'+(animate?' hp-move':'')+'" data-rider="'+r.id+'" data-admitted="'+admitted+'" style="'+style+'">'+figure(kind)+'</g>';
 }
-function pathwayArm(helmet,v){
+function pathwayArm(helmet,v,showScore=true){
  const {stage,equal}=v,group=cohort(helmet,equal),all=legStats(helmet,false,equal),hospital=legStats(helmet,true,equal);
  const n=group.filter(r=>inside(r,stage)).length;
  const heads=group.filter(r=>r.headOnly).length,legs=hospital.injured,minor=all.injured-legs;
@@ -103,19 +103,26 @@ function pathwayArm(helmet,v){
  '<path d="M19 160H261" stroke="#c5d8d7"/>'+
  (n?'<text x="262" y="150" text-anchor="end" fill="#194c4a" font-size="18" font-weight="660">'+n+' admitted</text>':'<text x="140" y="198" font-size="17" text-anchor="middle" fill="#587471">Before admission</text>')+
  group.map(r=>pathIcon(r,v)).join('')+'</svg>'+
- '<div class="hp-score"><b>'+score+'</b><span>'+note+'</span></div></div>';
+ (showScore?'<div class="hp-score"><b>'+score+'</b><span>'+note+'</span></div>':'')+'</div>';
  const summary='<div><span>'+label+'</span><b>'+metric+'</b><span>'+detail+'</span></div>';
  return {card,summary};
 }
+function register(arms,content,motion,analysis=false){
+ return '<div class="hp-reveal'+(motion?'':' hp-still')+(analysis?' hp-analysis':'')+'"><div class="hp-layout">'+
+  '<div class="hp-figure"><div class="hp-pair">'+arms.map(a=>a.card).join('')+'</div>'+keyHTML+'</div>'+
+  '<div class="hp-story" aria-live="polite">'+content+'</div></div></div>';
+}
+export function helmetComparison(v,content){
+ // Keep the exposure first in the diagram, the rider cards and the percentages.
+ return register([pathwayArm(false,v,false),pathwayArm(true,v,false)],content,true,true);
+}
 export function renderHelmets(v,motion=true,localComparison=false,response=''){
  if(!v.stage)return hospitalChart(motion);
- const {stage,equal}=v,arms=[pathwayArm(true,v),pathwayArm(false,v)],s=story(stage,equal);
+ const {stage,equal}=v,arms=[pathwayArm(false,v),pathwayArm(true,v)],s=story(stage,equal);
  const toggle=localComparison&&stage===4?'<button type="button" class="hp-toggle" aria-pressed="'+equal+'">'+comparisonLabels[Number(equal)]+'</button>':'';
- return '<div class="hp-reveal'+(motion?'':' hp-still')+'"><div class="hp-layout">'+
-  '<div class="hp-figure"><div class="hp-pair">'+arms.map(a=>a.card).join('')+'</div>'+keyHTML+'</div>'+
-  '<div class="hp-story" aria-live="polite"><div class="hp-copy">'+s.text+'</div>'+
+ return register(arms,'<div class="hp-copy">'+s.text+'</div>'+
   '<div class="hp-counts">'+arms.map(a=>a.summary).join('')+'</div>'+
-  '<div class="hp-focus">'+s.focus+'</div>'+toggle+response+'</div></div></div>';
+  '<div class="hp-focus">'+s.focus+'</div>'+toggle+response,motion);
 }
 // In the offline review the switch is local. During a workshop the presenter controls it for everyone.
 export function mountHelmetComparison(root){
@@ -142,22 +149,4 @@ export function helmetPage(step,selected,esc){
  }
  const response=step===1&&selected?'<p class="preview-response"><b>Your answer</b> · '+esc(selected)+'</p>':'';
  return title+renderHelmets(f.visual,true,true,response);
-}
-
-
-// This describes the original comparison only. In the alternative scenario
-// the presenter removes the difference in head injuries between groups.
-export function helmetDAG(visual){
- if(visual?.kind!=='helmets'||visual.stage!==4||visual.equal)return '';
- return '<figure class="hp-dag">'+
-  '<div class="hp-chain" role="img" aria-label="In this example, helmet use reduces the risk of serious head injury. Serious head injury and serious leg injury can each lead to hospital admission.">'+
-   '<span class="hp-node">Helmet use</span>'+
-   '<span class="hp-arrow hp-risk"><span>Reduces risk of</span></span>'+
-   '<span class="hp-node hp-head-node">Serious head injury</span>'+
-   '<span class="hp-arrow"></span>'+
-   '<span class="hp-node hp-admission">Hospital admission</span>'+
-   '<span class="hp-arrow hp-left"></span>'+
-   '<span class="hp-node hp-leg-node">Serious leg injury</span>'+
-  '</div>'+
-  '<figcaption>What happens when we restrict our analysis to hospitalised riders?</figcaption></figure>';
 }

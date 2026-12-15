@@ -1,5 +1,6 @@
 import {openingChoices,mountDrinks,privateMessage,comparison,countersHTML} from './drinks.js';
-import {helmetFrame,helmetDAG} from './helmets.js';
+import {helmetFrame} from './helmets.js';
+import {helmetAnalysis,helmetControls,helmetDAG} from './helmet-dag.js';
 import {mountCollision} from './collision.js';
 import {mountStreet} from './street.js';
 import {mountFollowup} from './followup.js';
@@ -132,7 +133,8 @@ function revealFrameHTML(frame,summary){
   const votes=summary?'<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>':'';
   return '<div class="stimulus">'+renderVisual(frame.visual)+'</div>'+explanation+votes;
  }
- if(kind==='helmets'||kind==='rowSample')return renderVisual(frame.visual);
+ if(kind==='helmets')return helmetAnalysis(frame.visual)||renderVisual(frame.visual);
+ if(kind==='rowSample')return renderVisual(frame.visual);
  if(kind==='street'||kind==='followup'){
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   return renderVisual(frame.visual,{motion})+(frame.text?'<p>'+escape(frame.text)+'</p>':'');
@@ -341,7 +343,7 @@ async function presenter(){
   return;
  }
  if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));const title=r?m.title+(selfPaced(r)?' · Self-paced':''):'No active demonstration';
- const mark=[phase,r?.id,r?.stage,st.frame,st.teach,st.result?.frame?.visual?.revision,selected,Boolean(st.votes)].join('|');
+ const mark=[phase,r?.id,r?.stage,st.frame,st.teach,st.result?.frame?.visual?.revision,st.result?.frame?.visual?.dag,selected,Boolean(st.votes)].join('|');
  if(mark!==statsKey){statsKey=mark;const next=nextExercise(r?.module||selected);
  if(selected==='A5B'||st.upcoming==='A5B')prepareMedia('A5B','presenter');
  const canFinish=next==='B6Final'&&room.drinks?.opening&&!room.drinks.closing&&Object.keys(openingChoices(room,room.drinks.opening)).length>0;
@@ -352,7 +354,17 @@ async function presenter(){
   actions.splice(0,actions.length,['start','Start '+modules[selected].title],...other);
  }
  const stageLabel={waiting:'Ready',open:'Accepting responses',closed:'Responses closed',revealed:st.teach?'Teaching takeaway':'Results on projector'}[phase];
- el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+dashboardReveal(st)+closedVotes(st);
+ const choices=phase==='revealed'&&!st.teach?helmetControls(st.result?.frame?.visual):[];
+ const diagramButtons=choices.map(({id,label,selected})=>'<button type="button" id="'+id+'" aria-pressed="'+selected+'">'+label+'</button>');
+ const diagramControls=choices.length?'<fieldset class="hp-controls"><legend>Projector diagram</legend>'+row(diagramButtons.join(''))+'</fieldset>':'';
+ el('controls').innerHTML='<p class="badge">'+stageLabel+'</p><h2>'+escape(title)+'</h2>'+diagramControls+row(actions.map(([id,label],j)=>btn(label,id,j>0)).join(''))+dashboardReveal(st)+closedVotes(st);
+ for(const {id,value} of choices)bind(id,()=>queue(async()=>{
+  const {state}=await backend.get(sid);
+  const v=state?.result?.frame?.visual;
+  if(state?.turn!==st.turn||state.phase!=='revealed'||state.teach||!helmetControls(v).length||v.dag===value)return;
+  // Change only the projection. Do not replay the head-injury animation.
+  await backend.patch(sid,{'state/result/frame/visual':{...v,dag:value,revision:0}});
+ }));
  if(m?.presenterNote&&phase!=='revealed')el('controls').insertAdjacentHTML('beforeend','<p class="muted">'+escape(m.presenterNote)+'</p>');
  if(phase==='revealed'){
   const note=teachingNoteHTML(r?.module,escape);
@@ -467,7 +479,7 @@ async function presenter(){
   const same=previous?.kind==='helmets'&&previous.stage===i+1;
   const toggle=sampleAction==='toggleHeads'&&same;
   const equal=same&&!!previous.equal;
-  frame=helmetFrame(i+1,toggle?!equal:equal,toggle?(previous.revision||0)+1:0);
+  frame=helmetFrame(i+1,toggle?!equal:equal,toggle?(previous.revision||0)+1:0,same?previous.dag:undefined);
  }
  if(frame.visual?.kind==='collisionPair'){
   const previous=live.state.result?.frame?.visual;
@@ -859,7 +871,7 @@ async function projector(){
   return;
  }
  const sample=st?.result?.frame?.visual;
- const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup','study','collisionPair'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+(sample.revision??sample.value):'';
+ const key=st?.phase==='revealed'&&!st.teach&&['rowSample','street','helmets','followup','study','collisionPair'].includes(sample?.kind)?st.turn+'|'+st.frame+'|'+(sample.revision??sample.value)+'|'+(sample.dag||''):'';
  if(key&&key===sampleKey)return;
  const sameStudy=key&&sample.kind==='study'&&sampleKey.startsWith(st.turn+'|'+st.frame+'|');
  sampleKey=key;
@@ -884,7 +896,7 @@ async function projector(){
  }
  if(['helmets','street'].includes(frame?.visual?.kind)&&!card){
   showScene(app,frame.visual,()=>{
-   app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+helmetDAG(frame.visual)+'<details><summary>Audience responses</summary>'+summaryHTML(summary)+'</details>');
+   app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+helmetDAG(frame.visual)+revealFrameHTML(frame)+'<details><summary>Audience responses</summary>'+summaryHTML(summary)+'</details>');
    mountReveal(app,frame);
   });
   return;
