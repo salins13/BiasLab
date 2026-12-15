@@ -102,7 +102,7 @@ export const itemNotes={
  obs:{2:'Define study population',3:'Participation among eligible people',4:'Comparable source populations and uniform eligibility',6:'Exposure measured before outcome',7:'Adequate timeframe',8:'Exposure levels',9:'Valid and consistent exposure measurement',10:'Repeated exposure assessment',11:'Valid and consistent outcome measurement',12:'Outcome assessor blinding',13:'Loss to follow-up',14:'Key confounder measurement and adjustment'},
  cc:{2:'Define source population',4:'Controls from the source population and timeframe that gave rise to cases',5:'Valid and consistent case/control identification',6:'Clear case and control definitions',7:'Random selection of eligible cases/controls if sampled',8:'Concurrent controls',9:'Exposure precedes onset',10:'Valid and consistent exposure measurement',11:'Exposure assessor blinded to case status',12:'Confounding adjustment and accounting for matching'}
 };
-export const modules={
+const exercises={
 B6:opening,
 A1:{title:'Geographical sampling',questionTitle:'Estimate the disease prevalence',arms:arm,kind:'numeric',revealLabel:'Show full map and results',frames:[
  {...frame('The whole population','Each group saw just one neighbourhood. Sample A gives 45% and Sample B gives 5%. Across all four neighbourhoods, 18 of 80 people have the disease (22.5%). How could both groups count correctly and still miss the population percentage?',map(geo,true),table(['Area','People with disease','Percentage'],['Sample A','9 of 20','45%'],['Sample B','1 of 20','5%'],['Whole population','18 of 80','22.5%'])),showOnDashboard:true},
@@ -234,6 +234,20 @@ D1:{title:'Mobile phone use and sleep',questionTitle:'Mobile Phones and Sleep',s
 D2:factoryStudy,
 B6Final:closing,
 };
+// Keep the identifiers stable for existing sessions. The menus, next button
+// and preloading all follow this teaching order, regardless of the codes.
+export const workshopSections=[
+ {label:'Opening activity',ids:['B6']},
+ {label:'Selection & sampling',ids:['A1','A2','A11','A3','A5B','A6','A7','A8','A10B']},
+ {label:'Questioning & self-reporting',ids:['B1','B7','B8']},
+ {label:'Observers & assessors',ids:['B3','B2','B9','B10']},
+ {label:'Detection methods',ids:['B4','B5']},
+ {label:'Misclassification',previewLabel:'Classifying exposures & outcomes',ids:['B11','B15','B14']},
+ {label:'Temporality',ids:['D1','D2']},
+ {label:'Confounding',ids:['C1','C2']},
+ {label:'Closing activity',ids:['B6Final']}
+];
+export const modules=Object.fromEntries(workshopSections.flatMap(({ids})=>ids.map(id=>[id,exercises[id]])));
 export const defaults={stars:15,spots:15,spotTime:18};
 export const teachingCards=[
  ['Inadequate latency','Check whether enough time elapsed for the outcome to develop. NHLBI observational Q7.'],

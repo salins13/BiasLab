@@ -59,14 +59,20 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
   return Object.fromEntries([...select.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(([,key,label])=>[key,label]));
  }
  const presenterOptions=choices(host,'module'),phoneOptions=choices(phone,'choosePreview');
- assert.deepEqual(Object.keys(presenterOptions).sort(),Object.keys(modules).sort());
- assert.deepEqual(Object.keys(phoneOptions),Object.keys(presenterOptions));
+ const order=[
+  'B6',
+  'A1','A2','A11','A3','A5B','A6','A7','A8','A10B',
+  'B1','B7','B8','B3','B2','B9','B10','B4','B5','B11','B15','B14',
+  'D1','D2','C1','C2',
+  'B6Final'
+ ];
+ assert.deepEqual(Object.keys(modules),order);
+ assert.deepEqual(Object.keys(presenterOptions),order);
+ assert.deepEqual(Object.keys(phoneOptions),order);
  for(const id of ['A4','A5','A10','E1']){
   assert.equal(presenterOptions[id],undefined);
   assert.equal(phoneOptions[id],undefined);
  }
- const order=Object.keys(presenterOptions);
- assert.deepEqual(order.slice(order.indexOf('A2'),order.indexOf('A6')+1),['A2','A11','A3','A5B','A6']);
  assert.equal(phoneOptions.A10B,modules.A10B.title);
  for(const id of Object.keys(modules)){
   const code=id==='B6Final'?'B6 · Closing':id;
@@ -77,7 +83,7 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  assert.deepEqual(JSON.parse(host.rooms.get(key)),room);
 });
 
-test('D2 offers the closing drink question only when someone confirmed a welcome drink',async()=>{
+test('D2 leads into C1 and C2 before optional welcome drink recall',async()=>{
  for(const confirmed of [false,true]){
   const room={owner:'rehearsal-owner',members:{guest:{joined:true}},state:{phase:'waiting',turn:'none'}};
   if(confirmed){
@@ -86,9 +92,17 @@ test('D2 offers the closing drink question only when someone confirmed a welcome
    room.answers={welcome_0:{guest:JSON.stringify({q:'Rose Milk'})}};
   }
   const host=await page('?role=presenter&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]));
-  const click=id=>host.node(id).click({currentTarget:host.node(id)});
+  const click=async id=>{
+   assert.ok(host.node('controls').innerHTML.includes('id="'+id+'"'),'Missing presenter action '+id);
+   await host.node(id).click({currentTarget:host.node(id)});
+  };
+  const current=()=>JSON.parse(host.rooms.get(key)).run.module;
   host.node('module').onchange({target:{value:'D2'}});
-  for(const id of ['start','close','show'])await click(id);
+  for(const id of ['start','close','show','next'])await click(id);
+  assert.equal(current(),'C1');
+  for(const id of ['close','stage','close','show','revealNext','next'])await click(id);
+  assert.equal(current(),'C2');
+  for(const id of ['close','show','revealNext'])await click(id);
   const controls=host.node('controls').innerHTML;
   assert.match(controls,/Teaching takeaway/);
   if(!confirmed){

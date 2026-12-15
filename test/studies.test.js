@@ -8,7 +8,7 @@ import {summarize} from '../js/results.js';
 import {liveUpdate,phoneState} from '../js/live.js';
 import {workshopActions} from '../js/presentation.js';
 
-const studies=['A11','B14','B15','C2','D2'];
+const studies=['A11','B15','B14','D2','C2'];
 const prompt=(id,a='All')=>makePrompt(modules[id],a,0,{},defaults);
 const chart=(id,i=0,value)=>{
  const v=modules[id].frames[i].visual;
@@ -17,15 +17,18 @@ const chart=(id,i=0,value)=>{
 test('Five one-vote studies have neutral titles, separate figures and explicit appraisal items',()=>{
  const ids=Object.keys(modules);
  assert.deepEqual(ids.filter(id=>modules[id].kind==='study'),studies);
- assert.deepEqual(ids.slice(-8),['B11','B14','B15','C1','C2','D1','D2','B6Final']);
- for(const [i,id] of studies.entries()){
+ assert.deepEqual(ids.slice(-8),['B11','B15','B14','D1','D2','C1','C2','B6Final']);
+ const appraisal={
+  A11:{obs:[3],cc:[]},B14:{obs:[9,10],cc:[]},B15:{obs:[],cc:[10,11]},
+  C2:{obs:[14],cc:[12]},D2:{obs:[7],cc:[]}
+ };
+ for(const id of studies){
   const m=modules[id],p=prompt(id,m.arms?.[0]);
   assert.equal(p.fields.length,1);
   assert.equal(p.visual.stage,0);
   assert.equal(p.questionTitle,m.questionTitle);
   assert.doesNotMatch(JSON.stringify(p),/bias|confounding|misclassification|NHLBI|Group [AB]|stage":1/i);
-  assert.deepEqual(m.card.items.obs,[[3],[9,10],[],[14],[7]][i]);
-  assert.deepEqual(m.card.items.cc,[[],[],[10,11],[12],[]][i]);
+  assert.deepEqual(m.card.items,appraisal[id]);
   for(const [frame,f] of m.frames.entries()){
    assert.ok(f.showOnDashboard);
    const action=workshopActions({phase:'revealed',frame},{module:id,stage:0},m,true)[0];

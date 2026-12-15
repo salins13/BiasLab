@@ -8,8 +8,8 @@ import {drawRows} from './sampling.js';
 import {sleepFrame,sleepView} from './sleep.js';
 import {mountHospitalMotion} from './hospital.js';
 import {targetKey} from './scenes.js';
-import {topics,pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes,handwashingView} from './presentation.js';
-import {modules,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints,quizReview,quizReward,quizPenalty} from './modules.js';
+import {pilotFields,workshopActions,previewInput,projectorSummary,facilitatorNotes,handwashingView} from './presentation.js';
+import {modules,workshopSections,defaults,references,itemNotes,teachingCards,makePrompt,quizFeedback,quizPoints,quizReview,quizReward,quizPenalty} from './modules.js';
 import {asObj,SKIP,allocate,parse,valid,clean,fmt,pct,percent} from './core.js';
 import {renderVisual} from './visuals.js';
 import {localStore,firebaseStore,code} from './store.js';
@@ -46,13 +46,13 @@ function previewUrl(id,version){
  if(version)u.searchParams.set('version',version);
  return u.href;
 }
+const workshopOrder=Object.keys(modules);
+const nextExercise=id=>workshopOrder[workshopOrder.indexOf(id)+1];
 const exerciseLabel=id=>id==='B6Final'?'B6 · Closing':id;
 function exerciseOptions({showCodes=false}={}){
  const option=id=>'<option value="'+id+'">'+(showCodes?exerciseLabel(id)+' · ':'')+escape(modules[id].title)+'</option>';
- return '<optgroup label="Opening activity">'+option('B6')+'</optgroup>'+
-  Object.entries(topics).map(([letter,name])=>'<optgroup label="'+escape(name)+'">'+
-   Object.keys(modules).filter(id=>id.startsWith(letter)&&id!=='B6'&&id!=='B6Final').map(option).join('')+'</optgroup>').join('')+
-  '<optgroup label="Closing activity">'+option('B6Final')+'</optgroup>';
+ return workshopSections.map(({label,previewLabel=label,ids})=>
+  '<optgroup label="'+escape(showCodes?label:previewLabel)+'">'+ids.map(option).join('')+'</optgroup>').join('');
 }
 function missingRehearsal(){
  app.innerHTML=panel(heading('Local rehearsal','This rehearsal is in another browser or has ended','To join an existing rehearsal, use Open participant view in the browser where you created it. A live workshop is needed to send answers from another device.')+
@@ -317,7 +317,7 @@ async function presenter(){
     if(current.run?.id!==previousId)return;
     hostShell=false;statsKey='';
     const recall=current.drinks?.opening&&!current.drinks.closing&&Object.keys(openingChoices(current,current.drinks.opening)).length;
-    selected=current.run.module==='E1'?(recall?'B6Final':'D2'):'A5B';
+    selected=current.run.module==='E1'?(recall?'B6Final':workshopOrder.at(-2)):'A5B';
     await clear(false);
    }));
    return;
@@ -337,7 +337,7 @@ async function presenter(){
  }
  if(!hostShell)shell();const st=room.state||empty(),r=room.run,phase=st.phase,m=modules[r?.module],eligible=Object.keys(asObj(room.members));const title=r?m.title+(selfPaced(r)?' · Self-paced':''):'No active demonstration';
  const mark=[phase,r?.id,r?.stage,st.frame,st.teach,st.result?.frame?.visual?.revision,selected,Boolean(st.votes)].join('|');
- if(mark!==statsKey){statsKey=mark;const ids=Object.keys(modules),i=ids.indexOf(r?.module||selected);const next=ids[i+1];
+ if(mark!==statsKey){statsKey=mark;const next=nextExercise(r?.module||selected);
  if(selected==='A5B'||st.upcoming==='A5B')prepareMedia('A5B','presenter');
  const canFinish=next==='B6Final'&&room.drinks?.opening&&!room.drinks.closing&&Object.keys(openingChoices(room,room.drinks.opening)).length>0;
  const actions=workshopActions(st,r,m,!!next&&(next!=='B6Final'||canFinish));
@@ -372,7 +372,7 @@ async function presenter(){
  if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
  el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row(btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
- for(const [id,fn] of Object.entries({start:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),restartHelmets:()=>reveal(0),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),replayCars:()=>reveal(st.frame,false,'replay'),freezeCars:()=>reveal(st.frame,false,'freeze'),teach:()=>reveal(st.frame,true),next:()=>start(ids[i+1]),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
+ for(const [id,fn] of Object.entries({start:()=>start(selected),close,stage,show:()=>reveal(0),back:()=>reveal(st.frame),revealNext:()=>reveal(st.frame+1),toggleHeads:()=>reveal(st.frame,false,'toggleHeads'),restartHelmets:()=>reveal(0),resample:()=>reveal(st.frame,false,'draw'),replaySample:()=>reveal(st.frame,false,'replay'),replayStreet:()=>reveal(st.frame,false,'replay'),replayCars:()=>reveal(st.frame,false,'replay'),freezeCars:()=>reveal(st.frame,false,'freeze'),teach:()=>reveal(st.frame,true),next:()=>start(next),skip:()=>{if(confirm('End this demonstration?'))return clear(false);},singleReset:()=>{if(confirm('Clear data for this demonstration?'))return clear(true);}}))bind(id,()=>queue(fn));}
  if(selfPaced(r)){
   if(hasFollowup(r.module)){
    const {complete,pending,skipped}=followupCounts(room,r);
@@ -499,8 +499,7 @@ async function presenter(){
  }
  // "Start next demonstration" bypasses the dropdown. Prepare the aerial
  // view during the aircraft explanation, or when the presenter selects it.
- const order=Object.keys(modules);
- const next=selected===r.module?order[order.indexOf(r.module)+1]:selected;
+ const next=selected===r.module?nextExercise(r.module):selected;
  const upcoming=next==='A5B'?{upcoming:next}:{};
  await backend.patch(sid,{...privateResults,state:{phase:'revealed',turn:stageKey(r,r.stage),frame:i,teach,result,...upcoming},['exports/'+r.id]:{module:r.module,title:m.title,summary:summ}});}
  async function clear(purge){const live=await backend.get(sid),r=live.run;if(!r)return;notice='';const changes={run:null,state:empty()};if(purge){

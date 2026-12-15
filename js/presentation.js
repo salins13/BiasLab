@@ -1,6 +1,5 @@
 import {pct,percent} from './core.js';
 
-export const topics={A:'Selection & sampling',B:'Measurement & recall',C:'Confounding',D:'Timing'};
 export const pilotFields={
  B4:[['stars','Number of stars',4,45]],
  B5:[['spots','Number of blood spots',4,45],['spotTime','Viewing time (seconds)',3,40]],
