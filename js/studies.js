@@ -96,7 +96,7 @@ export const factoryStudy={
  prompt:()=>poll('factory',
   'A factory introduced a new chemical to the manufacturing pathway. Researchers followed 10,000 newly exposed workers and 10,000 comparable unexposed workers. All attended the six-month assessment.',
   'Do these results rule out a difference in cancer risk?',
-  ['Yes, every worker was assessed','Yes, the numbers of cases are equal','No, six months may be too short']),
+  ['Yes, every worker was assessed','Yes, the numbers of cases are equal','Need more information']),
  revealLabel:'Follow the workers for 20 years',
  frames:[reveal('Was six months long enough?',
   'Both groups had complete follow-up. In this simulated study, a difference emerged only after several years. A short study can miss an outcome that takes years to develop.',

@@ -127,6 +127,7 @@ test('D2 reveals no future event counts during voting',()=>{
  const factory=prompt('D2');
  assert.equal(factory.caption,'A factory introduced a new chemical to the manufacturing pathway. Researchers followed 10,000 newly exposed workers and 10,000 comparable unexposed workers. All attended the six-month assessment.');
  assert.equal(factory.fields[0].text,'Do these results rule out a difference in cancer risk?');
+ assert.deepEqual(factory.fields[0].options,['Yes, every worker was assessed','Yes, the numbers of cases are equal','Need more information']);
  assert.doesNotMatch(renderVisual(factory.visual),/120|20 years/);
  for(const [i,[a,b]] of [[2,2],[12,12],[44,22],[120,60]].entries()){
   const html=chart('D2',0,i);
