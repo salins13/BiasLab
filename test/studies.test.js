@@ -83,8 +83,9 @@ test('B15 keeps the statement identical and excludes skips and invalid answers f
  const summary=summarize(modules.B15,room,run);
  assert.equal(summary.total,3);
  assert.deepEqual(summary.table.rows.map(r=>r.slice(2)),[['1/2 · 50%','0/2 · 0%','1/2 · 50%'],['0/1 · 0%','1/1 · 100%','0/1 · 0%']]);
- assert.match(chart('B15',1),/Simulated study.*12 \/ 20.*6 \/ 20.*3\.50/);
- assert.match(chart('B15',2),/9 \/ 20.*9 \/ 20.*1\.00/);
+ assert.deepEqual(modules.B15.frames.map(f=>f.title),['Participant responses']);
+ assert.equal(studyExplanation({visual:{name:'kiosk',stage:2},text:'Simulated study'}),modules.B15.frames[0].text);
+ assert.doesNotMatch(JSON.stringify(modules.B15),/odds ratio|simulated study|show how coding changes/i);
 });
 test('C2 uses a common distribution and D2 reveals no future event counts during voting',()=>{
  assert.match(renderVisual(prompt('C2').visual),/47 \/ 1,000.*23 \/ 1,000.*2\.04/);
@@ -205,10 +206,20 @@ test('A 40-person rehearsal keeps private cues off the projector and all results
    assert.match(phone.html(),/Please look at the projector/);
    for(const pane of [host,projector]){
     assert.ok(pane.html().includes(f.title),id+' · '+f.title);
-    assert.match(pane.html(),/Audience votes/);
+    if(id==='B15'){
+     const html=pane.html();
+     assert.equal((html.match(/<table\b/g)||[]).length,1);
+     const [responses,note]=html.split('</table>');
+     assert.match(responses,/Participant responses.*<table.*Cannot determine.*Developed diarrhoea.*Remained well/s);
+     assert.match(note,/Cannot determine/i);
+     assert.match(note,/differential exposure misclassification/i);
+     for(const row of room.exports[run.id].summary.table.rows){
+      assert.ok(responses.includes(row.slice(1).map(v=>'<td>'+v+'</td>').join('')));
+     }
+     assert.doesNotMatch(html,/Audience votes|id="revealNext"|simulated study|odds ratio/i);
+    }else assert.match(pane.html(),/Audience votes/);
     if(id==='A11')assert.match(pane.html(),/16 of all 40 doctors met the target.*Only 4 of the other 24/s);
    }
-   if(id==='B15'&&!i)assert.match(projector.html(),/details open.*Developed diarrhoea.*Remained well/);
    if(f.visual.value!==undefined){
     const path='state/result/frame/visual/value';
     assert.deepEqual(liveUpdate({[path]:0}),{'control/projection/result/frame/visual/value':0});

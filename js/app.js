@@ -113,7 +113,7 @@ function showSharedQuestion(id,step){
  app.innerHTML=panel('<div class="'+prefix+'-poll">'+title+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>');
  if(id==='C1')mountHospitalMotion(app);
 }
-function revealFrameHTML(frame){
+function revealFrameHTML(frame,summary){
  if(frame.handwashing)return handwashingView(frame,escape);
  const kind=frame.visual?.kind;
  if(kind==='bloodSpots'){
@@ -123,7 +123,12 @@ function revealFrameHTML(frame){
   const motion=frame.visual.playback==='replay'||!matchMedia('(prefers-reduced-motion: reduce)').matches;
   return '<div class="stimulus">'+renderVisual(frame.visual,{motion})+'</div><p>'+escape(frame.text)+'</p>';
  }
- if(kind==='study')return '<div class="stimulus">'+renderVisual(frame.visual)+'</div><p class="study-explanation">'+escape(studyExplanation(frame))+'</p>';
+ if(kind==='study'){
+  const explanation='<p class="study-explanation">'+escape(studyExplanation(frame))+'</p>';
+  if(frame.visual.name==='kiosk')return summaryHTML(summary)+explanation;
+  const votes=summary?'<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>':'';
+  return '<div class="stimulus">'+renderVisual(frame.visual)+'</div>'+explanation+votes;
+ }
  if(kind==='helmets'||kind==='rowSample')return renderVisual(frame.visual);
  if(kind==='street'||kind==='followup'){
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -143,16 +148,12 @@ const dashboardFrame=f=>f?.showOnDashboard??f?.showOnDevices;
 function dashboardReveal(st){
  const f=st?.result?.frame;
  if(st?.phase!=='revealed'||st.teach||!dashboardFrame(f))return '';
- const content=isNeighbourhood(f.visual)&&typeof Image==='function'?'<div id="dashboardScene"></div>':revealFrameHTML(f);
+ const content=isNeighbourhood(f.visual)&&typeof Image==='function'?'<div id="dashboardScene"></div>':revealFrameHTML(f,st.result.summary);
  return '<section class="released-map"><h2>'+escape(f.title)+'</h2>'+content+'</section>';
 }
 function summaryHTML(s){if(!s)return '';let html=displayTable(s.table)+Object.values(asObj(s.extraTables)).map(t=>'<h3>'+escape(t.title)+'</h3>'+displayTable(t)).join('');
  const bars=Object.values(asObj(s.bars));if(bars.length)html+='<details><summary>Show response distribution</summary>'+bars.map(([name,n,p])=>'<div><span>'+escape(name)+' · '+escape(n)+' ('+escape(fmt(p))+'%)</span><div class="bar" style="width:'+Math.max(0,Math.min(100,Number(p)||0))+'%"></div></div>').join('')+'</details>';
  const clouds=Object.values(asObj(s.clouds));if(clouds.length)html+='<div class="grid">'+clouds.map(c=>panel('<h3>'+escape(c.group)+'</h3><p>Analyzable responses: '+escape(c.n??'suppressed')+' / '+escape(c.offered??'suppressed')+' assigned<br>Recall any food: '+escape(c.remember)+'<br>Mean items: '+escape(c.meanItems)+'</p><div class="cloud">'+Object.values(asObj(c.terms)).map(([w,p])=>'<span style="font-size:'+(.9+Math.sqrt(Number(p)/100)*1.9)+'em">'+escape(w)+' <small>'+fmt(p)+'%</small></span>').join('')+'</div>')).join('')+'</div>';return html;}
-function studyVotes(frame,summary){
- const compare=frame.visual.name==='kiosk'&&frame.visual.stage===1;
- return '<details'+(compare?' open':'')+'><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>';
-}
 function teachingHTML(card,ref){if(!card)return '';return '<p><strong>Designs</strong> · '+escape(card.design)+'</p><p><strong>Prevent or minimize</strong> · '+escape(card.prevent)+'</p><p><strong>Review the report</strong> · '+escape(card.review)+'</p><p><strong>Qualification</strong> · '+escape(card.caveat)+'</p>'+
  [['obs','Observational cohort / cross-sectional'],['cc','Case-control']].map(([k,n])=>{const ids=Object.values(asObj(card.items?.[k]));return ids.length?'<p><strong>NHLBI '+n+'</strong> · '+ids.map(i=>'Q'+i+' '+escape(itemNotes[k][i])).join(' · ')+'</p>':'';}).join('')+
  '<p class="muted">Use design-appropriate judgment. Not reported, cannot determine and not applicable are distinct. Do not count Yes / No boxes as a score.</p>'+
@@ -357,7 +358,6 @@ async function presenter(){
  if(mapOnly(st.result?.frame)&&summary){
   el('controls').insertAdjacentHTML('beforeend','<details><summary>Review paired responses</summary>'+summaryHTML(summary)+'</details>');
  }
- if(m?.kind==='study'&&summary&&!st.teach)el('controls').insertAdjacentHTML('beforeend',studyVotes(st.result.frame,summary));
  if((m?.kind==='nets'||m?.kind==='followup'||st.result?.frame?.visual?.kind==='workshopSample')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
  if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
@@ -854,7 +854,7 @@ async function projector(){
  if(!st||st.phase!=='revealed'||!st.result){app.innerHTML=panel(heading(local?'Rehearsal · no live data':'Workshop','BiasLab','Follow the current question on your device.'));return;}
  const {title,frame,summary,card,ref}=st.result;
  if(frame?.visual?.kind==='study'&&!card){
-  app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+studyVotes(frame,summary));
+  app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame,summary));
   return;
  }
  if(frame?.visual?.kind==='followup'&&!card){

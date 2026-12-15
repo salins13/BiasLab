@@ -777,8 +777,6 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .study-two>:nth-child(2) :is(.study-icon,b){color:#295989}
 .study-record{background:white;border-left:4px solid var(--teal);font-size:clamp(16px,3.45cqw,22px)}
 .study-record strong{justify-content:start;font-size:.9em;color:var(--teal)}
-.study-two>.study-record:nth-child(2){border-left-color:#295989}
-.study-two>.study-record:nth-child(2) strong{color:#295989}
 .study-record p{margin:.6em 0 0;line-height:1.45}
 .study-result{display:flex;align-items:center;justify-content:center;gap:1em;background:#e1f3ef;color:#154a44;border-radius:.6em;margin-top:.75em;padding:.55em .8em;font-size:clamp(14px,3.3cqw,21px);font-weight:600}
 .study-result strong{font-size:1.75em;color:var(--teal);line-height:1.16;letter-spacing:-.035em}
@@ -831,7 +829,6 @@ button.drinks-card:hover,button.drinks-card:focus-visible{border-color:#166349;b
 .projector .stimulus:has(.study-coffee,.study-factory){max-width:min(760px,85vh)}
 .projector .panel:has(.study-chart) details{font-size:.82em}
 @container(max-width:460px){
- .study-two:has(.study-record){grid-template-columns:1fr}
  .study-table th,.study-table td{padding:.45em .1em}
  .study-title{font-size:15px}
  .study-tile>div{flex-direction:column}

@@ -1,10 +1,9 @@
-import {activitySurvey} from './studies.js';
+import {activitySurvey,kioskInterview} from './studies.js';
 
 // Counts in these figures are simulated study records, independent of live votes.
 const icons={
  person:'<circle cx="12" cy="6" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3Z"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/>',
- water:'<path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13Z"/><path d="M9 15q0 2 2 3"/>',
  cup:'<path d="M3 9h14v5a7 7 0 0 1-14 0zm14 1h2a3 3 0 0 1 0 6h-2M6 6q2-2 0-4m5 4q2-2 0-4"/>',
  factory:'<path d="M2 21V11l7-4v4l7-4v5h1l1-10h3l1 19ZM6 16h1m4 0h1m4 0h1"/>',
  note:'<path d="M5 2h10l4 4v16H5ZM9 9h6m-6 4h6m-6 4h4"/>'
@@ -80,14 +79,8 @@ function smokingChanges(visit){
 }
 
 const quote='“I filled my bottle at the kiosk before the lecture and left it on my desk.”';
-function kiosk({stage}){
- const note=label=>`<div class="study-record"><strong>${icon('note')}${label}</strong><p>${quote}</p></div>`;
- if(!stage)return note('Interview record');
- if(stage===1)return two(note('Group A · Developed diarrhoea'),note('Group B · Remained well'));
- const a=stage===2?12:9,b=stage===2?6:9;
- return title('Simulated study · 20 cases and 20 controls')+
-  two(tile('water','Cases',a+' / 20','Classified as exposed'),tile('water','Controls',b+' / 20','Classified as exposed'))+
-  result(ratio(a*(20-b),b*(20-a)),'Odds ratio for drinking kiosk water');
+function kiosk(){
+ return `<div class="study-record"><strong>${icon('note')}Interview record</strong><p>${quote}</p></div>`;
 }
 
 const categories=['Never','Lighter','Heavier'];
@@ -147,7 +140,8 @@ const controls={
  factory:{label:'Follow-up period',max:3,step:1,labels:times}
 };
 export function studyExplanation({visual:{name,value},text}){
- // Older rooms can still contain a saved slider position and its old explanation.
+ // Earlier rooms may still hold the old kiosk simulation or a saved slider.
+ if(name==='kiosk')return kioskInterview.frames[0].text;
  if(name==='activity'&&value!=null)return activitySurvey.frames[0].text;
  if(name==='smoking'&&value===0)return 'By year 3, 200 people had quit and another 200 had started or resumed smoking. What might another visit reveal?';
  if(name==='factory'&&value!==3){
