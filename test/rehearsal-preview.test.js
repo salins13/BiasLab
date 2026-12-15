@@ -55,12 +55,15 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  assert.match(phone.html(),/Preview complete/);
  function choices(screen,id){
   const select=screen.html().split('<select id="'+id+'">')[1].split('</select>')[0];
+  assert.doesNotMatch(select,/<optgroup[^>]*>\s*<\/optgroup>/);
   return Object.fromEntries([...select.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)].map(([,key,label])=>[key,label]));
  }
  const presenterOptions=choices(host,'module'),phoneOptions=choices(phone,'choosePreview');
  assert.deepEqual(Object.keys(presenterOptions).sort(),Object.keys(modules).sort());
  assert.deepEqual(Object.keys(phoneOptions),Object.keys(presenterOptions));
  assert.equal(presenterOptions.A10,undefined);
+ assert.equal(presenterOptions.E1,undefined);
+ assert.equal(phoneOptions.E1,undefined);
  const order=Object.keys(presenterOptions);
  assert.deepEqual(order.slice(order.indexOf('A2'),order.indexOf('A3')+1),['A2','A11','A3']);
  assert.equal(phoneOptions.A10B,modules.A10B.title);
@@ -71,6 +74,33 @@ test('Rehearsal QR opens the selected exercise, never the presenter room',async(
  }
  assert.equal(phone.rooms.size,0);
  assert.deepEqual(JSON.parse(host.rooms.get(key)),room);
+});
+
+test('D2 offers the closing drink question only when someone confirmed a welcome drink',async()=>{
+ for(const confirmed of [false,true]){
+  const room={owner:'rehearsal-owner',members:{guest:{joined:true}},state:{phase:'waiting',turn:'none'}};
+  if(confirmed){
+   room.drinks={opening:'welcome'};
+   room.packets={guest:{welcome_0:makePrompt(modules.B6,'A',0,{},defaults)}};
+   room.answers={welcome_0:{guest:JSON.stringify({q:'Rose Milk'})}};
+  }
+  const host=await page('?role=presenter&mode=local&room='+sid,new Map([[key,JSON.stringify(room)]]));
+  const click=id=>host.node(id).click({currentTarget:host.node(id)});
+  host.node('module').onchange({target:{value:'D2'}});
+  for(const id of ['start','close','show'])await click(id);
+  const controls=host.node('controls').innerHTML;
+  assert.match(controls,/Teaching takeaway/);
+  if(!confirmed){
+   assert.doesNotMatch(controls,/id="next"/);
+   continue;
+  }
+  assert.match(controls,/Start the welcome drink recall question/);
+  await click('next');
+  const {run,state,packets}=JSON.parse(host.rooms.get(key));
+  assert.equal(run.module,'B6Final');
+  assert.equal(run.opening,'welcome');
+  assert.equal(packets.guest[state.turn].drinkRecall,true);
+ }
 });
 
 test('The presenter can end an earlier A7 without losing responses and restart in the same room',async()=>{
@@ -98,6 +128,24 @@ test('The presenter can end an earlier A7 without losing responses and restart i
  assert.equal(state.turn,run.id+'_0');
  assert.deepEqual(packets.guest[state.turn],makePrompt(modules.A7,'All',0,{},defaults));
  assert.deepEqual(answers,room.answers);
+});
+
+test('An older E1 room can continue to drink recall without losing any votes',async()=>{
+ const room={owner:'rehearsal-owner',run:{id:'old',module:'E1',stage:1},state:{phase:'open',turn:'old_1'},
+  drinks:{opening:'welcome'},members:{guest:{joined:true}},
+  packets:{guest:{welcome_0:makePrompt(modules.B6,'A',0,{},defaults)}},
+  answers:{welcome_0:{guest:JSON.stringify({q:'Rose Milk'})},old_0:{guest:JSON.stringify({q:'Yes'})},old_1:{guest:JSON.stringify({q:'No'})}}};
+ const rooms=new Map([[key,JSON.stringify(room)]]),read=()=>JSON.parse(rooms.get(key));
+ const host=await page('?role=presenter&mode=local&room='+sid,rooms);
+ assert.match(host.html(),/This exercise is now a draft/);
+ assert.deepEqual(read(),room);
+ const click=id=>host.node(id).click({currentTarget:host.node(id)});
+ await click('endEarlierExercise');
+ assert.equal(read().state.phase,'waiting');
+ assert.equal(host.node('module').value,'B6Final');
+ await click('start');
+ assert.equal(read().run.module,'B6Final');
+ assert.deepEqual(read().answers,room.answers);
 });
 
 test('Resuming a retired A10 session preserves its answers without starting A10B',async()=>{
@@ -365,8 +413,7 @@ test('Contextual headings appear on phones for each group and every assigned rou
   B10:'Mapping Dengue Cases',
   B11:'Investigating a Food Poisoning Outbreak',
   C1:'Which hospital gets the award?',
-  D1:'Mobile Phones and Sleep',
-  E1:'Free mosquito nets and malaria'
+  D1:'Mobile Phones and Sleep'
  };
  const session={
   getItem(k){return k==='biaslab.participant.'+sid?'guest':k==='biaslab.consent.'+sid?'1':null;},
@@ -400,7 +447,7 @@ test('Contextual headings appear on phones for each group and every assigned rou
    }
   }
  }
- assert.equal(screens.size,28);
+ assert.equal(screens.size,26);
 });
 
 test('A7 introduces scoring, harder questions, stopping and privacy before the first answer',async()=>{

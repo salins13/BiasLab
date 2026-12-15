@@ -5,7 +5,6 @@ import {mountStreet} from './street.js';
 import {mountFollowup} from './followup.js';
 import {mountStudy,studyExplanation,updateStudy} from './study-charts.js';
 import {drawRows} from './sampling.js';
-import {netReveal} from './nets.js';
 import {sleepFrame,sleepView} from './sleep.js';
 import {mountHospitalMotion} from './hospital.js';
 import {targetKey} from './scenes.js';
@@ -81,7 +80,7 @@ function hospitalVotes(st){
 }
 // A single common question can be projected. The two B15 notes stay private.
 const sharedQuestions=['A11','A5','A5B','A8','A10B','B14','C2','D2'];
-const sharedPolls=['A7','C1','E1',...sharedQuestions];
+const sharedPolls=['A7','C1',...sharedQuestions];
 const neighbourhoodLoading='<p role="status">Loading neighbourhood…</p>';
 // The projector and presenter can change frames mid-download. Only the
 // original, still-visible loading message may be replaced on completion.
@@ -109,9 +108,8 @@ function showSharedQuestion(id,step){
   });
   return;
  }
- const prefix=id==='E1'?'mn':'hc';
- app.innerHTML=panel('<div class="'+prefix+'-poll">'+title+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="'+prefix+'-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>');
- if(id==='C1')mountHospitalMotion(app);
+ app.innerHTML=panel('<div class="hc-poll">'+title+'<div class="stimulus">'+renderVisual(p.visual)+'</div><p class="hc-q"><strong>'+escape(p.fields[0].text)+'</strong></p></div>');
+ mountHospitalMotion(app);
 }
 function revealFrameHTML(frame,summary){
  if(frame.handwashing)return handwashingView(frame,escape);
@@ -134,7 +132,6 @@ function revealFrameHTML(frame,summary){
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   return renderVisual(frame.visual,{motion})+(frame.text?'<p>'+escape(frame.text)+'</p>':'');
  }
- if(frame.netFrame)return netReveal(frame);
  return (frame.visual?'<div class="stimulus">'+renderVisual(frame.visual)+'</div>':'')+'<p>'+escape(frame.text)+'</p>'+displayTable(frame.table);
 }
 function mountReveal(root,frame){
@@ -312,6 +309,17 @@ async function presenter(){
  }}));
  bind('delete',()=>queue(async()=>{if(confirm('Permanently delete this workshop and invalidate its join link?')){await backend.patch(sid,{'':null});stopWatching?.();stopFeed();room=null;sid='';hostShell=false;statsKey='';history.replaceState(null,'',url('presenter'));home();}}));}
  function render(){if(previousRun(room)){
+  if(room.run.module==='E1'){
+   app.innerHTML=panel(heading('Earlier workshop version','This exercise is now a draft','Your responses are saved. End the exercise to continue in this room.')+btn('End earlier exercise','endEarlierExercise')+'<p id="status"></p>');
+   bind('endEarlierExercise',()=>queue(async()=>{
+    const current=await backend.get(sid);
+    if(current.run?.module!=='E1')return;
+    hostShell=false;statsKey='';
+    selected=current.drinks?.opening&&!current.drinks.closing&&Object.keys(openingChoices(current,current.drinks.opening)).length?'B6Final':'D2';
+    await clear(false);
+   }));
+   return;
+  }
   if(room.run.module==='A7'){
    app.innerHTML=panel(heading('Methodology challenge','This challenge used earlier questions','The answers are saved. End this challenge to continue in the same room with the new questions.')+btn('End earlier challenge','endEarlierQuiz')+'<p id="status"></p>');
    bind('endEarlierQuiz',()=>queue(async()=>{
@@ -358,7 +366,7 @@ async function presenter(){
  if(mapOnly(st.result?.frame)&&summary){
   el('controls').insertAdjacentHTML('beforeend','<details><summary>Review paired responses</summary>'+summaryHTML(summary)+'</details>');
  }
- if((m?.kind==='nets'||m?.kind==='followup'||st.result?.frame?.visual?.kind==='workshopSample')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
+ if((m?.kind==='followup'||st.result?.frame?.visual?.kind==='workshopSample')&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details>');
  if(m?.kind==='hospital'&&summary)el('controls').insertAdjacentHTML('beforeend','<details><summary>Review votes</summary>'+hospitalVotes({votes:summary,step:2})+'</details>');
  if(m?.presenterNote)notes.push(m.presenterNote);if(notes.length)el('controls').insertAdjacentHTML('beforeend','<aside class="presenter-notes"><h3>Presenter notes</h3>'+notes.map(n=>'<p>'+escape(n)+'</p>').join('')+'</aside>');}
  el('currentTools').hidden=!r;el('extraActions').innerHTML=r?row(btn('End current demonstration','skip',true)+btn('Clear demonstration data','singleReset',true)):'';
@@ -438,7 +446,7 @@ async function presenter(){
  async function stage(){const live=await backend.get(sid),r={...live.run,stage:live.run.stage+1},m=modules[r.module];
  if(selfPaced(r)||live.state.phase!=='closed'||r.stage>=(m.stages||1))throw new Error('Close the current question first.');
  if(m.kind==='reverse'&&!Object.values(roundData(live,r,0)).some(v=>v?.q==='Yes'))return reveal(0);
- await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,activity:r.module,...(['C1','E1'].includes(r.module)?{poll:r.module}:{})}});}
+ await backend.patch(sid,{...build(live,r),state:{phase:'open',turn:stageKey(r,r.stage),step:r.stage+1,activity:r.module,...(r.module==='C1'?{poll:r.module}:{})}});}
  async function reveal(i,teach=false,sampleAction=''){const live=await backend.get(sid),r=live.run,m=modules[r.module],summ=summarize(m,live,r,local);let frame=m.frames[i];
  if(m.kind==='study'&&live.state.frame===i&&live.state.result?.frame?.visual?.kind==='study'){
   frame=live.state.result.frame;
@@ -701,12 +709,12 @@ function showQuestion(p,send,status,viewKey){
   app.innerHTML=panel((preview?'<p class="badge">Answers stay on this device</p>':'')+'<div id="drinks" class="drinks"></div>'+status);
   return mountDrinks(el('drinks'),send,error);
  }
- const once=readOnce(p),hospital=p.visual?.kind==='hospital',nets=p.visual?.kind==='nets';
- const pollClass=nets?'mn-poll':hospital?'hc-poll':'';
+ const once=readOnce(p),hospital=p.visual?.kind==='hospital';
+ const pollClass=hospital?'hc-poll':'';
  const mode=preview?'Preview':local?'Rehearsal':'';
  const tag=mode?mode+' · ':'';
  // Rooms opened before the heading update may still have untitled packets.
- const title=p.questionTitle||(nets?modules.E1.title:hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'');
+ const title=p.questionTitle||(hospital?modules.C1.title:p.visual?.kind==='followup'?modules.A8.title:'');
  const mapStep=p.visual?.kind==='hotspot'?(p.visual.lastYear?2:1):0;
  const questionHeading=p.drinkRecall?heading(tag+'Final question','One last question before we leave!'):
   p.quiz?heading(tag+'Level '+p.quiz.level+' of 3',p.questionTitle||modules.A7.title)+scorePanel(p.quiz):
@@ -868,10 +876,6 @@ async function projector(){
    app.innerHTML=panel(heading((local?'Rehearsal · ':'')+title,frame.title)+revealFrameHTML(frame)+'<details><summary>Audience responses</summary>'+summaryHTML(summary)+'</details>');
    mountReveal(app,frame);
   });
-  return;
- }
- if(frame?.netFrame&&!card){
-  app.innerHTML=panel('<div class="mn-results">'+heading((local?'Mock rehearsal · ':'')+title,frame.title)+netReveal(frame)+'<details><summary>Audience votes</summary>'+summaryHTML(summary)+'</details></div>');
   return;
  }
  if(frame?.handwashing&&!card){

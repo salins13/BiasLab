@@ -5,7 +5,6 @@ import {streetVote,streetChoices,streetQuestion,streetFrames,streetButtons} from
 import {helmetExercise} from './helmets.js';
 import {followupExercise} from './followup.js';
 import {samplingFrame} from './sampling.js';
-import {netExercise} from './nets.js';
 import {sleepTimes,firstUse} from './sleep.js';
 import {hospitalTitle,hospitalExercise} from './hospital.js';
 import {hotspotMap} from './hotspot.js';
@@ -240,7 +239,6 @@ D1:{title:'Mobile phone use and sleep',questionTitle:'Mobile Phones and Sleep',s
  presenterNote:'Earlier phone use is a possible contributor. Trouble falling asleep may prompt phone use, which could then keep someone awake longer. The percentages describe the sequence people reported.',
  card:card('Cross-sectional studies and prospective cohorts','Record the first attempt to sleep, each phone session and when sleep began. Repeat this over several nights.','Did phone use begin before the person tried to sleep, or after they were already struggling to fall asleep?',nh([6,7,10],[9]),'Timing helps assess reverse causation. Other factors, such as stress, could also influence both phone use and sleep.')},
 D2:factoryStudy,
-E1:netExercise,
 B6Final:closing,
 };
 export const defaults={stars:15,spots:15,spotTime:18};

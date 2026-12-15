@@ -5,7 +5,6 @@ import {renderStreet} from './street.js';
 import {renderHelmets} from './helmets.js';
 import {renderFollowup} from './followup.js';
 import {renderSampling} from './sampling.js';
-import {renderNets} from './nets.js';
 import {renderHospital} from './hospital.js';
 import {renderHotspot} from './hotspot.js';
 import {aircraftScene,aircraftAlt,missingAircraftComparison,comparisonAlt} from './aircraft.js';
@@ -65,7 +64,6 @@ export function renderVisual(v,{motion=true}={}){if(!v)return '';let s='';
 switch(v.kind){
 case 'study':return renderStudy(v,motion);
 case 'workshopSample':return workshopSample();
-case 'nets':return renderNets(v);
 case 'helmets':return renderHelmets(v,motion);
 case 'followup':return renderFollowup(v,motion);
 case 'hospital':return renderHospital(v,motion);

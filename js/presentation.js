@@ -1,6 +1,6 @@
 import {pct,percent} from './core.js';
 
-export const topics={A:'Selection & sampling',B:'Measurement & recall',C:'Confounding',D:'Timing',E:'Adjustment'};
+export const topics={A:'Selection & sampling',B:'Measurement & recall',C:'Confounding',D:'Timing'};
 export const pilotFields={
  B4:[['stars','Number of stars',4,45]],
  B5:[['spots','Number of blood spots',4,45],['spotTime','Viewing time (seconds)',3,40]],
@@ -40,10 +40,6 @@ export function workshopActions(state={},run,module,hasNext){
   }
   const matched=!!state.result?.frame?.visual?.equal;
   return [['toggleHeads',module.comparisonLabels[Number(matched)]],restart,['teach','Teaching takeaway'],forward];
- }
- if(module.kind==='nets'){
-  if(state.phase==='closed')return canAdvance?[['stage','Show net use and reopen voting']]:[['show','Compare malaria risk']];
-  if(state.phase==='revealed'&&!state.teach&&state.frame===0)return [['revealNext','Explain the difference']];
  }
  if(module.kind==='hospital'){
   if(state.phase==='open')return [['close','Close voting and show votes']];

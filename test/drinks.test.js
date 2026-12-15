@@ -8,11 +8,11 @@ import {summarize} from '../js/results.js';
 import {workshopActions,projectorSummary} from '../js/presentation.js';
 
 const packet=(id,arm)=>makePrompt(modules[id],arm,0,{},defaults);
-test('Welcome drinks opens the session and returns only after E1',()=>{
+test('Welcome drinks opens the session and returns after D2',()=>{
  const ids=Object.keys(modules);
  assert.deepEqual(ids.slice(0,2),['B6','A1']);
- assert.deepEqual(ids.slice(-2),['E1','B6Final']);
- assert.ok(!ids.includes('A9')&&ids.includes('A11'));
+ assert.deepEqual(ids.slice(-2),['D2','B6Final']);
+ assert.ok(!ids.includes('A9')&&!ids.includes('E1')&&ids.includes('A11'));
  const actions=(id,phase)=>workshopActions({phase},{module:id,stage:0},modules[id],id==='B6').map(([action])=>action);
  assert.deepEqual(actions('B6','closed'),['next']);
  assert.deepEqual(actions('B6Final','closed'),['show']);

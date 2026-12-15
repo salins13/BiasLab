@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BiasLab · Free mosquito nets and malaria · Draft</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#172f36;font:16px/1.5 system-ui,sans-serif}
+header{background:#103839;color:white;display:flex;align-items:center;gap:14px;min-height:60px;padding:10px max(16px,calc((100vw - 1000px)/2))}
+.brand{display:flex;align-items:center;gap:9px;letter-spacing:-.045em;font-weight:760;font-size:24px}
+header span{color:#c7e0d8;border-left:1px solid #769089;padding-left:14px}
+main{max-width:1040px;margin:clamp(15px,3vh,45px) auto 0;padding:0 18px}
+button,input{font:inherit;cursor:pointer}button{border-radius:8px;min-height:42px;padding:8px 15px;background:#fff;color:#1a4340;border:1px solid #b5c9c3;font-weight:620}
+button:hover{background:#e0efe9}button:disabled{visibility:hidden}header button{background:transparent;border-color:#789490;margin-left:auto;color:#fff;min-height:36px;padding:6px 12px;font-size:14px}
+header button:hover{background:#214d46}
+:focus-visible{outline:3px solid #cf8129;outline-offset:3px}
+#slide:focus{outline:none}.eyebrow{margin:0;color:#186249;font-size:13px;text-transform:uppercase;font-weight:720;letter-spacing:.09em}
+h1{line-height:1.16}fieldset{border:0}.paper{background:white;border:1px solid #d1ded8;border-radius:16px;box-shadow:0 4px 24px #10383908}
+.choice{display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 14px;border-radius:9px;border:1px solid #c6d4d0;margin:9px 0}
+.choice:hover{border-color:#47806f}.choice:has(:checked){background:#e5f3eb;border-color:#1b7357}
+input{accent-color:#146249}footer{display:flex;align-items:center;justify-content:space-between}
+#stage{display:flex;gap:5px}#stage i{width:30px;height:5px;border-radius:8px;background:#cadad5}
+#stage i.on{background:#287760}#next{background:#145b48;color:white;border-color:#145b48}#next:hover{background:#0b4938}
+@media(max-width:620px){header span{display:none}main{padding:0 10px}.choice{font-size:14px}}
+/* E1 · Free mosquito nets and malaria */
+.stimulus:has(.mn-chart,.mn-path),.visual:has(.mn-chart,.mn-path){background:transparent;border:0;border-radius:0;max-width:680px}
+.mn-chart,.mn-path,.mn-table{container-type:inline-size;width:100%;margin:auto;color:#173f3d;font-variant-numeric:tabular-nums}
+.mn-chart{max-width:620px}
+.mn-title{font-size:clamp(15px,4.1cqw,21px);font-weight:680;line-height:1.25;margin-bottom:11px;text-align:center;text-wrap:balance}
+.mn-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.8cqw,18px)}
+.mn-group{text-align:center;border-radius:12px;border:1px solid #cdded9;background:#f6faf8;padding:clamp(9px,2.6cqw,16px) 5px;line-height:1.2}
+.mn-name{font-weight:680;font-size:clamp(13px,4.4cqw,22px)}
+.mn-group b{display:block;letter-spacing:-.045em;font-weight:750;font-size:clamp(31px,8.2cqw,46px);margin-top:4px}
+.mn-count,.mn-key{font-size:clamp(13px,3.5cqw,17px);color:#47615d;text-align:center}
+.mn-chart .mn-group svg{display:block;margin:11px auto 0;width:80%;height:auto;max-width:155px;max-height:none;border-radius:0}
+.mn-key{font-size:clamp(12px,3.4cqw,15px);padding-top:7px}
+.mn-proposal{background:#edf4f2;color:#204440;border-left:3px solid #257866;padding:10px 13px;margin-top:12px;line-height:1.45;font-size:clamp(15px,3.7cqw,19px)}
+.mn-table{max-width:800px}
+.mn-table table{width:100%;table-layout:fixed;border-spacing:0;border-collapse:collapse;line-height:1.25}
+.mn-table caption{font-size:clamp(16px,3.2cqw,22px);font-weight:680;text-align:left;padding:4px 0 12px}
+.mn-table th,.mn-table td{font-size:clamp(13px,3.3cqw,20px);padding:clamp(9px,2.2cqw,15px) 5px;text-align:center;border-bottom:1px solid #d2ded9;vertical-align:middle}
+.mn-table th:first-child{width:35%;text-align:left;padding-left:clamp(5px,2.5cqw,18px)}
+.mn-table thead{color:#f8fffb;background:#184740}
+.mn-table tbody tr:first-child{background:#e4f3ed}
+.mn-table td b{font-size:1.28em;display:block}
+.mn-table td span{display:block;font-size:.91em;color:#465e58;margin-top:3px}
+.mn-path{display:flex;gap:10px;align-items:center;max-width:880px}
+.mn-path div{flex:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center;text-align:center;background:#eef4f1;padding:20px 10px;font-size:clamp(15px,2.5cqw,19px);line-height:1.35;border:1px solid #cdded9;border-radius:10px}
+.mn-path strong{display:block;margin-bottom:8px;line-height:1.22;text-wrap:balance;font-size:1.12em}
+.mn-path div.mn-middle{background:#174f44;color:white;border-color:#174f44}
+.mn-path svg.mn-arrow{width:27px;height:22px;flex:none;border-radius:0}
+.mn-explanation{font-size:clamp(16px,1.55vw,21px);max-width:75ch;line-height:1.48;margin:18px auto 0}
+.mn-page{container-type:inline-size}
+.mn-page h1{font-size:clamp(25px,4.65cqw,41px);letter-spacing:-.035em;text-wrap:balance;margin:6px 0 13px}
+.mn-page .intro{font-size:clamp(16px,2.65cqw,20px);margin:10px 0 20px;line-height:1.44;max-width:83ch}
+.mn-page .mn-vote{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3.5cqw,38px);align-items:center}
+.mn-page .field{border:0;padding:0;margin:0;min-width:0}
+.mn-page .field legend{font-size:clamp(17px,2.55cqw,23px);line-height:1.36;letter-spacing:-.015em;padding:0;margin:0 0 12px;font-weight:660}
+.mn-page .choice{line-height:1.25;min-height:46px}
+.mn-page .choice input{width:17px;height:17px;margin:0;flex:none}
+.mn-page .preview-response{font-size:15px;color:#41625c;margin:14px 0 0;padding:10px 12px;background:#f2f6f4;border-radius:8px}
+.mn-page .mn-guide{font-size:clamp(16px,2.55cqw,19px);line-height:1.4;padding:12px 15px;background:#e4f4ed;border-left:4px solid #19705a}
+body:has(.mn-page) footer{position:sticky;bottom:0;background:#f3f6f5;padding-block:12px;gap:7px;z-index:1}
+body:has(.mn-page) #selectors{min-height:0;margin-bottom:10px}
+body:has(.mn-page) .workspace{padding-top:15px;padding-bottom:10px}
+body:has(.mn-page) .paper{padding:clamp(15px,2.5vw,32px)}
+.mn-poll h1,.projector .panel:has(.mn-table,.mn-path) h1{font-size:clamp(26px,3vw,41px)}
+.mn-poll .answer-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mn-poll .choice{margin:0;justify-content:center;padding-inline:6px;gap:4px}
+.mn-poll .choice input{margin:0;width:17px;height:17px}
+.mn-poll .question-field legend{line-height:1.4}
+.mn-poll .stimulus{margin:14px auto}
+.projector .mn-poll,.projector .mn-results{font-size:clamp(17px,1.6vw,22px)}
+.projector .mn-poll .mn-q{text-align:center;margin:15px auto 0;max-width:70ch}
+.projector .mn-poll .mn-group svg{max-width:min(155px,18vh)}
+.projector:has(.mn-poll,.mn-results) main{padding:1rem}
+.projector .mn-results details{margin-top:14px}
+@container (max-width:615px){
+ .mn-page .mn-vote{grid-template-columns:1fr;gap:18px}
+ .mn-page .mn-group svg{max-width:116px}
+ .mn-page .mn-options{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ .mn-page .choice{font-size:15px;justify-content:center;gap:5px;padding:5px;margin:0}
+}
+@media(max-width:700px){
+ .mn-path{flex-direction:column;gap:5px}
+ .mn-path div{padding:11px 8px}
+ .mn-path strong{margin-bottom:4px}
+ .mn-path svg.mn-arrow{transform:rotate(90deg);width:21px;height:21px}
+ body:has(.mn-page) footer #stage{display:none}
+ body:has(.mn-page) footer button{min-height:42px;font-size:14px;padding:6px 10px}
+ body:has(.mn-poll) main{padding:10px}
+ .mn-poll .choice{font-size:14px}
+ .mn-poll .mn-group svg{max-width:120px}
+}
+</style></head>
+<body><header><div class="brand"><svg width="25" height="25" viewBox="0 0 26 26" aria-hidden="true"><g fill="#a1e4c4"><rect x="1" y="1" width="10" height="10" rx="2"/><rect x="1" y="15" width="10" height="10" rx="2"/><rect x="15" y="15" width="10" height="10" rx="2"/><circle cx="20" cy="6" r="5" fill="#f1b872"/></g></svg>BiasLab</div><span>Programme evaluation · Draft</span><button id="reset">Start again</button></header>
+<main><div id="slide" tabindex="-1" aria-live="polite"></div><footer><button id="back">Previous</button><span id="stage"></span><button id="next">Next</button></footer></main>
+<script>'use strict';
+const {netExercise,renderNets,netReveal}=(()=>{
+// E1. Simulated counts of children with malaria / children followed in each stratum.
+const arms=[
+ {name:'Free nets',regular:[4,80],other:[4,20]},
+ {name:'Usual practice',regular:[1,20],other:[16,80]}
+];
+const overall=g=>g.regular.map((x,i)=>x+g.other[i]);
+const rate=([events,n])=>100*events/n+'%';
+const labels=['Yes','No','Unsure'];
+const rows=[['All children',overall],['Regular net use',g=>g.regular],['No regular net use',g=>g.other]];
+const risks={
+ head:['Net use','Free nets','Usual practice'],
+ rows:rows.map(([label,values])=>[label,...arms.map(g=>values(g).join('/')+' ('+rate(values(g))+')')])
+};
+const visual=view=>({kind:'nets',view});
+const proposal='A researcher suggests, “Let’s compare the six-month risk of malaria between the free-net group and the usual-practice group. We’ll do this twice — once among children who used nets regularly and once among children who didn’t.”';
+const netExercise={
+ title:'Free mosquito nets and malaria',kind:'nets',stages:2,options:labels,
+ prompt:({s})=>({
+  caption:s?'After distribution, researchers checked net use before the six-month follow-up began. Some families already owned nets.':'Researchers randomly assigned 200 households to receive free mosquito nets or continue as usual. They followed one child per household for six months.',
+  visual:visual(s?'use':'malaria'),
+  fields:[{type:'choice',key:'q',options:labels,text:s?'Should we adjust for net use this way to measure the overall effect of distributing free nets?':'Do these results suggest that distributing free nets reduced malaria in children?'}]
+ }),
+ frames:[
+  {title:'Where did the difference go?',showOnDashboard:true,netFrame:true,
+   table:risks,text:'Overall, 9 fewer children per 100 developed malaria in the free-net group. Yet when we compare children with the same pattern of net use, both groups have the same risk. What did we leave out?'},
+  {title:'Why distribute nets in the first place?',showOnDashboard:true,netFrame:true,visual:visual('path'),
+   text:'To help more children sleep under a net. That change is part of the programme’s benefit. Adjusting for net use after distribution can hide this benefit. This is overadjustment bias. To estimate the overall effect, compare the groups as randomly assigned.'}
+ ],
+ presenterNote:'The first vote asks whether the results suggest a benefit. The second asks whether to adjust for net use. A Yes followed by a No makes sense. Ask when regular net use was measured and whether the programme could have changed it.',
+ card:{
+  design:'A randomised programme evaluation with one child per household',
+  prevent:'For the total effect, compare children by the group their household was assigned to, regardless of subsequent net use.',
+  review:'Did the analysis adjust for behaviour that the programme was intended to change? Net use after distribution is a mediator in this example.',
+  items:{obs:[],cc:[]},
+  caveat:'The data are simulated. Equal risks within the net-use groups do not establish that the programme had no direct effect.'
+ }
+};
+function dots(count,ink){
+ const points=Array.from({length:100},(_,i)=>'<circle cx="'+(6+12*(i%10))+'" cy="'+(6+12*Math.floor(i/10))+'" r="'+(i<count?'4.7':'3.9')+'" fill="'+(i<count?ink:'#d4dfde')+'"/>').join('');
+ return '<svg viewBox="0 0 120 120" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+points+'</svg>';
+}
+function pathway(){
+ const link='<svg class="mn-arrow" viewBox="0 0 32 22" aria-hidden="true"><path d="M2 11h26m-9-9 9 9-9 9" stroke="#537570" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+ return '<div class="mn-path"><div><strong>Free distribution</strong>100 households received nets</div>'+link+
+  '<div class="mn-middle"><strong>More children slept under nets</strong>80% vs 20%</div>'+link+
+  '<div><strong>Fewer children developed malaria</strong>8% vs 17%</div></div>';
+}
+function renderNets(v){
+ if(v.view==='path')return pathway();
+ const use=v.view==='use',ink=use?'#08725d':'#b44930';
+ const title=use?'Children who regularly slept under a net':'Children who developed malaria in six months';
+ return '<div class="mn-chart"><div class="mn-title">'+title+'</div><div class="mn-pair">'+arms.map(g=>{
+  const [cases,n]=overall(g),count=use?g.regular[1]:cases;
+  return '<div class="mn-group"><div class="mn-name">'+g.name+'</div><b style="color:'+ink+'">'+rate([count,n])+'</b><div class="mn-count">'+count+' of '+n+'</div>'+dots(count,ink)+'</div>';
+ }).join('')+'</div><div class="mn-key">Each dot represents one child.</div>'+
+ (use?'<div class="mn-proposal">'+proposal+'</div>':'')+'</div>';
+}
+function netReveal(frame){
+ const f=netExercise.frames[frame.table?0:1];
+ if(!f.table)return renderNets(f.visual)+'<p class="mn-explanation">'+f.text+'</p>';
+ const t=f.table;
+ return '<div class="mn-table"><table><caption>Children who developed malaria in six months</caption><thead><tr>'+t.head.map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>'+
+ t.rows.map(row=>'<tr><th scope="row">'+row[0]+'</th>'+row.slice(1).map(x=>{
+  const [count,percent]=x.split(' ');
+  return '<td><b>'+percent.slice(1,-1)+'</b><span>'+count+'</span></td>';
+ }).join('')+'</tr>').join('')+'</tbody></table></div><p class="mn-explanation">'+f.text+'</p>';
+}
+
+return {netExercise,renderNets,netReveal};
+})();
+function netPage(index,votes){
+ const q=index<2;
+ const heading='<p class="eyebrow">E1 · '+(q?'Question '+(index+1):'Reveal '+(index-1))+' of 2</p>';
+ let body='';
+ if(q){
+  const p=netExercise.prompt({s:index}),f=p.fields[0];
+  body='<h1>'+netExercise.title+'</h1><p class="intro">'+p.caption+'</p><div class="mn-vote">'+renderNets(p.visual)+
+   '<fieldset class="field"><legend>'+f.text+'</legend><div class="mn-options">'+f.options.map(value=>'<label class="choice"><input type="radio" name="q" value="'+value+'"'+(votes[index]===value?' checked':'')+'><span>'+value+'</span></label>').join('')+'</div></fieldset></div>';
+ }else{
+  const frame=netExercise.frames[index-2];
+  const picked=votes.map((v,i)=>netExercise.options.includes(v)?(i?'Adjust for net use? ':'Programme helped? ')+'<b>'+v+'</b>':'').filter(Boolean);
+  body='<h1>'+frame.title+'</h1>'+netReveal(frame);
+  if(index===3){
+   body+='<p class="mn-guide"><b>Question 1 · Yes.</b> The results suggest a benefit.<br><b>Question 2 · No.</b> Net use is one way the programme could work.</p>';
+   if(picked.length)body+='<div class="preview-response">Your answers &nbsp; '+picked.join(' &nbsp;·&nbsp; ')+'</div>';
+  }
+ }
+ return '<section class="paper mn-page">'+heading+body+'</section>';
+}
+const netButtons=['Show net use','Compare malaria risk','Explain the difference','Next exercise'];
+
+
+const $=id=>document.getElementById(id);
+let page=0,votes=[];
+function render(){
+ $('slide').innerHTML=netPage(page,votes);
+ $('stage').innerHTML=[0,1,2,3].map(i=>'<i class="'+(i<=page?'on':'')+'"></i>').join('');
+ $('back').disabled=page===0;
+ $('next').textContent=page===3?'Try again':netButtons[page];
+ $('slide').focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+$('slide').oninput=e=>{if(e.target.name==='q'&&page<2)votes[page]=e.target.value};
+$('reset').onclick=()=>{page=0;votes=[];render()};
+$('next').onclick=()=>{if(page===3)return $('reset').onclick();page++;render()};
+$('back').onclick=()=>{if(page>0){page--;render()}};
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('button,input'))return;
+ if(e.key==='ArrowRight')$('next').onclick();
+ if(e.key==='ArrowLeft')$('back').onclick();
+});
+render();
+</script></body></html>

@@ -17,7 +17,7 @@ const chart=(id,i=0,value)=>{
 test('Five one-vote studies have neutral titles, separate figures and explicit appraisal items',()=>{
  const ids=Object.keys(modules);
  assert.deepEqual(ids.filter(id=>modules[id].kind==='study'),studies);
- assert.deepEqual(ids.slice(-9),['B11','B14','B15','C1','C2','D1','D2','E1','B6Final']);
+ assert.deepEqual(ids.slice(-8),['B11','B14','B15','C1','C2','D1','D2','B6Final']);
  for(const [i,id] of studies.entries()){
   const m=modules[id],p=prompt(id,m.arms?.[0]);
   assert.equal(p.fields.length,1);

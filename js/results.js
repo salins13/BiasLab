@@ -132,16 +132,7 @@ export function summarize(m,room,run,mock=false){
  if(m.kind==='drinkRecall')return recallResults(room,run,d[0]);
  if(m.kind==='welcomeDrinks')return {total:Object.keys(d[0]).length,note:m.presenterNote};
  const groups=m.arms||['All'];let table=null,bars=[],clouds=[],extraTables=[],note='Descriptive classroom results. A difference is not guaranteed.';
- if(m.kind==='nets'){
-   const votes=d.slice(0,run.stage===0?1:2).map(v=>Object.values(v));
-   const questions=['Did free nets help?','Adjust for net use?'];
-   table=spec(['Answer',...votes.map((v,i)=>questions[i]+' (n = '+v.length+')')],
-    m.options.map(choice=>[choice,...votes.map(v=>{
-      const n=v.filter(answer=>answer.q===choice).length;
-      return v.length?n+' ('+pct(n,v.length)+')':'—';
-    })]));
-   return {table,total:votes[0].length,note:'These questions ask different things. Each column uses the valid votes for that question, excluding skips.'};
- }else if(m.kind==='hospital'){
+ if(m.kind==='hospital'){
    const votes=d.slice(0,run.stage===0?1:2);
    const counts=votes.map(v=>Object.keys(v).length);
    table=spec(['Recommendation',...counts.map((n,i)=>'Round '+(i+1)+' (n = '+n+')')],
